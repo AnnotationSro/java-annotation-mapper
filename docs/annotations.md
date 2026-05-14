@@ -1,0 +1,60 @@
+# Annotation reference (`jam-common`)
+
+All annotations use `@Retention(RetentionPolicy.CLASS)` (visible to the processor at compile time,
+not needed at runtime).
+
+## Type-level annotations
+
+| Annotation                | Target                  | Purpose                                                                                                            |
+|---------------------------|-------------------------|--------------------------------------------------------------------------------------------------------------------|
+| `@Mapper`                 | `TYPE`                  | Main annotation – marks the mapper interface/abstract class. `defaultErrorConfig()` controls reporting strictness. |
+| `@MapperConfig`           | `TYPE, PACKAGE, METHOD` | Configuration (fieldMapping, fieldIgnore, immutable, withCustom, applyWhen).                                       |
+| `@EnableSpring`           | `TYPE`                  | The generated mapper is annotated `@Component` (optionally a `beanName`).                                          |
+| `@EnableCDI`              | `TYPE`                  | CDI counterpart (`@Named` + scope).                                                                                |
+| `@DisableMapperFeature`   | `TYPE`                  | Disables specific `MapperFeature`s (cycles, context, …).                                                           |
+| `@JamVisibility`          | `TYPE`                  | Controls visibility of the generated helper methods.                                                               |
+| `@JamGenerated`           | (internal)              | Marker added to generated classes.                                                                                 |
+
+## Parameter-level annotations
+
+| Annotation     | Purpose                                                                                                           |
+|----------------|-------------------------------------------------------------------------------------------------------------------|
+| `@Return`      | The parameter is both input and the return target (update graph). `value()` can disable write.                    |
+| `@Context`     | The parameter is a shared context (default key `"ctx"`). Special keys: `Context.jamConfif`, `Context.jamContext`. |
+
+## Field configuration (nested annotations)
+
+| Annotation          | Purpose                                                                                                                                                                                                                                 |
+|---------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `@FieldMapping`     | Maps individual fields (`s` source, `d` destination) including converters (`methodNameS2D`, `methodNameD2S`). Direction can be suppressed via `ignoreDirectionS2D`/`D2S`. Type/package filters via `sTypes/dTypes/sPackages/dPackages`. |
+| `@FieldIgnore`      | Ignores fields (`value()`) in given types/packages (`types`/`packages`). Strategy in `IgnoreType`.                                                                                                                                      |
+| `@ConfigGenerator`  | Generates mapping aliases for whole types / packages and controls error reporting.                                                                                                                                                      |
+
+## Enums (`jam-common.../annotations/enums`)
+
+| Enum                    | Values (abbrev.)                                          | Where used                            |
+|-------------------------|-----------------------------------------------------------|---------------------------------------|
+| `ConfigErrorReporting`  | `ERRORS` / `WARNINGS_ONLY` / …                            | Default reporting severity.           |
+| `MapperFeature`         | (internal switches)                                       | `@DisableMapperFeature`.              |
+| `MapperVisibility`      | `PUBLIC` / `PROTECTED` / …                                | `@JamVisibility`.                     |
+| `IocScope`              | `DEFAULT` / `SINGLETON` / …                               | Spring/CDI scope.                     |
+| `IgnoreType`            | `IGNORE_ALL` / …                                          | `@FieldIgnore.ignored()`.             |
+| `ApplyFieldStrategy`    | (strategies for when to apply a mapping)                  | `@MapperConfig.applyWhen()`.          |
+
+## Mapper example
+
+```java
+@Mapper
+@EnableSpring
+@MapperConfig(
+    fieldMapping = @FieldMapping(s = "firstName", d = "givenName"),
+    fieldIgnore  = @FieldIgnore(value = "internalId")
+)
+public interface UserMapper {
+    UserOutDto map(UserInDto in);
+    UserOutDto update(UserInDto in, @Return UserOutDto out);
+}
+```
+
+Generated class: `UserMapperJAMImpl` (`MapperUtil.constPostFixClassName = "JAMImpl"`).
+Obtaining an instance: `MapperUtil.getMapper(UserMapper.class)`.
