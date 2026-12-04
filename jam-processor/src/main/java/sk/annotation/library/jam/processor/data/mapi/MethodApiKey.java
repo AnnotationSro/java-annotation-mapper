@@ -3,6 +3,7 @@ package sk.annotation.library.jam.processor.data.mapi;
 import sk.annotation.library.jam.processor.data.TypeInfo;
 import sk.annotation.library.jam.processor.data.TypeWithVariableInfo;
 import sk.annotation.library.jam.processor.utils.commons.StringUtils;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
 
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.TypeElement;
@@ -91,7 +92,7 @@ public class MethodApiKey {
 	private static String[] transform(TypeMirror[] tp) {
 		String[] ret = new String[tp.length];
 		for (int i = 0; i < tp.length; i++) {
-			ret[i] = tp[i]==null ? null : tp[i].toString();
+			ret[i] = tp[i]==null ? null : TypeUtils.toSourceName(tp[i]);
 		}
 		return ret;
 	}
