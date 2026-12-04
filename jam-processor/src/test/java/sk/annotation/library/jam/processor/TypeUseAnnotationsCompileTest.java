@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * javac attaches type-use annotations to types read from bytecode with -XDaddTypeAnnotationsToSymbol=true
@@ -76,6 +77,16 @@ public class TypeUseAnnotationsCompileTest {
 	@Test
 	public void generatedCodeIgnoresTypeUseAnnotationsFromBytecode() throws IOException {
 		tempDir = Files.createTempDirectory("jam-type-use");
+		try {
+			assertGeneratedCodeIgnoresTypeUseAnnotations();
+		} finally {
+			try (Stream<Path> paths = Files.walk(tempDir)) {
+				paths.sorted(Comparator.reverseOrder()).map(Path::toFile).forEach(File::delete);
+			}
+		}
+	}
+
+	private void assertGeneratedCodeIgnoresTypeUseAnnotations() throws IOException {
 		Path dtoClasses = tempDir.resolve("dto-classes");
 		Map<String, String> dtoSources = new LinkedHashMap<>();
 		dtoSources.put("demo/dto/Nullable.java", NULLABLE);
