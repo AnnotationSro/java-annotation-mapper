@@ -21,7 +21,6 @@ import java.util.function.Function;
 abstract public class ElementUtils {
 
     static private final Map<TypeMirror, Map<String, FieldValueAccessData>> cachedValues = new HashMap<>();
-    protected static Set<Element> exclusions = null;
 
     static public Element findRootElementByQualifiedName(RoundEnvironment roundEnv, String fullName) {
         for (Element element : roundEnv.getRootElements()) {
@@ -143,18 +142,16 @@ abstract public class ElementUtils {
     }
 
     public static List<? extends Element> findAllAcceptedMember(ProcessingEnvironment processingEnv, TypeElement element) {
-        if (exclusions == null) {
-            exclusions = new HashSet<>();
-            TypeElement objectElement = processingEnv.getElementUtils().getTypeElement(Object.class.getName());
-            exclusions.addAll(ElementFilter.methodsIn(objectElement.getEnclosedElements()));
-        }
+        // not cached statically: Elements belong to one javac run and the processor may outlive it (IDE, daemons)
+        TypeElement objectElement = processingEnv.getElementUtils().getTypeElement(Object.class.getName());
+        Set<Element> exclusions = new HashSet<>(ElementFilter.methodsIn(objectElement.getEnclosedElements()));
 
         List<Element> allAcceptedMembers = new LinkedList<>();
-        addAcceptedMembers(processingEnv, allAcceptedMembers, element);
+        addAcceptedMembers(processingEnv, allAcceptedMembers, element, exclusions);
         return allAcceptedMembers;
     }
 
-    private static void addAcceptedMembers(ProcessingEnvironment processingEnv, List<Element> allAcceptedMembers, TypeElement element) {
+    private static void addAcceptedMembers(ProcessingEnvironment processingEnv, List<Element> allAcceptedMembers, TypeElement element, Set<Element> exclusions) {
         if (element == null) return;
 
         List<? extends Element> allMembers = processingEnv.getElementUtils().getAllMembers(element);
@@ -172,7 +169,7 @@ abstract public class ElementUtils {
                 return;
             }
 
-            addAcceptedMembers(processingEnv, allAcceptedMembers, (TypeElement) (superClass).asElement());
+            addAcceptedMembers(processingEnv, allAcceptedMembers, (TypeElement) (superClass).asElement(), exclusions);
         }
     }
 

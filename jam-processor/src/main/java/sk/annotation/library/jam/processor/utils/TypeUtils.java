@@ -36,6 +36,47 @@ abstract public class TypeUtils {
         return null;
     }
 
+    /**
+     * Like {@link TypeMirror#toString()} but without type-use annotations, which javac attaches to types read
+     * from bytecode with -XDaddTypeAnnotationsToSymbol=true (default on JDK 22+).
+     */
+    static public String toSourceName(TypeMirror type) {
+        switch (type.getKind()) {
+            case DECLARED:
+                DeclaredType declaredType = (DeclaredType) type;
+                TypeMirror enclosingType = declaredType.getEnclosingType();
+                StringBuilder sb = new StringBuilder();
+                // inner class of a parameterized type: javac prints Outer<T>.Inner
+                if (enclosingType.getKind() == TypeKind.DECLARED && !((DeclaredType) enclosingType).getTypeArguments().isEmpty()) {
+                    sb.append(toSourceName(enclosingType)).append('.').append(declaredType.asElement().getSimpleName());
+                } else {
+                    sb.append(((TypeElement) declaredType.asElement()).getQualifiedName());
+                }
+                List<? extends TypeMirror> typeArguments = declaredType.getTypeArguments();
+                if (!typeArguments.isEmpty()) {
+                    sb.append('<');
+                    for (int i = 0; i < typeArguments.size(); i++) {
+                        if (i > 0) sb.append(',');
+                        sb.append(toSourceName(typeArguments.get(i)));
+                    }
+                    sb.append('>');
+                }
+                return sb.toString();
+            case ARRAY:
+                return toSourceName(((ArrayType) type).getComponentType()) + "[]";
+            case WILDCARD:
+                WildcardType wildcardType = (WildcardType) type;
+                if (wildcardType.getExtendsBound() != null) return "? extends " + toSourceName(wildcardType.getExtendsBound());
+                if (wildcardType.getSuperBound() != null) return "? super " + toSourceName(wildcardType.getSuperBound());
+                return "?";
+            case TYPEVAR:
+                return ((TypeVariable) type).asElement().getSimpleName().toString();
+            default:
+                if (type.getKind().isPrimitive()) return type.getKind().name().toLowerCase(Locale.ROOT);
+                return type.toString();
+        }
+    }
+
     static public TypeInfo resolveConstructorType(ProcessingEnvironment processingEnv, TypeInfo type) {
         return new TypeInfo(_resolveConstructorType(processingEnv, type.getType(processingEnv)));
     }
@@ -66,7 +107,7 @@ abstract public class TypeUtils {
             return _resolveConstructorType(processingEnv, unwrapWildCardType(type));
         }
 
-        String newType = resolveConstructorName(type.toString());
+        String newType = resolveConstructorName(toSourceName(type));
         if (newType == null) return type;
         return processingEnv.getElementUtils().getTypeElement(newType).asType();
     }

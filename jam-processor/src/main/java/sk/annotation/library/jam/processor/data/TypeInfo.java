@@ -42,7 +42,7 @@ public class TypeInfo implements SourceRegisterImports, SourceGenerator {
 	public TypeInfo(Class cls, TypeMirror type) {
 		this.clsType = cls;
 		this.type = TypeUtils.unwrapWildCardType(type);
-		if (type!=null) rawName = type.toString();
+		if (type!=null) rawName = TypeUtils.toSourceName(type);
 		else if (clsType != null) rawName = clsType.getCanonicalName();
 	}
 	static public TypeInfo analyzeReturnType(TypeMirror type) {
