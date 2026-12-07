@@ -53,7 +53,7 @@ public class FieldValueAccessData implements SourceRegisterImports {
 	}
 	public void setField(ProcessingEnvironment processingEnv, TypeMirror typeFrom, VariableElement field) {
 //		this.field = field;
-		this.field = new AccessableTypeName(field.getSimpleName().toString(), field.getModifiers().contains(Modifier.PUBLIC), TypeUtils.findType(processingEnv, typeFrom, field));
+		this.field = new AccessableTypeName(field.getSimpleName().toString(), field.getModifiers().contains(Modifier.PUBLIC), TypeUtils.findTypeMirror(processingEnv, typeFrom, field));
 
 		if (this.setter==null) {
 			String setterName = LombokUtil.findLombokPublicSetter(processingEnv, field);
@@ -74,10 +74,10 @@ public class FieldValueAccessData implements SourceRegisterImports {
 
 	public void setSetter(ProcessingEnvironment processingEnv, TypeMirror typeFrom, ExecutableElement value) {
 		if (value.getParameters().size()!=1) return;
-		this.setter = new AccessableTypeName(value.getSimpleName().toString(), value.getModifiers().contains(Modifier.PUBLIC), TypeUtils.findType(processingEnv, typeFrom, value).getParameterTypes().get(0));
+		this.setter = new AccessableTypeName(value.getSimpleName().toString(), value.getModifiers().contains(Modifier.PUBLIC), TypeUtils.findExecutableType(processingEnv, typeFrom, value).getParameterTypes().get(0));
 	}
 	public void setGetter(ProcessingEnvironment processingEnv, TypeMirror typeFrom, ExecutableElement value) {
-		this.getter = new AccessableTypeName(value.getSimpleName().toString(), value.getModifiers().contains(Modifier.PUBLIC), TypeUtils.findType(processingEnv, typeFrom, value).getReturnType());
+		this.getter = new AccessableTypeName(value.getSimpleName().toString(), value.getModifiers().contains(Modifier.PUBLIC), TypeUtils.findExecutableType(processingEnv, typeFrom, value).getReturnType());
 	}
 
 

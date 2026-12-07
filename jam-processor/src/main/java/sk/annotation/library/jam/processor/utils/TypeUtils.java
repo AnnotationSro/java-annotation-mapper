@@ -271,11 +271,19 @@ abstract public class TypeUtils {
         return true;
     }
 
-    static public ExecutableType findType(ProcessingEnvironment processingEnv, TypeMirror owner, ExecutableElement element) {
+    static public ExecutableType findExecutableType(ProcessingEnvironment processingEnv, TypeMirror owner, ExecutableElement element) {
         return (ExecutableType) processingEnv.getTypeUtils().asMemberOf((DeclaredType) owner, element);
     }
 
-    static public DeclaredType findType(ProcessingEnvironment processingEnv, TypeMirror owner, VariableElement element) {
+    // Unlike findType(VariableElement), keeps primitive field types (#35)
+    static public TypeMirror findTypeMirror(ProcessingEnvironment processingEnv, TypeMirror owner, VariableElement element) {
+        if (owner instanceof DeclaredType) {
+            return processingEnv.getTypeUtils().asMemberOf((DeclaredType) owner, element);
+        }
+        return element.asType();
+    }
+
+    static public DeclaredType findDeclaredType(ProcessingEnvironment processingEnv, TypeMirror owner, VariableElement element) {
         if (owner instanceof DeclaredType) {
             TypeMirror typeMirror = processingEnv.getTypeUtils().asMemberOf((DeclaredType) owner, element);
             if (typeMirror instanceof DeclaredType) {

@@ -248,7 +248,7 @@ public class MapperClassInfo {
 
     private void registerField(ProcessingEnvironment processingEnv, VariableElement field) {
         if (ApiUtil.ignoreUsing(true, field)) return;
-        DeclaredType type = TypeUtils.findType(processingEnv, parentElement.asType(), field);
+        DeclaredType type = TypeUtils.findDeclaredType(processingEnv, parentElement.asType(), field);
         // Authomatically ignored same mapper
         if (TypeUtils.isSame(processingEnv, type, parentElement.asType())) return;
         if (alreadyExistsFieldType(processingEnv, type)) return;

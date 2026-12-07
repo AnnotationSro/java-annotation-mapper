@@ -5,45 +5,53 @@ import sk.annotation.library.jam.processor.utils.commons.StringUtils;
 
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.AnnotationValue;
+import javax.lang.model.element.Element;
+import javax.lang.model.element.Modifier;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeKind;
 import java.util.Map;
 
+// Predicts Lombok accessors when JAM runs before Lombok and generated methods
 abstract public class LombokUtil {
 	private LombokUtil() {
 	}
 
 	private final static String lombokAnnotationDATA = "lombok.Data";
+	private final static String lombokAnnotationVALUE = "lombok.Value";
 	private final static String lombokAnnotationSetter = "lombok.Setter";
 	private final static String lombokAnnotationGetter = "lombok.Getter";
 
 	private static boolean isAccessLevelPublic(AnnotationValue value) {
 		if (value == null) return false;
-		if ("lombok.AccessLevel.PUBLIC".equals(String.valueOf(value))) return true;
-		if (String.valueOf(value).toUpperCase().contains("PUBLIC")) return true;
+		String name = String.valueOf(value);
+
+		if ("lombok.AccessLevel.PUBLIC".equals(name)) return true;
+		if (name.toUpperCase().contains("PUBLIC")) return true;
 		return false;
+	}
+
+	// null = annotation absent, otherwise whether it yields a public accessor
+	private static Boolean findAccessorAnnotation(ProcessingEnvironment processingEnv, Element element, String annotation) {
+		Map<String, AnnotationValue> s = AnnotationValueExtractUtil.getAnnotationValues(processingEnv, element, annotation);
+		if (s == null) return null;
+		return isAccessLevelPublic(s.get("value"));
+	}
+
+	private static boolean hasAnnotation(ProcessingEnvironment processingEnv, Element element, String annotation) {
+		return AnnotationValueExtractUtil.getAnnotationValues(processingEnv, element, annotation) != null;
 	}
 
 	public static String findLombokPublicSetter(ProcessingEnvironment processingEnv, VariableElement field) {
 		if (field == null) return null;
+		if (field.getModifiers().contains(Modifier.FINAL)) return null;
 
 		String methodName = "set" + StringUtils.capitalize(field.getSimpleName().toString());
 
-		Map<String, AnnotationValue> s = AnnotationValueExtractUtil.getAnnotationValues(processingEnv, field, lombokAnnotationSetter);
-		if (s != null) {
-			if (isAccessLevelPublic(s.get("value"))) return methodName;
-			return null;
-		}
+		Boolean isPublic = findAccessorAnnotation(processingEnv, field, lombokAnnotationSetter);
+		if (isPublic == null) isPublic = findAccessorAnnotation(processingEnv, field.getEnclosingElement(), lombokAnnotationSetter);
+		if (isPublic != null) return isPublic ? methodName : null;
 
-		s = AnnotationValueExtractUtil.getAnnotationValues(processingEnv, field.getEnclosingElement(), lombokAnnotationSetter);
-		if (s != null) {
-			if (isAccessLevelPublic(s.get("value"))) return methodName;
-			return null;
-		}
-
-		if (AnnotationValueExtractUtil.getAnnotationValues(processingEnv, field.getEnclosingElement(), lombokAnnotationSetter)!=null) {
-			return methodName;
-		}
+		if (hasAnnotation(processingEnv, field.getEnclosingElement(), lombokAnnotationDATA)) return methodName;
 
 		return null;
 	}
@@ -54,39 +62,15 @@ abstract public class LombokUtil {
 		String prefix = field.asType().getKind() == TypeKind.BOOLEAN ? "is" : "get";
 		String methodName = prefix + StringUtils.capitalize(field.getSimpleName().toString());
 
-		Map<String, AnnotationValue> s = AnnotationValueExtractUtil.getAnnotationValues(processingEnv, field, lombokAnnotationGetter);
-		if (s != null) {
-			if (isAccessLevelPublic(s.get("value"))) return methodName;
-			return null;
-		}
+		Boolean isPublic = findAccessorAnnotation(processingEnv, field, lombokAnnotationGetter);
+		if (isPublic == null) isPublic = findAccessorAnnotation(processingEnv, field.getEnclosingElement(), lombokAnnotationGetter);
+		if (isPublic != null) return isPublic ? methodName : null;
 
-		s = AnnotationValueExtractUtil.getAnnotationValues(processingEnv, field.getEnclosingElement(), lombokAnnotationGetter);
-		if (s != null) {
-			if (isAccessLevelPublic(s.get("value"))) return methodName;
-			return null;
-		}
-
-		if (AnnotationValueExtractUtil.getAnnotationValues(processingEnv, field.getEnclosingElement(), lombokAnnotationGetter)!=null) {
+		Element owner = field.getEnclosingElement();
+		if (hasAnnotation(processingEnv, owner, lombokAnnotationDATA) || hasAnnotation(processingEnv, owner, lombokAnnotationVALUE)) {
 			return methodName;
 		}
-		/*Getter s = field.getAnnotation(Getter.class);
-		if (s!=null) {
-			if (s.value()== AccessLevel.PUBLIC) return methodName;
-			return null;
-		}
-
-		s = field.getEnclosingElement().getAnnotation(Getter.class);
-		if (s!=null) {
-			if (s.value()== AccessLevel.PUBLIC) return methodName;
-			return null;
-		}
-
-		if (field.getEnclosingElement().getAnnotation(Data.class)!=null) {
-			return methodName;
-		}*/
 
 		return null;
 	}
-
-
 }

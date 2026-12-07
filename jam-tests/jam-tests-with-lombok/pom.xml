@@ -11,6 +11,10 @@
 
   <artifactId>jam-tests-with-lombok</artifactId>
 
+  <properties>
+    <lombok.version>1.18.42</lombok.version>
+  </properties>
+
   <dependencies>
     <dependency>
       <groupId>sk.annotation.library.jam</groupId>
@@ -18,11 +22,19 @@
       <version>${project.parent.version}</version>
     </dependency>
 
+    <!-- Must precede lombok: classpath order = processor order, JAM must work before Lombok runs (#35) -->
+    <dependency>
+      <groupId>sk.annotation.library.jam</groupId>
+      <artifactId>jam-processor</artifactId>
+      <version>${project.parent.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
     <dependency>
       <groupId>org.projectlombok</groupId>
       <artifactId>lombok</artifactId>
 <!--      <version>1.18.24</version>-->
-      <version>1.18.42</version>
+      <version>${lombok.version}</version>
       <scope>provided</scope>
     </dependency>
 

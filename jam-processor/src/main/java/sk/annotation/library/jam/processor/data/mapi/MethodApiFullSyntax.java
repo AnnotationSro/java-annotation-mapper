@@ -112,7 +112,7 @@ public class MethodApiFullSyntax implements SourceRegisterImports {
 	static public MethodApiFullSyntax analyze(ProcessingEnvironment processingEnv, TypeMirror methodDeclaredInType, ExecutableElement method) {
 		try {
 			String name = method.getSimpleName().toString();
-			ExecutableType methodType = TypeUtils.findType(processingEnv, methodDeclaredInType, method);
+			ExecutableType methodType = TypeUtils.findExecutableType(processingEnv, methodDeclaredInType, method);
 
 			TypeInfo returnType = TypeInfo.analyzeReturnType(methodType.getReturnType());
 
