@@ -33,7 +33,15 @@ jobs:
         with:
           distribution: zulu
           java-version: ${{ matrix.java }}
-          cache: maven
+
+      # Not setup-java's cache: without restore-keys a pom change makes all JDK jobs download everything (429)
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-
 
       - name: Build and test
         # jdk8 profile only for JDK 8, jdk11 profile for 11+ (same as Jenkinsfile)
@@ -43,7 +51,10 @@ jobs:
           else
             PROFILES="-jdk8,jdk11,run-jam-tests,coverage"
           fi
-          ./mvnw -B -ntp clean verify -P"$PROFILES"
+          # More retries for 429/503 from Maven Central (default 3x)
+          ./mvnw -B -ntp clean verify -P"$PROFILES" \
+            -Daether.connector.http.retryHandler.count=10 \
+            -Daether.connector.http.retryHandler.interval=10000
 
       - name: Upload test results
         if: always()
