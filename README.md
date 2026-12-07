@@ -119,6 +119,110 @@ public class AnySpringService {
 }
 ```
 
+## Configuration
+
+Field mapping and ignoring is configured by `@MapperConfig` on a mapper method, on a mapper class or for a whole
+package (applies to sub-packages too):
+
+```java
+@Mapper
+@MapperConfig(
+    fieldMapping = @FieldMapping(sTypes = Customer.class, s = "code", dTypes = CustomerDTO.class, d = "externalId"),
+    fieldIgnore = @FieldIgnore(types = Customer.class, value = "id", ignored = IgnoreType.IGNORE_WRITE)
+)
+public interface CustomerMapper {
+    CustomerDTO toDTO(Customer customer);
+    Customer update(CustomerDTO dto, @Return Customer customer);
+}
+```
+
+Package level configuration is declared either on `package-info.java` or on any class annotated with
+`@JamPackageConfig` (the only option in Kotlin, which cannot annotate packages):
+
+```java
+@JamPackageConfig
+@MapperConfig(fieldMapping = @FieldMapping(s = "code", d = "externalId"))
+final class JamConfig {
+}
+```
+
+Priority (the stronger configuration wins, also for the same destination field):
+method > class > `@JamPackageConfig` > `package-info.java` > parent package.
+
+Other features (see [docs/annotations.md](docs/annotations.md)):
+  * `@Context` – values passed through the whole mapping to interceptors and converters
+  * interceptors – `protected void any(Src src, Dst dst)` methods called after a `Src -> Dst` mapping
+  * `@InstanceFactory` – provides the destination instance (e.g. loads an entity), fields are copied afterwards
+  * generic update methods – `<T extends Dst> T update(Src src, T dst)` keeps the caller's subtype
+
+## Kotlin
+
+JAM works with Kotlin through **kapt** (Kotlin 2.x, JDK 11+). Mappers are Kotlin interfaces or abstract classes,
+the generated mappers are Java classes.
+
+Maven (`kotlin-maven-plugin`; `javac` has to run after `kotlinc` to compile the generated mappers):
+```xml
+<plugin>
+    <groupId>org.jetbrains.kotlin</groupId>
+    <artifactId>kotlin-maven-plugin</artifactId>
+    <version>${kotlin.version}</version>
+    <executions>
+        <execution>
+            <id>kapt</id>
+            <goals><goal>kapt</goal></goals>
+            <configuration>
+                <annotationProcessorPaths>
+                    <annotationProcessorPath>
+                        <groupId>sk.annotation.library.jam</groupId>
+                        <artifactId>jam-processor</artifactId>
+                        <version>${jam.version}</version>
+                    </annotationProcessorPath>
+                </annotationProcessorPaths>
+            </configuration>
+        </execution>
+        <execution>
+            <id>compile</id>
+            <goals><goal>compile</goal></goals>
+        </execution>
+    </executions>
+</plugin>
+```
+A complete setup (including the `maven-compiler-plugin` executions) is in
+[jam-tests/jam-tests-kotlin/pom.xml](jam-tests/jam-tests-kotlin/pom.xml).
+
+Gradle:
+```kotlin
+plugins {
+    kotlin("kapt") version "<kotlin version>"
+}
+dependencies {
+    implementation("sk.annotation.library.jam:jam-common:<jam version>")
+    kapt("sk.annotation.library.jam:jam-processor:<jam version>")
+}
+```
+
+Example:
+```kotlin
+// Default values give the class a no-arg constructor, var properties get setters
+data class CustomerDTO(var externalId: String? = null, var name: String? = null)
+
+@JamPackageConfig
+@MapperConfig(fieldMapping = [FieldMapping(s = ["code"], d = ["externalId"])])
+object JamConfig
+
+@Mapper
+interface CustomerMapper {
+    fun toDTO(customer: Customer): CustomerDTO
+    fun update(dto: CustomerDTO?, customer: Customer?): Customer?
+}
+
+val dto = MapperUtil.getMapper(CustomerMapper::class.java).toDTO(customer)
+```
+
+Notes:
+  * classes JAM creates need a no-arg constructor (default values for all constructor parameters) and `var` properties
+  * an update clears and refills the target's collection; a read-only one (`emptyList()`, `listOf()`, …) is replaced
+
 **Warning**: WEB, documentation, examples and new features are in progress.
 
-Please, follow examples in jam-tests for learn features. 
+Please, follow examples in jam-tests for learn features (Kotlin examples are in `jam-tests/jam-tests-kotlin`). 
