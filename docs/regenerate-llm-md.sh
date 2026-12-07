@@ -1,7 +1,25 @@
 #!/usr/bin/env bash
 # Regenerates LLM.md at the repository root using Claude Code.
-# Usage: bin/regenerate-llm-md.sh
+# Usage: docs/regenerate-llm-md.sh [-m model] [-e effort]
 set -euo pipefail
+
+usage() {
+    echo "Usage: $0 [-m model] [-e effort]" >&2
+    exit 1
+}
+
+# Passed to `claude --model` / `claude --effort`.
+MODEL="claude-fable-5-2"
+EFFORT="xhigh"
+while getopts "m:e:" opt; do
+    case "$opt" in
+        m) MODEL="$OPTARG" ;;
+        e) EFFORT="$OPTARG" ;;
+        *) usage ;;
+    esac
+done
+shift $((OPTIND - 1))
+[ $# -eq 0 ] || usage
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
@@ -33,6 +51,7 @@ trap 'rm -f "$STREAM_LOG"' EXIT
 # them into live progress messages so long silences don't look like a hang. The raw stream
 # is kept in $STREAM_LOG to extract the final result afterwards.
 claude -p "$PROMPT" \
+    --model "$MODEL" --effort "$EFFORT" \
     --permission-mode acceptEdits \
     --output-format stream-json --verbose \
     --allowedTools "Read Glob Grep Task Agent Edit(LLM.md) Bash(mvn:*) Bash(./gradlew:*) Bash(git log:*) Bash(git tag:*) Bash(git status) Bash(git diff:*) Bash(git show:*) Bash(ls:*) Bash(rg:*) Bash(fdfind:*) Bash(cat:*)" \

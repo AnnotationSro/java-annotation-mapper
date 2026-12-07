@@ -1,3 +1,6 @@
+Prompt for docs/regenerate-llm-md.sh, which regenerates LLM.md at the repository root.
+Everything below the separator line is sent verbatim to Claude Code.
+---
 Create (overwrite) an LLM.md file at the repository root. Its purpose is to let LLM models /
 coding assistants quickly understand what this repository is, when to use it, and how to use it.
 

@@ -8,12 +8,12 @@
 | `jdk8`                                   | ✘                       | source/target = 8; adds `java-jdk8` sources; sets `version-variant=-jdk8`.                               |
 | `run-jam-tests`                          | ✘                       | Activates the `jam-tests` module and its submodules.                                                     |
 | `coverage`                               | ✘                       | JaCoCo coverage; with `run-jam-tests` adds the `jam-tests-coverage` report module.                       |
-| `release`                                | ✘                       | Turns off `maven.deploy.skip`, javadoc/source skip; enables GPG (`gpg.skip.new=false`).                  |
+| `sign-and-publish`                       | ✘                       | Turns off `maven.deploy.skip`, javadoc/source skip; enables GPG (`gpg.skip.new=false`).                  |
 | `old-gpg`                                | ✘                       | Uses the legacy GPG `sign-artifacts-old-compatibility` execution.                                        |
 | `run-jam-custom-module-for-debug-test`   | ✘                       | Placeholder for an internal debug module (`jam-processor-debug-test`, gitignored).                       |
 
 Deploy is disabled by default via `<maven.deploy.skip>true</maven.deploy.skip>` in the parent
-`pom.xml`. The `release` profile enables both GPG and deploy/javadoc/source.
+`pom.xml`. The `sign-and-publish` profile enables both GPG and deploy/javadoc/source.
 
 ## Local builds
 
@@ -32,7 +32,7 @@ mvn clean test -Pjdk8,-jdk11,run-jam-tests
 ./mvnw clean verify -P-jdk8,jdk11,run-jam-tests,coverage
 
 # Release build (requires the GPG passphrase)
-mvn -Prelease clean deploy -Dgpg.passphrase=...
+mvn -Psign-and-publish clean deploy -Dgpg.passphrase=...
 ```
 
 > `version-variant` is `-jdk8` in the `jdk8` profile and empty in `jdk11`. Thanks to
@@ -130,7 +130,7 @@ python3 .github/scripts/jam_coverage.py summary coverage-jdk*/jacoco.xml
 | Command       | `./mvnw -B -ntp clean verify` with the same profiles as `Jenkinsfile` plus `coverage`.        |
 | Test results  | `publish-test-results` job → check "Test results" + PR comment (`EnricoMi/publish-unit-test-result-action`). Skipped for PRs from forks (read-only token). |
 | Coverage      | Per JDK: `coverage-jdkN` artifact (JaCoCo HTML + XML). Job `Coverage summary`: table per JDK + merged in the job summary and as a PR comment with the change against `master`. Job `Publish coverage to GitHub Pages` (`master` only): see below. |
-| Dependencies  | Maven Central only – the build must not depend on the company Nexus.                         |
+| Dependencies  | Maven Central only – the build must not depend on the company Nexus. `~/.m2` cached with a `restore-keys` fallback (a pom change downloads only new artifacts), resolver retries 429/503 10× every 10 s, the wrapper download of Maven is retried up to 6×. |
 | External services | None – coverage uses GitHub features only (job summary, PR comment, GitHub Pages).        |
 
 ### Coverage on GitHub Pages
@@ -156,20 +156,59 @@ One-time GitHub setup:
 
 `Jenkinsfile` defines:
 
-1. Per-JDK test stages (8, 11, 17, 21, 25).
-2. Deploy stages for JDK 8 and JDK 11 (publishing the `…-jdk8` and non-suffix variants).
-3. Shared post-cleanup and JUnit XML reporting.
-4. Trigger `pollSCM 'H H * * *'` (once per day).
-5. Timeout 5 minutes, last 10 builds kept, `disableConcurrentBuilds`.
+1. `Checkout` – wipes the workspace, reads `jam.version` from `pom.xml`, sets the build
+   description `<who> | <branch> | -Psign-and-publish` (or `no profile`); a release shows its
+   badge from the very first step.
+2. Per-JDK test stages (8, 11, 17, 21, 25); each publishes its JUnit XML.
+3. Deploy stages for JDK 8 and JDK 11 (publishing the `…-jdk8` and non-suffix variants).
+4. No automatic trigger (builds are started manually), timeout 15 minutes, last 50 builds kept,
+   `disableConcurrentBuilds`.
+5. The workspace is deleted only after a successful build; a failed one is kept for debugging
+   until the next build wipes it in `Checkout`.
 
 For JDK 17/21/25 there is **deliberately no separate deploy stage** – the resulting artifact is
 identical to the JDK 11 build (`module-info` and API are the same), the stages only verify that
 compilation and tests still pass.
 
+### Parameters
+
+| Parameter          | Default | Purpose                                                                                              |
+|--------------------|---------|------------------------------------------------------------------------------------------------------|
+| `RELEASE`          | false   | Release build, see below. Always deploys with `-Psign-and-publish`.                                  |
+| `SIGN_AND_PUBLISH` | false   | SNAPSHOT build: deploy stages run with `-Psign-and-publish` (sources, javadoc, GPG, deploy to Nexus). |
+
+Without `-Psign-and-publish` the deploy stages only build and install – `maven.deploy.skip=true` in the
+parent `pom.xml` skips the upload.
+
+### Release (`RELEASE=true`)
+
+Works like `maven-release-plugin`, but both JDK variants are deployed from the same release commit.
+Versions are always computed: release = current version without `-SNAPSHOT`, next = last number + 1.
+
+1. Tests on all JDKs (on the `-SNAPSHOT` version).
+2. `Prepare release` – checks that the branch in `GIT_PUSH_URL` was not moved, the tag
+   `release-<version>` does not exist yet and push access works; sets `jam.version` to
+   `<version>${version-variant}`, commits `release <version>` and creates the tag – **locally only**.
+3. `Deploy jdk-8` and `Deploy jdk-11` with `-Psign-and-publish`.
+4. `Finish release` – sets `<next>${version-variant}-SNAPSHOT`, commits `next dev <next>-SNAPSHOT`
+   and pushes both commits with the tag in one `git push --atomic`.
+
+The release badge is visible during the whole build: orange with the current step, blue
+"Released <version>" (link to Nexus) on success, red with the failed step on failure – including
+a warning when `jdk-8` was already deployed.
+
+When a test or deploy fails nothing is pushed. If `Deploy jdk-8` succeeded and `Deploy jdk-11`
+failed, the jdk8 artifacts are already in the release repository (Nexus usually refuses a redeploy)
+– finish such a release manually (steps below) or use the next version.
+
+Requirements on the Jenkins agent: SSH key with push access to
+`git@github.com:AnnotationSro/java-annotation-mapper.git` and a GPG key with its passphrase
+available to `maven-gpg-plugin` (e.g. `gpg.passphrase` in `settings.xml`).
+
 ## Manual release steps
 
 1. Bump the version (`jam.version` in the parent `pom.xml`) from `-SNAPSHOT` to a release version.
-2. `mvn -Prelease,jdk11 clean deploy`.
-3. `mvn -Prelease,jdk8,-jdk11 clean deploy`.
-4. Tag (`git tag release-<version>` – `tagNameFormat` is in the commented-out `maven-release-plugin`).
+2. `mvn -Psign-and-publish,jdk11 clean deploy`.
+3. `mvn -Psign-and-publish,jdk8,-jdk11 clean deploy`.
+4. Tag (`git tag release-<version>`).
 5. Bump the version to the next `-SNAPSHOT` (`next dev …`).
