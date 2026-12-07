@@ -68,6 +68,23 @@ JavaClassWriter.writeSourceCode(env)
 javac then compiles the generated source together with the existing code.
 ```
 
+## Choosing a method generator
+
+For every source → destination type pair without a user-defined method,
+`AbstractMethodSourceInfo.findBestMethodGenerator` picks the first match:
+
+1. `Map` → `Map` – `SimpleMethodApi_Map_SourceInfo`.
+2. collection / array → collection / array – `SimpleMethodApi_Collection_SourceInfo`.
+3. list wrapper ↔ collection / array – `SimpleMethodApi_CollectionWrapper_SourceInfo`. A wrapper is a
+   non-JDK class whose only property is a collection / array, e.g. the JAXB `Items { List<Item> item; }`.
+4. simple values (primitives, immutables, …) – `SimpleMethodApi_RowTransform_SourceInfo`.
+5. enum → enum – `SimpleMethodApi_Enum_SourceInfo`.
+6. anything else – field by field copy, `SimpleMethodApi_CopyField_SourceInfo`.
+
+A destination collection without a setter (JAXB "live list") is filled in place through its getter
+(`FieldValueAccessData.isFilledViaGetter`). It requires a non-final backing field of the same name, so
+computed or immutable collections are left alone and still reported as not writable.
+
 ## Runtime API
 
 In `jam-common`:

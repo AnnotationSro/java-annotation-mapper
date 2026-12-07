@@ -25,13 +25,14 @@ Test dependencies:
 
 ### `jam-tests-minimum`
 
-Main suite – covers examples **ex1 – ex28**:
+Main suite – covers examples **ex1 – ex29**:
 
 - `ex1–ex5` – basic DTOs, nested mapping, lists.
 - `ex10` – aggregation mapper.
 - `ex12` – immutable mapping (constructor-based).
 - `ex19–ex22` – reference types, sub-types, custom converters.
 - `ex23` – generics.
+- `ex29` – JAXB (xjc) shapes: list wrapper elements and collections without setters.
 
 Every example consists of a `XxxInput.java` / `XxxOutput.java` pair + `XxxMapper.java` in
 `src/main/java` and a `XxxMapperTest.java` in `src/test/java`.

@@ -291,6 +291,11 @@ abstract public class TypeUtils {
         return true;
     }
 
+    public static boolean isCollectionType(ProcessingEnvironment processingEnv, TypeMirror type) {
+        if (type == null || isArrayType(processingEnv, type)) return false;
+        return isArrayOrCollection(processingEnv, type);
+    }
+
     static public ExecutableType findExecutableType(ProcessingEnvironment processingEnv, TypeMirror owner, ExecutableElement element) {
         return (ExecutableType) processingEnv.getTypeUtils().asMemberOf((DeclaredType) owner, element);
     }

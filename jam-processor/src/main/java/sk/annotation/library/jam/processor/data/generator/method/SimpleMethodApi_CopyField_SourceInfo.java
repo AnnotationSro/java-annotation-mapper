@@ -98,6 +98,7 @@ public class SimpleMethodApi_CopyField_SourceInfo extends EmptyMethodSourceInfo 
 
 				// check for same type and if its primitive type
 				if (!fieldMapping.isWithoutProblemOrNotIgnored()) continue;
+				if (fieldMapping.getDst().isFilledViaGetter()) sourcesForImports.add(fieldMapping.getDst());
 
 
 				// TODO: Complete this later

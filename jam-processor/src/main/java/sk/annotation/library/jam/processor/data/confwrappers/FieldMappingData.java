@@ -3,6 +3,7 @@ package sk.annotation.library.jam.processor.data.confwrappers;
 import sk.annotation.library.jam.annotations.enums.ApplyFieldStrategy;
 import sk.annotation.library.jam.annotations.enums.ConfigErrorReporting;
 import sk.annotation.library.jam.processor.data.MethodCallApi;
+import sk.annotation.library.jam.processor.data.TypeInfo;
 import sk.annotation.library.jam.processor.data.TypeWithVariableInfo;
 import sk.annotation.library.jam.processor.data.generator.method.AbstractMethodSourceInfo;
 import sk.annotation.library.jam.processor.data.generator.method.SimpleMethodApi_CopyField_SourceInfo;
@@ -17,6 +18,7 @@ import sk.annotation.library.jam.processor.utils.commons.StringUtils;
 import javax.tools.Diagnostic;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class FieldMappingData {
 	private FieldValueAccessData src;
@@ -57,7 +59,7 @@ public class FieldMappingData {
 			if (field == null) {
 				tags.add("UNKNOWN");
 			} else {
-				if (writable && !field.isWritable()) tags.add("CANNOT WRITE");
+				if (writable && !field.isWritableOrFilledViaGetter()) tags.add("CANNOT WRITE");
 				else if (!writable && !field.isReadable()) tags.add("CANNOT READ");
 			}
 		}
@@ -108,7 +110,7 @@ public class FieldMappingData {
 
 	public boolean isWithoutProblemOrNotIgnored() {
 		boolean srcProblem = src==null || !src.isReadable();
-		boolean dstProblem = dst==null || !dst.isWritable();
+		boolean dstProblem = dst==null || !dst.isWritableOrFilledViaGetter();
 
 		if (!srcProblem && !dstProblem && !srcIgnored && !dstIgnored) return true;
 		return false;
@@ -126,7 +128,7 @@ public class FieldMappingData {
 
 
 		boolean srcProblem = src==null || !src.isReadable();
-		boolean dstProblem = dst==null || !dst.isWritable();
+		boolean dstProblem = dst==null || !dst.isWritableOrFilledViaGetter();
 
 		if (isWithoutProblemOrNotIgnored()) return false;
 
@@ -248,20 +250,56 @@ public class FieldMappingData {
 			ctx.pw.print(mappingData.getSrc().getSourceForGetter(varSrcName));
 			ctx.pw.print("!=null) ");
 		}
-		if (resolveWrapFunction(mappingData, ApplyFieldStrategy.OLDVALUE_IS_NULL)) {
+		boolean onlyIfOldValueIsNull = resolveWrapFunction(mappingData, ApplyFieldStrategy.OLDVALUE_IS_NULL);
+		if (onlyIfOldValueIsNull && !mappingData.getDst().isFilledViaGetter()) {
 			ctx.pw.print("if (");
 			ctx.pw.print(mappingData.getDst().getSourceForGetter(varDestName));
 			ctx.pw.print("==null) ");
 		}
-		String[] eee = mappingData.getDst().getSourceForSetter(varDestName);
-		ctx.pw.print(eee[0]);
-		ctx.pw.print(eee[1]);
-		List<String> params = new ArrayList<>(2);
-		params.add(mappingData.getSrc().getSourceForGetter(varSrcName));
-		params.add(mappingData.getDst().getSourceForGetter(varDestName));
-		mappingData.getMethodCallApi().genSourceForCallWithStringParam(ctx, params, otherVariables, ownerMethod);
-		ctx.pw.print(eee[2]);
+		writeValueToDestination(ctx, ownerMethod, mappingData.getDst(), varDestName, onlyIfOldValueIsNull, currentValue -> {
+			List<String> params = new ArrayList<>(2);
+			params.add(mappingData.getSrc().getSourceForGetter(varSrcName));
+			params.add(currentValue);
+			mappingData.getMethodCallApi().genSourceForCallWithStringParam(ctx, params, otherVariables, ownerMethod);
+		});
+	}
+
+	// Getter-only collections are filled in place; there "old value is null" means empty. writeValue gets the current dst value.
+	public static void writeValueToDestination(SourceGeneratorContext ctx, AbstractMethodSourceInfo ownerMethod, FieldValueAccessData dst,
+											   String varDestName, boolean onlyIfOldValueIsNull, Consumer<String> writeValue) {
+		if (!dst.isFilledViaGetter()) {
+			String[] eee = dst.getSourceForSetter(varDestName);
+			ctx.pw.print(eee[0]);
+			ctx.pw.print(eee[1]);
+			writeValue.accept(dst.getSourceForGetter(varDestName));
+			ctx.pw.print(eee[2]);
+			ctx.pw.print(";");
+			return;
+		}
+
+		String target = ownerMethod.reserveVariableName(dst.getFieldName() + "Target");
+		String value = ownerMethod.reserveVariableName(dst.getFieldName() + "Value");
+
+		ctx.pw.print("{");
+		ctx.pw.levelSpaceUp();
+		ctx.pw.print("\n");
+		new TypeInfo(dst.getTypeOfGetter()).writeSourceCode(ctx);
+		ctx.pw.print(" " + target + " = " + dst.getSourceForGetter(varDestName) + ";");
+		ctx.pw.print("\nif (" + target + " != null" + (onlyIfOldValueIsNull ? " && " + target + ".isEmpty()" : "") + ") {");
+		ctx.pw.levelSpaceUp();
+		ctx.pw.print("\n");
+		new TypeInfo(dst.getTypeOfSetter()).writeSourceCode(ctx);
+		ctx.pw.print(" " + value + " = ");
+		writeValue.accept(target);
 		ctx.pw.print(";");
+		ctx.pw.print("\nif (" + value + " != " + target + ") {");
+		ctx.pw.print("\n\t" + target + ".clear();");
+		ctx.pw.print("\n\tif (" + value + " != null) " + target + ".addAll(" + value + ");");
+		ctx.pw.print("\n}");
+		ctx.pw.levelSpaceDown();
+		ctx.pw.print("\n}");
+		ctx.pw.levelSpaceDown();
+		ctx.pw.print("\n}");
 	}
 
 	public FieldValueAccessData getSrc() {

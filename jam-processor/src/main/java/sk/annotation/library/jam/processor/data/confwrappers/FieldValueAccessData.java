@@ -48,12 +48,16 @@ public class FieldValueAccessData implements SourceRegisterImports {
 	private AccessableTypeName setter = null;
 	private AccessableTypeName getter = null;
 
+	private boolean fieldIsMutableCollection = false;
+	private boolean getterReturnsCollection = false;
+
 	public FieldValueAccessData(String name) {
 		this.fieldName = name;
 	}
 	public void setField(ProcessingEnvironment processingEnv, TypeMirror typeFrom, VariableElement field) {
 //		this.field = field;
 		this.field = new AccessableTypeName(field.getSimpleName().toString(), field.getModifiers().contains(Modifier.PUBLIC), TypeUtils.findTypeMirror(processingEnv, typeFrom, field));
+		this.fieldIsMutableCollection = !field.getModifiers().contains(Modifier.FINAL) && TypeUtils.isCollectionType(processingEnv, this.field.getType());
 
 		if (this.setter==null) {
 			String setterName = LombokUtil.findLombokPublicSetter(processingEnv, field);
@@ -66,6 +70,7 @@ public class FieldValueAccessData implements SourceRegisterImports {
 			String getterName = LombokUtil.findLombokPublicGetter(processingEnv, field);
 			if (getterName != null) {
 				this.getter = new AccessableTypeName(getterName, true, this.field.getType());
+				this.getterReturnsCollection = TypeUtils.isCollectionType(processingEnv, this.getter.getType());
 			}
 		}
 	}
@@ -78,11 +83,22 @@ public class FieldValueAccessData implements SourceRegisterImports {
 	}
 	public void setGetter(ProcessingEnvironment processingEnv, TypeMirror typeFrom, ExecutableElement value) {
 		this.getter = new AccessableTypeName(value.getSimpleName().toString(), value.getModifiers().contains(Modifier.PUBLIC), TypeUtils.findExecutableType(processingEnv, typeFrom, value).getReturnType());
+		this.getterReturnsCollection = TypeUtils.isCollectionType(processingEnv, this.getter.getType());
 	}
 
 
 	public boolean isWritable() {
 		return AccessableTypeName.isAccessable(setter) || AccessableTypeName.isAccessable(field);
+	}
+
+	// JAXB-style live collection: no setter, the getter returns the backing collection to fill in place.
+	// A non-final backing field is required, so computed or immutable (final) collections are not touched.
+	public boolean isFilledViaGetter() {
+		return !isWritable() && AccessableTypeName.isAccessable(getter) && getterReturnsCollection && fieldIsMutableCollection;
+	}
+
+	public boolean isWritableOrFilledViaGetter() {
+		return isWritable() || isFilledViaGetter();
 	}
 
 	public boolean isReadable() {

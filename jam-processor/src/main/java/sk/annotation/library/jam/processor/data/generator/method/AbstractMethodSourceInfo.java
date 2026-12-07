@@ -58,6 +58,10 @@ abstract public class AbstractMethodSourceInfo implements SourceGenerator, Sourc
         return usedByMethods;
     }
 
+    public String reserveVariableName(String preferredName) {
+        return NameUtils.findBestNameAndUpdateSet(usedNames, preferredName);
+    }
+
     final protected void analyzeAndGenerateDependMethods(ProcessingEnvironment processingEnv, MethodConfigKey forMethodConfig, AbstractMethodSourceInfo parentMethod) {
         if (interceptors == null && canCallInterceptors() && methodApiFullSyntax.getReturnType() != null) {
             List<TypeWithVariableInfo> requiredParams = this.methodApiFullSyntax.getRequiredParams();
@@ -402,6 +406,12 @@ abstract public class AbstractMethodSourceInfo implements SourceGenerator, Sourc
         // Implemented List
         if (TypeUtils.isArrayOrCollection(processingEnv, types)) {
             return new SimpleMethodApi_Collection_SourceInfo(ownerClassInfo, subMethodApiSyntax);
+        }
+
+        // List wrapper (e.g. JAXB element wrapping a list) <-> collection / array
+        AbstractMethodSourceInfo wrapperGenerator = SimpleMethodApi_CollectionWrapper_SourceInfo.tryCreate(processingEnv, ownerClassInfo, subMethodApiSyntax, srcType, dstType);
+        if (wrapperGenerator != null) {
+            return wrapperGenerator;
         }
 
         // Mapping simple structures ...
