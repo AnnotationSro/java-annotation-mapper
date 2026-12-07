@@ -28,6 +28,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.build.timestamp.format>yyyy-MM-dd-HH-mm-ss</maven.build.timestamp.format>
         <maven.test.skip>false</maven.test.skip>
+        <jacoco.version>0.8.16</jacoco.version>
     </properties>
 
     <licenses>
@@ -345,6 +346,11 @@
                     <artifactId>flatten-maven-plugin</artifactId>
                     <version>1.1.0</version>
                 </plugin>
+                <plugin>
+                    <groupId>org.jacoco</groupId>
+                    <artifactId>jacoco-maven-plugin</artifactId>
+                    <version>${jacoco.version}</version>
+                </plugin>
 
             </plugins>
         </pluginManagement>
@@ -373,6 +379,46 @@
             <modules>
                 <module>jam-tests</module>
             </modules>
+        </profile>
+        <profile>
+            <!-- Code coverage (JaCoCo), use together with run-jam-tests; report: jam-tests/jam-tests-coverage -->
+            <id>coverage</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.jacoco</groupId>
+                        <artifactId>jacoco-maven-plugin</artifactId>
+                        <executions>
+                            <!-- Sets ${argLine} for surefire -->
+                            <execution>
+                                <id>prepare-agent</id>
+                                <goals>
+                                    <goal>prepare-agent</goal>
+                                </goals>
+                                <configuration>
+                                    <includes>
+                                        <include>sk.annotation.library.jam.*</include>
+                                    </includes>
+                                </configuration>
+                            </execution>
+                            <!-- The processor runs inside javac, see the coverage profile in jam-tests/pom.xml -->
+                            <execution>
+                                <id>prepare-compile-agent</id>
+                                <goals>
+                                    <goal>prepare-agent</goal>
+                                </goals>
+                                <configuration>
+                                    <propertyName>jacoco.compileAgent</propertyName>
+                                    <includes>
+                                        <include>sk.annotation.library.jam.*</include>
+                                    </includes>
+                                    <destFile>${project.build.directory}/jacoco-compile.exec</destFile>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
         </profile>
         <profile>
             <id>run-jam-custom-module-for-debug-test</id>

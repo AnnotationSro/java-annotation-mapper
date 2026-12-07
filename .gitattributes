@@ -1,0 +1,3 @@
+# Maven Wrapper scripts: the shell script needs LF, Windows batch files need CRLF
+mvnw text eol=lf
+*.cmd text eol=crlf

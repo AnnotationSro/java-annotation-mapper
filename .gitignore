@@ -62,3 +62,14 @@ out/
 /java-object-mapper-benchmark/*.ods
 *.project
 *.classpath
+
+### Claude Code (personal settings) ###
+.claude/settings.local.json
+
+### Maven Wrapper (only-script, the jar is downloaded on demand) ###
+.mvn/wrapper/maven-wrapper.jar
+
+### CI outputs (.github/workflows/ci.yml) ###
+/coverage-jdk*/
+/test-results/
+__pycache__/

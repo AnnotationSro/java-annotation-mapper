@@ -22,7 +22,8 @@ Navigation entry point for Claude Code and for new contributors arriving at the
 - **JAM = Java Annotation Mapper** – compile-time mapper generator between POJOs. No reflection.
 - The main annotation is `@Mapper` (module `jam-common`); the processor lives in `jam-processor`.
 - Build with **Maven** using two JDK profiles: `jdk8` and `jdk11` (default, also used for 17/21/25).
-- Tests only run with the `-Prun-jam-tests` profile (CI verifies JDK 8/11/17/21/25).
+- Tests only run with the `-Prun-jam-tests` profile (CI verifies JDK 8/11/17/21/25 on GitHub Actions
+  and Jenkins; coverage via `-Pcoverage`).
 
 ## Detailed documentation
 
@@ -35,7 +36,7 @@ The full documentation is split across the [`docs/`](docs/) directory:
 | [docs/architecture.md](docs/architecture.md)          | Processor architecture, generation flow, runtime API.                   |
 | [docs/annotations.md](docs/annotations.md)            | Reference of every public annotation and enum.                          |
 | [docs/jdk-compatibility.md](docs/jdk-compatibility.md)| **Differences in the compiler / processing API across JDK 8/9/11/17/21/25** and how they are handled in the project. |
-| [docs/build-and-release.md](docs/build-and-release.md)| Maven profiles, plugin management, Jenkins pipeline, distribution.      |
+| [docs/build-and-release.md](docs/build-and-release.md)| Maven profiles, coverage, GitHub Actions, Jenkins pipeline, distribution. |
 | [docs/development.md](docs/development.md)            | Development guide, processor debugging, conventions.                    |
 | [docs/testing.md](docs/testing.md)                    | Test modules, running tests, debugging failures.                        |
 

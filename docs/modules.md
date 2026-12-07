@@ -19,9 +19,11 @@ in `resolveCiFriendliesOnly` mode).
 | `jam-tests/jam-tests-minimum`        | inherits from `jam-tests` | Reference examples ex1–ex28 used as mapper tests.      |
 | `jam-tests/jam-tests-with-lombok`    | inherits from `jam-tests` | Tests verifying the generator with Lombok DTOs.        |
 | `jam-tests/jam-tests-kotlin`         | `jam-tests` + profile `jdk11` | Kotlin sources processed by JAM through kapt (ex35–ex40). |
+| `jam-tests/jam-tests-coverage`       | profile `-Pcoverage`      | Aggregated JaCoCo report of `jam-processor` + `jam-common` (without annotations). |
 
 The `jam-tests` module is **intentionally excluded** from regular builds so that test JARs never
-get deployed to public Maven repositories. CI activates it through `Jenkinsfile`.
+get deployed to public Maven repositories. CI activates it through `Jenkinsfile` and
+`.github/workflows/ci.yml`.
 
 ## Source layout of `jam-common`
 

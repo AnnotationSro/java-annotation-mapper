@@ -90,6 +90,27 @@
 
     <profiles>
         <profile>
+            <id>coverage</id>
+            <modules>
+                <module>jam-tests-coverage</module>
+            </modules>
+            <build>
+                <plugins>
+                    <!-- Forked javac with the JaCoCo agent, so code executed by the processor is measured too -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-compiler-plugin</artifactId>
+                        <configuration>
+                            <fork>true</fork>
+                            <compilerArgs>
+                                <arg>-J${jacoco.compileAgent}</arg>
+                            </compilerArgs>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
             <id>jdk11</id>
             <build>
                 <plugins>

@@ -5,8 +5,9 @@
 | Profile                                  | Default?                | Purpose                                                                                                  |
 |------------------------------------------|-------------------------|----------------------------------------------------------------------------------------------------------|
 | `jdk11`                                  | ✔ (active by default)   | source/target = 11; adds `java-jdk11plus` sources.                                                       |
-| `jdk8`                                   | ✘                       | source/target = 8; adds `java-jdk8` sources; adds `jdk.tools` dependency; sets `version-variant=-jdk8`.  |
+| `jdk8`                                   | ✘                       | source/target = 8; adds `java-jdk8` sources; sets `version-variant=-jdk8`.                               |
 | `run-jam-tests`                          | ✘                       | Activates the `jam-tests` module and its submodules.                                                     |
+| `coverage`                               | ✘                       | JaCoCo coverage; with `run-jam-tests` adds the `jam-tests-coverage` report module.                       |
 | `release`                                | ✘                       | Turns off `maven.deploy.skip`, javadoc/source skip; enables GPG (`gpg.skip.new=false`).                  |
 | `old-gpg`                                | ✘                       | Uses the legacy GPG `sign-artifacts-old-compatibility` execution.                                        |
 | `run-jam-custom-module-for-debug-test`   | ✘                       | Placeholder for an internal debug module (`jam-processor-debug-test`, gitignored).                       |
@@ -26,6 +27,9 @@ mvn clean install -Pjdk8,-jdk11
 # Build including tests
 mvn clean test -Prun-jam-tests          # stays in jdk11
 mvn clean test -Pjdk8,-jdk11,run-jam-tests
+
+# Tests + coverage report (jam-tests/jam-tests-coverage/target/site/jacoco-aggregate/index.html)
+./mvnw clean verify -P-jdk8,jdk11,run-jam-tests,coverage
 
 # Release build (requires the GPG passphrase)
 mvn -Prelease clean deploy -Dgpg.passphrase=...
@@ -68,6 +72,69 @@ Active `distributionManagement`:
 
 OSSRH (Maven Central) deploy is commented out in `pom.xml` – the configuration is ready, but
 publishing currently goes only to the company Nexus.
+
+## Maven Wrapper
+
+`mvnw` / `mvnw.cmd` (`.mvn/wrapper/maven-wrapper.properties`) pin Maven **3.9.6**, the same version
+as the Jenkins pipeline. GitHub Actions always builds through the wrapper.
+
+## Code coverage
+
+The `coverage` profile (root `pom.xml`) runs the JaCoCo agent twice per module:
+
+1. `prepare-agent` → `${argLine}` for surefire (`target/jacoco.exec`) – covers `jam-common` runtime
+   code and the processor unit tests in `jam-processor` (in-process `JamTestCompiler`).
+2. `prepare-compile-agent` → `${jacoco.compileAgent}` (`target/jacoco-compile.exec`). The processor
+   does most of its work **inside javac** while `jam-tests-*` are compiled, which surefire never
+   sees. The `coverage` profile in `jam-tests/pom.xml` therefore forks javac
+   (`<fork>true</fork>`) and passes the agent as `-J-javaagent:…`.
+
+`jam-tests/jam-tests-coverage` (enabled only by `-Pcoverage`) runs `report-aggregate` and writes
+HTML, XML and CSV:
+
+- **Reported code:** `jam-processor` and `jam-common` without `sk.annotation.library.jam.annotations`
+  (no logic). Compile-scope dependencies of the module.
+- **Execution data only:** `jam-tests-*` are test-scope dependencies – their `*.exec` files are
+  read, their classes (examples, generated mappers) are never reported.
+
+Known gap: in `jam-tests-kotlin` the processor runs through **kapt** inside the Maven JVM, which
+has no JaCoCo agent, so the processor code executed by kapt is not counted.
+
+### Coverage across JDKs
+
+CI measures coverage on **every JDK** of the matrix. The execution data cannot be merged by JaCoCo:
+each JDK's javac produces different bytecode (verified: 89–90 of 90 processor classes differ), so
+JaCoCo class IDs do not match. Reports are merged at **source line** level instead, by
+`.github/scripts/coverage_summary.py`:
+
+- `summary` – Markdown table per JDK plus *All JDKs* (a line is covered if any JDK covered it;
+  branches take the best JDK per line, an approximation),
+- `codecov` – converts one JaCoCo XML into the
+  [Codecov JSON format](https://docs.codecov.com/docs/codecov-custom-coverage-format) with real
+  repository paths, because JaCoCo XML cannot distinguish `src/main/java-jdk8` from
+  `src/main/java-jdk11plus` (`JdkPackageUtils.java`).
+
+## GitHub Actions
+
+`.github/workflows/ci.yml` – tests only, **no deploy** (deploy stays in Jenkins):
+
+| Item          | Value                                                                                       |
+|---------------|---------------------------------------------------------------------------------------------|
+| Triggers      | push to `master`, every pull request, manual (`workflow_dispatch`).                          |
+| Matrix        | JDK 8, 11, 17, 21, 25 (Zulu, `actions/setup-java`), runs in parallel, `fail-fast: false`.    |
+| Command       | `./mvnw -B -ntp clean verify` with the same profiles as `Jenkinsfile` plus `coverage`.        |
+| Test results  | `publish-test-results` job → check "Test results" + PR comment (`EnricoMi/publish-unit-test-result-action`). Skipped for PRs from forks (read-only token). |
+| Coverage      | Per JDK: `coverage-jdkN` artifact (HTML + XML) and Codecov upload with flag `jdkN`; Codecov merges all JDKs of a commit (trend graphs, PR comments, badge). Job `Coverage summary`: table per JDK + merged in the job summary. |
+| Dependencies  | Maven Central only – the build must not depend on the company Nexus.                         |
+
+One-time GitHub setup:
+
+1. Enable Actions for the repository (*Settings → Actions → General*).
+2. Install the [Codecov GitHub App](https://github.com/apps/codecov) for the organization and add
+   the repository secret `CODECOV_TOKEN` (*Settings → Secrets and variables → Actions*).
+   `codecov.yml` keeps Codecov statuses informational (a coverage drop does not fail a PR) and
+   waits for all 5 JDK uploads before reporting.
+3. Optionally require the `Tests (JDK …)` checks in the `master` branch protection rules.
 
 ## Jenkins pipeline
 

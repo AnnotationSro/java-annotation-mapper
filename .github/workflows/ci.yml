@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  COVERAGE_DIR: jam-tests/jam-tests-coverage/target/site/jacoco-aggregate
+
+jobs:
+  test:
+    name: Tests (JDK ${{ matrix.java }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['8', '11', '17', '21', '25']
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: ${{ matrix.java }}
+          cache: maven
+
+      - name: Build and test
+        # jdk8 profile only for JDK 8, jdk11 profile for 11+ (same as Jenkinsfile)
+        run: |
+          if [ "${{ matrix.java }}" = "8" ]; then
+            PROFILES="jdk8,-jdk11,run-jam-tests,coverage"
+          else
+            PROFILES="-jdk8,jdk11,run-jam-tests,coverage"
+          fi
+          ./mvnw -B -ntp clean verify -P"$PROFILES"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-jdk${{ matrix.java }}
+          path: '**/target/surefire-reports/*.xml'
+          if-no-files-found: ignore
+
+      # Codecov gets repository paths, JaCoCo XML cannot tell java-jdk8 and java-jdk11plus sources apart
+      - name: Prepare coverage
+        run: |
+          OUT=coverage-jdk${{ matrix.java }}
+          cp -r "$COVERAGE_DIR" "$OUT"
+          python3 .github/scripts/coverage_summary.py codecov "$OUT/jacoco.xml" > "$OUT/codecov.json"
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-jdk${{ matrix.java }}
+          path: coverage-jdk${{ matrix.java }}
+
+      # Codecov merges the uploads of all JDKs of one commit
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage-jdk${{ matrix.java }}/codecov.json
+          disable_search: true
+          flags: jdk${{ matrix.java }}
+          fail_ci_if_error: false
+
+  coverage-summary:
+    name: Coverage summary
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-jdk*
+
+      - name: Merge coverage of all JDKs
+        run: |
+          {
+            echo "### Code coverage (jam-processor, jam-common without annotations)"
+            python3 .github/scripts/coverage_summary.py summary coverage-jdk*/jacoco.xml
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish-test-results:
+    name: Publish test results
+    needs: test
+    # Fork PRs get a read-only token, so they cannot create checks
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      checks: write
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: test-results-*
+          path: test-results
+
+      - uses: EnricoMi/publish-unit-test-result-action@v2
+        with:
+          check_name: Test results (JDK 8, 11, 17, 21, 25)
+          files: test-results/**/*.xml

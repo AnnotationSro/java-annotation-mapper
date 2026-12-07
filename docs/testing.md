@@ -84,7 +84,19 @@ mvn -pl jam-tests/jam-tests-minimum test -Prun-jam-tests \
     -Dtest=Ex22MapperWithCustomTest
 ```
 
-CI reports JUnit XML through `**/target/surefire-reports/**/*.xml` (see `Jenkinsfile`).
+CI reports JUnit XML through `**/target/surefire-reports/**/*.xml` (see `Jenkinsfile` and
+`.github/workflows/ci.yml`).
+
+## Code coverage
+
+```bash
+./mvnw clean verify -P-jdk8,jdk11,run-jam-tests,coverage
+open jam-tests/jam-tests-coverage/target/site/jacoco-aggregate/index.html
+```
+
+The `jam-tests-coverage` module exists only for the aggregated JaCoCo report; it includes code the
+processor runs inside javac while the test modules are compiled. Details in
+[build-and-release.md](build-and-release.md#code-coverage).
 
 ## Tips when a test fails
 

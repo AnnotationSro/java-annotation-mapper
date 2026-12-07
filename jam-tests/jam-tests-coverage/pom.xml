@@ -1,0 +1,79 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>sk.annotation.library.jam</groupId>
+    <artifactId>jam-tests</artifactId>
+    <version>${jam.version}</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+
+  <!-- Aggregated JaCoCo report of jam-processor + jam-common (without annotations), built only with -Pcoverage -->
+  <artifactId>jam-tests-coverage</artifactId>
+  <packaging>pom</packaging>
+
+  <!-- Reported: compile scope. Execution data only (classes not reported): test scope -->
+  <dependencies>
+    <dependency>
+      <groupId>sk.annotation.library.jam</groupId>
+      <artifactId>jam-common</artifactId>
+      <version>${project.parent.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>sk.annotation.library.jam</groupId>
+      <artifactId>jam-processor</artifactId>
+      <version>${project.parent.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>sk.annotation.library.jam</groupId>
+      <artifactId>jam-tests-minimum</artifactId>
+      <version>${project.parent.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>sk.annotation.library.jam</groupId>
+      <artifactId>jam-tests-with-lombok</artifactId>
+      <version>${project.parent.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <profiles>
+    <profile>
+      <id>jdk11</id>
+      <dependencies>
+        <dependency>
+          <groupId>sk.annotation.library.jam</groupId>
+          <artifactId>jam-tests-kotlin</artifactId>
+          <version>${project.parent.version}</version>
+          <scope>test</scope>
+        </dependency>
+      </dependencies>
+    </profile>
+  </profiles>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>report-aggregate</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>report-aggregate</goal>
+            </goals>
+            <configuration>
+              <!-- Annotations have no logic -->
+              <excludes>
+                <exclude>sk/annotation/library/jam/annotations/**</exclude>
+              </excludes>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

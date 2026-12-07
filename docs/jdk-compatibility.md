@@ -98,24 +98,20 @@ the JAR and the artifact remains non-modular (correct, since JDK 8 has no JPMS).
 
 ### 3. `tools.jar` disappears in JDK 9
 
-`jam-processor/pom.xml` declares for the `jdk8` profile:
+On JDK 8 the compiler internals (`com.sun.tools.javac.*`) lived in `${java.home}/../lib/tools.jar`;
+from **JDK 9** they moved into the `jdk.compiler` module and `tools.jar` disappeared.
 
-```xml
-<dependency>
-  <groupId>jdk.tools</groupId>
-  <artifactId>jdk.tools</artifactId>
-  <version>1.8.0</version>
-  <scope>provided</scope>
-</dependency>
-```
+The `jdk8` profile used to declare a `jdk.tools:jdk.tools:1.8.0` (provided) dependency as a
+stand-in for `tools.jar`. It was **removed**:
 
-This is a stand-in for `${java.home}/../lib/tools.jar`, which contained the processor classes
-(`com.sun.tools.javac.*`) on JDK 8. From **JDK 9** these classes were moved into the
-`jdk.compiler` module and the `tools.jar` file disappeared – which is why the `jdk.tools`
-dependency is **not** declared in the `jdk11` profile.
+- the processor uses only `javax.lang.model.*` / `javax.annotation.processing.*`, so `tools.jar`
+  is not needed for compilation,
+- the artifact is **not available in Maven Central** (mvnrepository.com lists it from third-party
+  repositories only), so the JDK 8 build failed on GitHub Actions, which has no access to the
+  company Nexus.
 
-The repository also contains commented variants using `systemPath ${java.home}/../lib/tools.jar`
-which were historically used and are kept as a reference.
+Tests compiling sources in-process (`JamTestCompiler`) use `ToolProvider.getSystemJavaCompiler()`,
+which locates `tools.jar` on JDK 8 by itself.
 
 ### 4. `-proc:full` vs `-proc:only/none` on JDK 23+
 
@@ -182,6 +178,10 @@ any particular Lombok version.
 
 ## CI test matrix
 
+GitHub Actions (`.github/workflows/ci.yml`, see [build-and-release.md](build-and-release.md#github-actions))
+runs the same test matrix (JDK 8, 11, 17, 21, 25, Zulu) on every push to `master` and on every pull
+request. Coverage is measured on every JDK and merged per source line.
+
 `Jenkinsfile` runs tests against:
 
 | Stage           | SDK              | Active profiles                      |
@@ -206,7 +206,7 @@ any particular Lombok version.
 |---------------------------------------------------|--------------|------------------------------------------------------------------------------------------|
 | `getAllPackageElements`                           | 8 → 9        | `JdkPackageUtils` ships in two source variants.                                          |
 | JPMS `module-info`                                | 8 → 9        | Added only by the `jdk11` profile.                                                       |
-| `tools.jar` / `com.sun.tools.javac.*`             | 8 → 9        | Dropped; only `javax.lang.model.*` is used. `jdk.tools` dependency only in `jdk8`.       |
+| `tools.jar` / `com.sun.tools.javac.*`             | 8 → 9        | Dropped; only `javax.lang.model.*` is used. No `jdk.tools` dependency (not in Central).  |
 | Default `-source/-target`                         | 17 → 21+     | Driven through properties in the maven-compiler-plugin.                                  |
 | "Supported source version" warning                | every JDK    | Solved by `SourceVersion.latestSupported()`.                                             |
 | Default-on annotation processing                  | 21 → 23+     | `<proc>full</proc>` in `jam-tests`.                                                      |
