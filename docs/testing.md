@@ -25,7 +25,7 @@ Test dependencies:
 
 ### `jam-tests-minimum`
 
-Main suite – covers examples **ex1 – ex34**:
+Main suite – covers examples **ex1 – ex34, ex41**:
 
 - `ex1–ex5` – basic DTOs, nested mapping, lists.
 - `ex10` – aggregation mapper.
@@ -36,6 +36,7 @@ Main suite – covers examples **ex1 – ex34**:
 - `ex31` – `@Context` values: passed to interceptors and converters through lists and nested objects (deferred loaders).
 - `ex32` – `@InstanceFactory`: the destination entity is found (or created) first, then fields are copied.
 - `ex34` – `@JamPackageConfig`: package level `@MapperConfig` declared on a class (applies to sub-packages too, overrides `package-info.java`).
+- `ex41` – cyclic graph (parent ↔ children) mapped by a create and by an update method.
 
 Every example consists of a `XxxInput.java` / `XxxOutput.java` pair + `XxxMapper.java` in
 `src/main/java` and a `XxxMapperTest.java` in `src/test/java`.

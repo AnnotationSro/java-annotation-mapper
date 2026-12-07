@@ -233,13 +233,19 @@ abstract public class AbstractMethodSourceInfo implements SourceGenerator, Sourc
 
 
             ctx.pw.print("\n");
-            if (this.methodApiFullSyntax.isGenerateReturnParamRequired())
-                ctx.pw.print("if (" + varRet.getVariableName() + "==" + TypeUtils.createNullValue(varRet.getVariableType().getType(ctx.processingEnv)) + ") \n\t");
-            ctx.pw.print("if (cacheValue.isRegisteredAnyValue()) return cacheValue.getValue();");
-            ctx.pw.print("\n");
             if (this.methodApiFullSyntax.isGenerateReturnParamRequired()) {
-                ctx.pw.print("\nelse if (cacheValue.isRegistered(" + varRet.getVariableName() + ")");
-                ctx.pw.print(") \n\treturn " + varRet.getVariableName() + ";\n\n");
+                // Braces required: a passed-in target has to be checked too (cyclic graph in an update)
+                String out = varRet.getVariableName();
+                ctx.pw.print("if (" + out + "==" + TypeUtils.createNullValue(varRet.getVariableType().getType(ctx.processingEnv)) + ") {");
+                ctx.pw.print("\n\tif (cacheValue.isRegisteredAnyValue()) return cacheValue.getValue();");
+                ctx.pw.print("\n}");
+                ctx.pw.print("\nelse if (cacheValue.isRegistered(" + out + ")) {");
+                ctx.pw.print("\n\treturn " + out + ";");
+                ctx.pw.print("\n}\n\n");
+            }
+            else {
+                ctx.pw.print("if (cacheValue.isRegisteredAnyValue()) return cacheValue.getValue();");
+                ctx.pw.print("\n");
             }
         }
     }
