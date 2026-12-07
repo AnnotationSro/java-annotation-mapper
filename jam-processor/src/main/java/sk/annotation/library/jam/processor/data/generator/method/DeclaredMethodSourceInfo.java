@@ -41,6 +41,11 @@ import java.util.Objects;
 public class DeclaredMethodSourceInfo extends AbstractMethodSourceInfo {
 
 	final protected List<MethodCallApi> requiredMethods = new LinkedList<>();
+
+	public List<MethodCallApi> getRequiredMethods() {
+		return requiredMethods;
+	}
+
 	final protected ExecutableElement method;
 	final protected MethodConfigKey methodConfigKey;
 	public MethodConfigKey getMethodConfigKey() {

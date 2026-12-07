@@ -54,6 +54,10 @@ abstract public class AbstractMethodSourceInfo implements SourceGenerator, Sourc
     }
     final private Set<MethodApiFullSyntax> usedByMethods = new HashSet<>();
 
+    public Set<MethodApiFullSyntax> getUsedByMethods() {
+        return usedByMethods;
+    }
+
     final protected void analyzeAndGenerateDependMethods(ProcessingEnvironment processingEnv, MethodConfigKey forMethodConfig, AbstractMethodSourceInfo parentMethod) {
         if (interceptors == null && canCallInterceptors() && methodApiFullSyntax.getReturnType() != null) {
             List<TypeWithVariableInfo> requiredParams = this.methodApiFullSyntax.getRequiredParams();

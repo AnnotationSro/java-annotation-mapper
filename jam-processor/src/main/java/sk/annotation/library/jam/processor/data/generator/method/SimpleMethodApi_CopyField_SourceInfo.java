@@ -428,4 +428,57 @@ public class SimpleMethodApi_CopyField_SourceInfo extends EmptyMethodSourceInfo 
 
 		return true;
 	}
+
+	// Aggregating methods, e.g. toOutput(A a, B b), fill one destination from several inputs
+	public boolean isDestinationMappedByOtherInput(FieldMappingData mapping) {
+		if (mapping.getDst() == null || getUsedByMethods().isEmpty()) return false;
+		List<String> pathTo = findPathTo(mapping);
+		if (pathTo == null) return false;
+
+		for (MethodApiFullSyntax usedBy : getUsedByMethods()) {
+			DeclaredMethodSourceInfo caller = null;
+			for (DeclaredMethodSourceInfo topMethod : ownerClassInfo.getTopMethods()) {
+				if (topMethod.getMethodApiFullSyntax() == usedBy) caller = topMethod;
+			}
+			if (caller == null || !isMappedBySibling(caller, pathTo, mapping.getDst().getFieldName())) return false;
+		}
+		return true;
+	}
+
+	private boolean isMappedBySibling(DeclaredMethodSourceInfo caller, List<String> pathTo, String dstFieldName) {
+		for (MethodCallApi sibling : caller.getRequiredMethods()) {
+			AbstractMethodSourceInfo method = sibling.getOutGeneratedMethod();
+			if (method == this || !(method instanceof SimpleMethodApi_CopyField_SourceInfo)) continue;
+			if (((SimpleMethodApi_CopyField_SourceInfo) method).mapsDestination(pathTo, dstFieldName)) return true;
+		}
+		return false;
+	}
+
+	private boolean mapsDestination(List<String> pathTo, String dstFieldName) {
+		for (List<FieldConfigurationResolver.ResolvedTransformation> groups : analyzedDataMap.values()) {
+			for (FieldConfigurationResolver.ResolvedTransformation group : groups) {
+				if (!pathTo.equals(fieldNames(group.getPathTo()))) continue;
+				for (FieldMappingData fieldMapping : group.fieldMappingData) {
+					if (fieldMapping != null && fieldMapping.getDst() != null && fieldMapping.isWithoutProblemOrNotIgnored()
+							&& StringUtils.equals(dstFieldName, fieldMapping.getDst().getFieldName())) return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private List<String> findPathTo(FieldMappingData mapping) {
+		for (List<FieldConfigurationResolver.ResolvedTransformation> groups : analyzedDataMap.values()) {
+			for (FieldConfigurationResolver.ResolvedTransformation group : groups) {
+				if (group.fieldMappingData.contains(mapping)) return fieldNames(group.getPathTo());
+			}
+		}
+		return null;
+	}
+
+	private static List<String> fieldNames(List<FieldValueAccessData> path) {
+		List<String> names = new ArrayList<>();
+		if (path != null) path.forEach(field -> names.add(field == null ? null : field.getFieldName()));
+		return names;
+	}
 }

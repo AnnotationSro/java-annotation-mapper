@@ -5,8 +5,10 @@ import sk.annotation.library.jam.annotations.enums.ConfigErrorReporting;
 import sk.annotation.library.jam.processor.data.MethodCallApi;
 import sk.annotation.library.jam.processor.data.TypeWithVariableInfo;
 import sk.annotation.library.jam.processor.data.generator.method.AbstractMethodSourceInfo;
+import sk.annotation.library.jam.processor.data.generator.method.SimpleMethodApi_CopyField_SourceInfo;
 import sk.annotation.library.jam.processor.data.generator.row.AbstractRowValueTransformator;
 import sk.annotation.library.jam.processor.data.keys.MethodConfigKey;
+import sk.annotation.library.jam.processor.data.mapi.MethodApiFullSyntax;
 import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
 import sk.annotation.library.jam.processor.utils.commons.ExceptionUtils;
 import sk.annotation.library.jam.processor.utils.commons.ObjectUtils;
@@ -32,6 +34,9 @@ public class FieldMappingData {
 	private String methodNameRequired = null;
 	private AbstractRowValueTransformator rowValueTransformator = null;
 	private MethodCallApi methodCallApi = null;    // If it is null, transformation is called via this method, otherwise there are used SETTERS/GETTERS directly
+
+	// Same mapping can be written for multiple method variants
+	private boolean problemReported = false;
 
 	@Override
 	public String toString() {
@@ -135,7 +140,6 @@ public class FieldMappingData {
 			// This is real problem
 			rowPrefix = "//";
 			rowPostfix = "\t//TODO:  detected problem ";
-			// TODO Register problem for
 			ConfigErrorReporting bigestLevel = ConfigErrorReporting.NO_REPORT;
 			if (srcProblem && bigestLevel.ordinal()< srcConfigErrorReportingLevel.ordinal()) bigestLevel = srcConfigErrorReportingLevel;
 			if (dstProblem && bigestLevel.ordinal()< dstConfigErrorReportingLevel.ordinal()) bigestLevel = dstConfigErrorReportingLevel;
@@ -143,11 +147,14 @@ public class FieldMappingData {
 				case COMPILATION_ERROR:
 					rowPrefix = "";
 					rowPostfix = "\t//FIXME: detected problem ";
-
-
+					reportProblem(ctx, ownerMethod, Diagnostic.Kind.ERROR, srcProblem, dstProblem);
+					break;
 				case WARNINGS_ONLY:
-					// FIXME: Add information to COMPILATION OUTPUT
-
+					if (src == null || dst == null) {
+						// Nothing to map from/to: only informative
+						if (!isMappedByOtherInput(ownerMethod)) reportProblem(ctx, ownerMethod, Diagnostic.Kind.NOTE, srcProblem, dstProblem);
+					}
+					else reportProblem(ctx, ownerMethod, Diagnostic.Kind.WARNING, srcProblem, dstProblem);
 					break;
 			}
 		}
@@ -183,16 +190,48 @@ public class FieldMappingData {
 		return true;
 	}
 
+	// Reported on the mapper type: generated transf_* methods have no source element
+	private void reportProblem(SourceGeneratorContext ctx, AbstractMethodSourceInfo ownerMethod, Diagnostic.Kind kind, boolean srcProblem, boolean dstProblem) {
+		if (problemReported) return;
+		problemReported = true;
+
+		List<String> reasons = new ArrayList<>(2);
+		if (src == null) reasons.add("missing in source");
+		else if (srcProblem) reasons.add("source is not readable");
+		if (dst == null) reasons.add("missing in destination");
+		else if (dstProblem) reasons.add("destination is not writable");
+
+		String message = "JAM cannot map field "
+				+ (src == null ? "?" : "'" + src.getFieldName() + "'")
+				+ " -> "
+				+ (dst == null ? "?" : "'" + dst.getFieldName() + "'")
+				+ " in " + describeMapping(ctx, ownerMethod)
+				+ ": " + String.join(", ", reasons);
+		ctx.processingEnv.getMessager().printMessage(kind, message, ownerMethod.getOwnerClassInfo().parentElement);
+	}
+
+	private boolean isMappedByOtherInput(AbstractMethodSourceInfo ownerMethod) {
+		return src == null && ownerMethod instanceof SimpleMethodApi_CopyField_SourceInfo
+				&& ((SimpleMethodApi_CopyField_SourceInfo) ownerMethod).isDestinationMappedByOtherInput(this);
+	}
+
+	private static String describeMapping(SourceGeneratorContext ctx, AbstractMethodSourceInfo ownerMethod) {
+		MethodApiFullSyntax api = ownerMethod.getMethodApiFullSyntax();
+		String from = api.getRequiredParams().isEmpty() ? "?" : String.valueOf(api.getRequiredParams().get(0).getVariableType().getType(ctx.processingEnv));
+		String to = api.getReturnType() == null ? "?" : String.valueOf(api.getReturnType().getType(ctx.processingEnv));
+		return from + " -> " + to;
+	}
+
 	protected boolean resolveWrapFunction(FieldMappingData mappingData, ApplyFieldStrategy testStrategy) {
 		if (testStrategy != this.fieldStrategy) return false;
 
 		if (fieldStrategy == ApplyFieldStrategy.NEWVALUE_IS_NOT_NULL) {
-			// nemoze nastat, ak zdroj je primitivny typ
+			// cannot happen if the source is a primitive type
 			boolean isPrimitiveMapping = mappingData.getMethodCallApi().getSourceType() != null && mappingData.getMethodCallApi().getSourceType().getKind().isPrimitive();
 			return !isPrimitiveMapping;
 		}
 		if (fieldStrategy == ApplyFieldStrategy.OLDVALUE_IS_NULL) {
-			// nemoze nastat, ak ciel je primitivny typ
+			// cannot happen if the destination is a primitive type
 			boolean isPrimitiveMapping = mappingData.getMethodCallApi().getDestinationType() != null && mappingData.getMethodCallApi().getDestinationType().getKind().isPrimitive();
 			return !isPrimitiveMapping;
 		}
