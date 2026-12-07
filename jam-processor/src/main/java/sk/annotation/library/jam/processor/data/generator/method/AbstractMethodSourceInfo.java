@@ -373,7 +373,8 @@ abstract public class AbstractMethodSourceInfo implements SourceGenerator, Sourc
         }
 
         AbstractRowValueTransformator rowFieldGenerator = AbstractRowValueTransformator.findRowFieldGenerator(processingEnv, ownerClassInfo, sourceType, destinationType);
-        if (rowFieldGenerator != null) {
+        // Inline only without interceptors; otherwise a generated method calls them
+        if (rowFieldGenerator != null && ownerClassInfo.getAllInterceptors(processingEnv, sourceType, destinationType).isEmpty()) {
             return MethodCallApi.createFrom(sourceType, destinationType, rowFieldGenerator);
         }
 
