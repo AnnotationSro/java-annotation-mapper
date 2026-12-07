@@ -147,8 +147,8 @@
             <!--          <localCheckout>true</localCheckout>-->
             <!--          <tagNameFormat>release-@{project.version}</tagNameFormat>-->
             <!--          <autoVersionSubmodules>true</autoVersionSubmodules>-->
-            <!--          <releaseProfiles>release</releaseProfiles>-->
-            <!--          <arguments>-Pjdk11,-jdk8,release</arguments>-->
+            <!--          <releaseProfiles>sign-and-publish</releaseProfiles>-->
+            <!--          <arguments>-Pjdk11,-jdk8,sign-and-publish</arguments>-->
             <!--        </configuration>-->
             <!--        <dependencies>-->
             <!--          <dependency>-->
@@ -358,7 +358,8 @@
 
     <profiles>
         <profile>
-            <id>release</id>
+            <!-- Deploy with sources, javadoc and GPG signature; used by every Jenkins release -->
+            <id>sign-and-publish</id>
             <properties>
                 <maven.deploy.skip>false</maven.deploy.skip>
                 <maven.javadoc.skip>false</maven.javadoc.skip>
