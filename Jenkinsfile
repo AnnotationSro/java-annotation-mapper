@@ -87,19 +87,10 @@ void writeJamVersion(String version) {
 	}
 }
 
-// Line 1 version/release (user), line 2 test results so far - refreshed after every test stage
-void updateDescription(String noTests) {
-	currentBuild.description = "${env.DESCRIPTION_HEADER ?: ''}\nTests: ${env.TEST_SUMMARY ?: noTests}"
-}
-
-// junit per JDK stage ('clean' leaves only that JDK's reports); "jdk-8: 254 passed, 1 failed" appended to TEST_SUMMARY
-void recordTests(String jdk) {
-	def result = junit(testResults: '**/target/surefire-reports/**/*.xml', allowEmptyResults: true)
-	def total = result?.totalCount ?: 0
-	def stats = total == 0 ? 'no results'
-		: "${result.passCount} passed${result.failCount ? ", ${result.failCount} failed" : ''}${result.skipCount ? ", ${result.skipCount} skipped" : ''}"
-	env.TEST_SUMMARY = (env.TEST_SUMMARY ? "${env.TEST_SUMMARY} | " : '') + "jdk-${jdk}: ${stats}"
-	updateDescription('running')
+// "user | branch | profile"; release state is shown by the badge
+void describe(String branch) {
+	def profile = params.RELEASE || params.SIGN_AND_PUBLISH ? "-P${PUBLISH_PROFILE}" : 'no profile'
+	currentBuild.description = "${startedBy() ?: 'automatic'} | ${branch ?: 'checkout'} | ${profile}"
 }
 
 // Single release badge shown from the start, replaced on every release step; colour = state (default blue = released)
@@ -154,11 +145,9 @@ pipeline {
 	stages {
 		stage('Checkout') {
 			steps {
-				// Version is not known yet - who and what is shown before anything else
+				// Shown before anything else; branch of a non-multibranch job is known after checkout
 				script {
-					def requestedBy = startedBy()
-					env.DESCRIPTION_HEADER = "${params.RELEASE ? 'Release' : 'Build'}${requestedBy ? " (${requestedBy})" : ''}"
-					updateDescription('waiting')
+					describe(env.BRANCH_NAME)
 				}
 				releaseStep('requested - checkout')
 				cleanWs()
@@ -166,8 +155,8 @@ pipeline {
 					def scmVars = checkout scm
 					env.GIT_BRANCH_NAME = env.BRANCH_NAME ?: (scmVars.GIT_BRANCH ?: 'master').replaceFirst('^origin/', '')
 					env.DEPLOY_PROFILES = params.RELEASE || params.SIGN_AND_PUBLISH ? ",${PUBLISH_PROFILE}" : ''
+					describe(env.GIT_BRANCH_NAME)
 					def pomVersion = readJamVersion()
-					def user = startedBy()
 					if (params.RELEASE) {
 						if (!pomVersion.endsWith('-SNAPSHOT')) {
 							error("RELEASE needs a -SNAPSHOT version in pom.xml, found ${pomVersion}")
@@ -178,11 +167,7 @@ pipeline {
 							error("Cannot compute the next version from ${env.JAM_RELEASE_VERSION} - the last part must be a number")
 						}
 						env.RELEASE_TAG = "release-${env.JAM_RELEASE_VERSION}"
-						env.DESCRIPTION_HEADER = "Release ${env.JAM_RELEASE_VERSION} -> ${env.JAM_NEXT_VERSION}-SNAPSHOT${user ? " (${user})" : ''}"
-					} else {
-						env.DESCRIPTION_HEADER = "${pomVersion}${env.DEPLOY_PROFILES ? " -P${PUBLISH_PROFILE}" : ''}${user ? " (${user})" : ''}"
 					}
-					updateDescription('running')
 					releaseStep('requested - running tests')
 				}
 			}
@@ -193,7 +178,7 @@ pipeline {
 			}
 			post {
 				always {
-					recordTests('8')
+					junit testResults: '**/target/surefire-reports/**/*.xml', allowEmptyResults: true
 				}
 			}
 		}
@@ -203,7 +188,7 @@ pipeline {
 			}
 			post {
 				always {
-					recordTests('11')
+					junit testResults: '**/target/surefire-reports/**/*.xml', allowEmptyResults: true
 				}
 			}
 		}
@@ -213,7 +198,7 @@ pipeline {
 			}
 			post {
 				always {
-					recordTests('17')
+					junit testResults: '**/target/surefire-reports/**/*.xml', allowEmptyResults: true
 				}
 			}
 		}
@@ -223,7 +208,7 @@ pipeline {
 			}
 			post {
 				always {
-					recordTests('21')
+					junit testResults: '**/target/surefire-reports/**/*.xml', allowEmptyResults: true
 				}
 			}
 		}
@@ -233,7 +218,7 @@ pipeline {
 			}
 			post {
 				always {
-					recordTests('25')
+					junit testResults: '**/target/surefire-reports/**/*.xml', allowEmptyResults: true
 				}
 			}
 		}
@@ -299,11 +284,6 @@ pipeline {
 	}
 
 	post {
-		always {
-			script {
-				updateDescription('not run')
-			}
-		}
 		// Failed/aborted release: red badge with the failed step; a partial deploy must be visible
 		unsuccessful {
 			script {
@@ -313,8 +293,9 @@ pipeline {
 				}
 			}
 		}
-		cleanup {
-			deleteDir()
+		// Failed workspace is kept for debugging; the next build wipes it in Checkout
+		success {
+			cleanWs()
 		}
 	}
 }
