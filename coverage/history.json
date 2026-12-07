@@ -36,5 +36,43 @@
     "branches": 74.28
    }
   }
+ },
+ {
+  "commit": "4101e8046f6fcf0fe458c01d8676be3eb1c9c46b",
+  "date": "2026-12-07T21:58:18Z",
+  "lines": 87.4,
+  "branches": 74.36,
+  "modules": {
+   "jam-common": {
+    "lines": 67.33,
+    "branches": 62.12
+   },
+   "jam-processor": {
+    "lines": 87.84,
+    "branches": 74.61
+   }
+  },
+  "jdks": {
+   "JDK 8": {
+    "lines": 87.37,
+    "branches": 74.17
+   },
+   "JDK 11": {
+    "lines": 87.43,
+    "branches": 74.28
+   },
+   "JDK 17": {
+    "lines": 87.43,
+    "branches": 74.28
+   },
+   "JDK 21": {
+    "lines": 87.43,
+    "branches": 74.28
+   },
+   "JDK 25": {
+    "lines": 87.43,
+    "branches": 74.28
+   }
+  }
  }
 ]

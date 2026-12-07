@@ -30,8 +30,8 @@ jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.data,IoCUti
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.data,AnnotationValues,9,148,4,12,2,32,4,11,0,7
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.data.generator.method,SimpleMethodApi_CopyField_SourceInfo,75,1070,30,138,12,223,30,70,1,15
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.data.generator.method,SimpleMethodApi_CollectionWrapper_SourceInfo,35,336,15,29,1,67,15,13,0,6
-jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.data.generator.method,DeclaredMethodSourceInfo,45,705,20,66,8,132,22,34,2,11
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.data.generator.method,EmptyMethodSourceInfo,38,5,4,0,10,2,4,1,2,1
+jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.data.generator.method,DeclaredMethodSourceInfo,45,705,20,66,8,132,22,34,2,11
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.data.generator.method,AbstractMethodSourceInfo,48,1252,35,131,7,249,38,71,3,23
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.data.generator.method,SimpleMethodApi_Enum_SourceInfo,0,158,0,8,0,44,0,10,0,6
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.data.generator.method,SimpleMethodApi_RowTransform_SourceInfo,7,188,4,12,1,42,4,8,0,4
@@ -45,8 +45,8 @@ jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.data.keys,T
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.data.keys,InterceptorKey,3,0,0,0,1,0,1,0,1,0
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.utils,NameUtils,45,86,13,13,6,21,13,9,3,6
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.utils,TypeMethodUtils.TypCompareValue,0,21,0,0,0,1,0,1,0,1
-jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.utils,LombokUtil,8,147,4,32,0,27,4,19,0,5
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.utils,FeatureSourceUtils,2,148,4,22,0,33,4,17,0,8
+jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.utils,LombokUtil,8,147,4,32,0,27,4,19,0,5
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.utils,TypeMethodUtils,23,254,7,43,4,46,7,24,0,5
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.utils,MsgConstants,3,0,0,0,1,0,1,0,1,0
 jam-tests-coverage/jam-processor,sk.annotation.library.jam.processor.utils,JdkPackageUtils,5,13,1,1,2,3,2,1,1,1
