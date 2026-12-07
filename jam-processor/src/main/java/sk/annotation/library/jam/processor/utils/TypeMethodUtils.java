@@ -61,7 +61,7 @@ public class TypeMethodUtils {
     }
 
     private static boolean hasTypeArguments(TypeMirror type) {
-        if (type instanceof DeclaredType) {
+        if (TypeUtils.isDeclaredKind(type)) {
             List<? extends TypeMirror> typeArguments = ((DeclaredType) type).getTypeArguments();
             if (typeArguments == null || typeArguments.isEmpty()) return false;
             return true;
@@ -73,7 +73,7 @@ public class TypeMethodUtils {
         if (testParamType == null || requiredParamType == null) {
             return false;
         }
-        if (testParamType instanceof TypeVariable) {
+        if (TypeUtils.isTypeVariableKind(testParamType)) {
             TypeVariable tstType = (TypeVariable) testParamType;
             if (!testRequiredType(tstType.getUpperBound(), requiredParamType, TypCompareValue.REQUIRED_VALUE_AS_PARENT)) return false;
 

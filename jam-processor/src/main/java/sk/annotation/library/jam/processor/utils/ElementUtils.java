@@ -161,7 +161,7 @@ abstract public class ElementUtils {
             allAcceptedMembers.add(member);
         }
 
-        if (element.getSuperclass() instanceof DeclaredType) {
+        if (TypeUtils.isDeclaredKind(element.getSuperclass())) {
             DeclaredType superClass = (DeclaredType) element.getSuperclass();
             if (TypeUtils.isSame(processingEnv, superClass, TypeUtils.convertToTypeMirror(processingEnv, Object.class))) {
                 return;
@@ -175,29 +175,45 @@ abstract public class ElementUtils {
     }
 
     public static boolean hasDefaultConstructor(ProcessingEnvironment processingEnv, TypeMirror typeFrom) {
+        return hasDefaultConstructor(processingEnv, typeFrom, true);
+    }
+
+    /** @param reportMissing false when the caller reports a missing constructor itself */
+    public static boolean hasDefaultConstructor(ProcessingEnvironment processingEnv, TypeMirror typeFrom, boolean reportMissing) {
         try {
             if (TypeUtils.isArrayType(processingEnv, typeFrom)) return true;
 
             TypeMirror typeFromConstructor = TypeUtils._resolveConstructorType(processingEnv, typeFrom);
-            if (typeFromConstructor instanceof DeclaredType) {
-                return hasDefaultConstructor_forElement(processingEnv, ((DeclaredType) typeFromConstructor).asElement());
+            if (TypeUtils.isDeclaredKind(typeFromConstructor)) {
+                return hasDefaultConstructor_forElement(processingEnv, ((DeclaredType) typeFromConstructor).asElement(), reportMissing);
             }
 
-            if (typeFromConstructor instanceof TypeVariable) {
-                return hasDefaultConstructor_forElement(processingEnv, ((TypeVariable) typeFromConstructor).asElement());
-            }
+            // A type variable is instantiated via its bound, see AbstractMethodSourceInfo.writeConstructor
+            if (TypeUtils.isTypeVariableKind(typeFromConstructor)) return false;
 
-            processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, "Cannot find default constructor for type: " + typeFromConstructor + "  (typeMirror.class=" + typeFrom.getClass() + ")", null);
+            if (reportMissing) processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, "Cannot find default constructor for type: " + typeFromConstructor + "  (typeMirror.class=" + typeFrom.getClass() + ")", null);
         } catch (Exception e) {
             new RuntimeException("Cannot find default constructor for type: " + typeFrom, e).printStackTrace();
         }
         return false;
     }
 
+    /** Class bound of a type variable ({@code T extends Dto} -> Dto); null for an unbounded, intersection or other bound. */
+    public static TypeElement findClassBound(TypeMirror type) {
+        Set<TypeMirror> visited = new HashSet<>();
+        while (TypeUtils.isTypeVariableKind(type) && visited.add(type)) {
+            type = ((TypeVariable) type).getUpperBound();
+        }
+        if (type == null || type.getKind() != TypeKind.DECLARED) return null;
+        TypeElement element = (TypeElement) ((DeclaredType) type).asElement();
+        if (Object.class.getCanonicalName().contentEquals(element.getQualifiedName())) return null;
+        return element;
+    }
+
     // e.g. LinkedList, TreeSet have no (int) capacity constructor
     public static boolean hasPublicCapacityConstructor(ProcessingEnvironment processingEnv, TypeMirror type) {
         TypeMirror constructorType = TypeUtils._resolveConstructorType(processingEnv, type);
-        if (!(constructorType instanceof DeclaredType)) return false;
+        if (!TypeUtils.isDeclaredKind(constructorType)) return false;
         for (ExecutableElement constructor : ElementFilter.constructorsIn(((DeclaredType) constructorType).asElement().getEnclosedElements())) {
             if (!constructor.getModifiers().contains(Modifier.PUBLIC)) continue;
             List<? extends VariableElement> params = constructor.getParameters();
@@ -206,18 +222,20 @@ abstract public class ElementUtils {
         return false;
     }
 
-    private static boolean hasDefaultConstructor_forElement(ProcessingEnvironment processingEnv, Element typeAsElement) {
+    // Public no-arg constructor of an instantiable class (not abstract, not an inner class)
+    private static boolean hasDefaultConstructor_forElement(ProcessingEnvironment processingEnv, Element typeAsElement, boolean reportMissing) {
         try {
-            if (typeAsElement instanceof TypeElement) {
+            if (typeAsElement instanceof TypeElement && isInstantiableClass((TypeElement) typeAsElement)) {
                 List<? extends Element> allMembers = ElementUtils.findAllAcceptedMember(processingEnv, (TypeElement) typeAsElement);
                 for (Element member : allMembers) {
-                    if (member.getKind() == ElementKind.CONSTRUCTOR && member.getModifiers().contains(Modifier.PUBLIC)) {
+                    if (member.getKind() == ElementKind.CONSTRUCTOR && member.getModifiers().contains(Modifier.PUBLIC)
+                            && ((ExecutableElement) member).getParameters().isEmpty()) {
                         return true;
                     }
                 }
             }
 
-            processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, "Cannot find default constructor for type: " + typeAsElement, null);
+            if (reportMissing) processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, "Cannot find default constructor for type: " + typeAsElement, null);
         } catch (Exception e) {
             //warninr
             new RuntimeException("Cannot find default constructor for type: " + typeAsElement, e).printStackTrace();
@@ -225,16 +243,21 @@ abstract public class ElementUtils {
         return false;
     }
 
+    private static boolean isInstantiableClass(TypeElement element) {
+        if (element.getKind() != ElementKind.CLASS || element.getModifiers().contains(Modifier.ABSTRACT)) return false;
+        return !element.getNestingKind().isNested() || element.getModifiers().contains(Modifier.STATIC);
+    }
+
     public static Map<String, FieldValueAccessData> findAllAccesableFields(ProcessingEnvironment processingEnv, TypeMirror typeFrom) {
         if (typeFrom == null || typeFrom.getKind().isPrimitive()) {
             return Collections.emptyMap();
         }
 
-        if (typeFrom instanceof TypeVariable) {
+        if (TypeUtils.isTypeVariableKind(typeFrom)) {
             return findAllAccesableFields(processingEnv, ((TypeVariable) typeFrom).getUpperBound());
         }
 
-        if (!(typeFrom instanceof DeclaredType)) {
+        if (!TypeUtils.isDeclaredKind(typeFrom)) {
             return Collections.emptyMap();
         }
 

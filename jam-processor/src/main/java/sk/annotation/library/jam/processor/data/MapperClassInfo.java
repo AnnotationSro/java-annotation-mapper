@@ -9,6 +9,7 @@ import sk.annotation.library.jam.processor.data.keys.MethodConfigKey;
 import sk.annotation.library.jam.processor.data.mapi.MethodApiFullSyntax;
 import sk.annotation.library.jam.processor.data.mapi.MethodApiKey;
 import sk.annotation.library.jam.processor.data.mapi.MethodInfo;
+import sk.annotation.library.jam.processor.sourcewriter.GeneratedMember;
 import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
 import sk.annotation.library.jam.processor.utils.*;
 import sk.annotation.library.jam.processor.utils.annotations.AnnotationValueUtils;
@@ -397,7 +398,7 @@ public class MapperClassInfo {
 
 
             // parameters
-            if (visibleType instanceof DeclaredType) {
+            if (TypeUtils.isDeclaredKind(visibleType)) {
                 DeclaredType tp = (DeclaredType) visibleType;
                 if (tp.getTypeArguments()!=null) {
                     for (TypeMirror allparam : tp.getTypeArguments()) {
@@ -602,6 +603,24 @@ public class MapperClassInfo {
 
     public TypeElement getParentElement() {
         return parentElement;
+    }
+
+    private final Map<String, GeneratedMember> missingConstructors = new HashMap<>();
+
+    /** Method which throws instead of creating an instance, reported once per type as a warning on the mapper. */
+    public GeneratedMember getMissingConstructorMember(ProcessingEnvironment processingEnv, TypeElement type) {
+        String typeName = type == null ? Object.class.getCanonicalName() : type.getQualifiedName().toString();
+        return missingConstructors.computeIfAbsent(typeName, key -> {
+            String simpleName = type == null ? Object.class.getSimpleName() : type.getSimpleName().toString();
+            String name = NameUtils.findBestNameAndUpdateSet(usedNames, "createInstance_" + simpleName);
+            String source = "protected " + typeName + " " + name + "() {"
+                    + "\n\tthrow new IllegalStateException(\"Missing constructor: " + typeName + "\");"
+                    + "\n}";
+            processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, "JAM cannot create an instance of '" + typeName
+                    + "' (abstract, interface or without a public no-arg constructor): generated method '" + name
+                    + "()' throws IllegalStateException; declare a method '" + simpleName + " create()' in the mapper to provide the instance", parentElement);
+            return new GeneratedMember(name + "()", name, source);
+        });
     }
 
     public Mapper getJamMapperConfig() {

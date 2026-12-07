@@ -51,7 +51,7 @@ abstract public class AnnotationValueExtractUtil {
 			if ("<error>".contains(val.toString())) {
 				return null;
 			}
-			if (val instanceof DeclaredType) {
+			if (TypeUtils.isDeclaredKind(val)) {
 				return (DeclaredType) val;
 			}
 			if (val instanceof AnnotationValue) {

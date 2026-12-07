@@ -11,16 +11,15 @@ import sk.annotation.library.jam.processor.data.generator.row.AbstractRowValueTr
 import sk.annotation.library.jam.processor.data.keys.MethodConfigKey;
 import sk.annotation.library.jam.processor.data.mapi.MethodApiFullSyntax;
 import sk.annotation.library.jam.processor.data.mapi.MethodApiKey;
-import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
-import sk.annotation.library.jam.processor.sourcewriter.SourceGenerator;
-import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
-import sk.annotation.library.jam.processor.sourcewriter.SourceRegisterImports;
+import sk.annotation.library.jam.processor.sourcewriter.*;
+import sk.annotation.library.jam.processor.utils.ElementUtils;
 import sk.annotation.library.jam.processor.utils.NameUtils;
 import sk.annotation.library.jam.processor.utils.TypeUtils;
 import sk.annotation.library.jam.processor.utils.commons.StringEscapeUtils;
 import sk.annotation.library.jam.processor.utils.commons.StringUtils;
 
 import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.TypeMirror;
 import java.util.*;
 
@@ -274,7 +273,24 @@ abstract public class AbstractMethodSourceInfo implements SourceGenerator, Sourc
     }
 
     protected void writeConstructor(SourceGeneratorContext ctx, TypeWithVariableInfo field) {
-        MethodApiKey constructorApiKey = new MethodApiKey(field.getVariableType(), Collections.emptyList());
+        TypeInfo constructorType = field.getVariableType();
+        TypeInfo instanceType = varRet.getVariableType();
+
+        // T extends Dto: the constructor of Dto is resolved as usual and the instance is cast to T
+        boolean typeVariable = TypeUtils.isTypeVariableKind(constructorType.getType(ctx.processingEnv));
+        TypeElement bound = null;
+        if (typeVariable) {
+            bound = ElementUtils.findClassBound(constructorType.getType(ctx.processingEnv));
+            ctx.pw.print("(");
+            constructorType.writeSourceCode(ctx);
+            ctx.pw.print(") ");
+            if (bound != null) {
+                constructorType = new TypeInfo(ctx.processingEnv.getTypeUtils().erasure(bound.asType()));
+                instanceType = constructorType;
+            }
+        }
+
+        MethodApiKey constructorApiKey = new MethodApiKey(constructorType, Collections.emptyList());
         MethodCallApi methodCallApi = ownerClassInfo.findMethodApiToCall(ctx.processingEnv, constructorApiKey, null /*TODO: This constructore has to be created during analyzes */);
         if (methodCallApi != null) {
             if (StringUtils.isNotEmpty(methodCallApi.getPathToSyntax())) {
@@ -292,7 +308,14 @@ abstract public class AbstractMethodSourceInfo implements SourceGenerator, Sourc
             return;
         }
 
-        new TypeConstructorInfo(varRet.getVariableType(), false).writeSourceCode(ctx);
+        if (typeVariable && (bound == null || !ElementUtils.hasDefaultConstructor(ctx.processingEnv, constructorType.getType(ctx.processingEnv), false))) {
+            GeneratedMember member = ownerClassInfo.getMissingConstructorMember(ctx.processingEnv, bound);
+            ctx.javaClassWriter.requireMember(member);
+            ctx.pw.print(member.getName() + "()");
+            return;
+        }
+
+        new TypeConstructorInfo(instanceType, false).writeSourceCode(ctx);
     }
 
 
@@ -335,6 +358,13 @@ abstract public class AbstractMethodSourceInfo implements SourceGenerator, Sourc
         methodApiFullSyntax.registerImports(processingEnv, imports);
         for (SourceRegisterImports v : sourcesForImports) {
             v.registerImports(processingEnv, imports);
+        }
+
+        // bound used by writeConstructor for T extends Dto
+        TypeMirror returnType = methodApiFullSyntax.getReturnType() == null ? null : methodApiFullSyntax.getReturnType().getType(processingEnv);
+        if (TypeUtils.isTypeVariableKind(returnType)) {
+            TypeElement bound = ElementUtils.findClassBound(returnType);
+            if (bound != null) new TypeInfo(processingEnv.getTypeUtils().erasure(bound.asType())).registerImports(processingEnv, imports);
         }
     }
 

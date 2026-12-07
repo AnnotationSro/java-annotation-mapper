@@ -1,5 +1,7 @@
 package sk.annotation.library.jam.processor.data.generator.row.datetime;
 
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.DeclaredType;
@@ -133,7 +135,7 @@ public final class DateTimeTypes {
 
 	/** @param source subtypes are accepted only as a source (e.g. a {@code Calendar} subclass) */
 	public static DateTimeType find(ProcessingEnvironment processingEnv, TypeMirror type, boolean source) {
-		if (!(type instanceof DeclaredType)) return null;
+		if (!TypeUtils.isDeclaredKind(type)) return null;
 		String name = ((TypeElement) ((DeclaredType) type).asElement()).getQualifiedName().toString();
 		DateTimeType found = BY_NAME.get(name);
 		if (found != null || !source) return found;

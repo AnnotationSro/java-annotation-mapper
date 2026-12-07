@@ -89,7 +89,7 @@ abstract public class TypeUtils {
             return arrayType.getComponentType();
         }
 
-        if (type instanceof DeclaredType) {
+        if (isDeclaredKind(type)) {
             DeclaredType tp = (DeclaredType) type;
             String implName = resolveConstructorName(tp.asElement().toString());
             if (implName == null) return type;
@@ -103,7 +103,7 @@ abstract public class TypeUtils {
             return typeElement.asType();
         }
 
-        if (type instanceof javax.lang.model.type.WildcardType) {
+        if (isWildcardKind(type)) {
             return _resolveConstructorType(processingEnv, unwrapWildCardType(type));
         }
 
@@ -114,7 +114,7 @@ abstract public class TypeUtils {
 
 
     static public String getClassSimpleName(TypeMirror type) {
-        if (type instanceof DeclaredType) {
+        if (isDeclaredKind(type)) {
             return ((DeclaredType) type).asElement().getSimpleName().toString();
         }
         if (type instanceof Element) {
@@ -132,7 +132,7 @@ abstract public class TypeUtils {
     }
 
     static public TypeMirror getBaseTypeWithoutParametrizedFields(TypeMirror type) {
-        if (type instanceof DeclaredType) {
+        if (isDeclaredKind(type)) {
             return ((DeclaredType) type).asElement().asType();
         }
         if (type instanceof Element) {
@@ -152,8 +152,25 @@ abstract public class TypeUtils {
         return type;
     }
 
+    // JDK 8 javac: a type with a type-use annotation implements every type interface, so test the kind, not instanceof
+    public static boolean isDeclaredKind(Object type) {
+        return type instanceof TypeMirror && (((TypeMirror) type).getKind() == TypeKind.DECLARED || ((TypeMirror) type).getKind() == TypeKind.ERROR);
+    }
+
+    public static boolean isTypeVariableKind(TypeMirror type) {
+        return type != null && type.getKind() == TypeKind.TYPEVAR;
+    }
+
+    public static boolean isArrayKind(TypeMirror type) {
+        return type != null && type.getKind() == TypeKind.ARRAY;
+    }
+
+    public static boolean isWildcardKind(TypeMirror type) {
+        return type != null && type.getKind() == TypeKind.WILDCARD;
+    }
+
     static public TypeMirror unwrapWildCardType(TypeMirror type) {
-        if (type instanceof javax.lang.model.type.WildcardType) {
+        if (isWildcardKind(type)) {
             javax.lang.model.type.WildcardType tp = (javax.lang.model.type.WildcardType) type;
             TypeMirror type2 = tp.getExtendsBound();
             if (type2 == null) type2 = tp.getSuperBound();
@@ -171,7 +188,7 @@ abstract public class TypeUtils {
 //
     static public List<TypeMirror> getParametrizedTypes(TypeMirror type) {
         type = unwrapWildCardType(type);
-        if (type instanceof DeclaredType) {
+        if (isDeclaredKind(type)) {
             return (List<TypeMirror>) ((DeclaredType) type).getTypeArguments();
         }
 //        if (type instanceof Type.ClassType) {
@@ -184,7 +201,7 @@ abstract public class TypeUtils {
     // Resolved via supertypes: `class ItemList extends LinkedList<Item>` has no own type arguments
     static public TypeMirror findIterableElementType(ProcessingEnvironment processingEnv, TypeMirror type) {
         type = unwrapWildCardType(type);
-        if (!(type instanceof DeclaredType)) return null;
+        if (!isDeclaredKind(type)) return null;
         TypeElement iterable = processingEnv.getElementUtils().getTypeElement(Iterable.class.getCanonicalName());
         return findIterableElementType(processingEnv, type, processingEnv.getTypeUtils().erasure(iterable.asType()));
     }
@@ -279,14 +296,14 @@ abstract public class TypeUtils {
 
     public static boolean isArrayType(ProcessingEnvironment processingEnv, TypeMirror type) {
         TypeMirror erasureTP = processingEnv.getTypeUtils().erasure(type);
-        return erasureTP instanceof ArrayType;
+        return isArrayKind(erasureTP);
     }
 
     public static boolean isArrayOrCollection(ProcessingEnvironment processingEnv, TypeMirror... types) {
         TypeMirror type = processingEnv.getTypeUtils().erasure(processingEnv.getElementUtils().getTypeElement(Collection.class.getCanonicalName()).asType());
         for (TypeMirror tp : types) {
             TypeMirror erasureTP = processingEnv.getTypeUtils().erasure(tp);
-            if (!processingEnv.getTypeUtils().isAssignable(erasureTP, type) && !(erasureTP instanceof ArrayType)) return false;
+            if (!processingEnv.getTypeUtils().isAssignable(erasureTP, type) && !isArrayKind(erasureTP)) return false;
         }
         return true;
     }
@@ -302,23 +319,23 @@ abstract public class TypeUtils {
 
     // Unlike findDeclaredType(), keeps primitive field types
     static public TypeMirror findTypeMirror(ProcessingEnvironment processingEnv, TypeMirror owner, VariableElement element) {
-        if (owner instanceof DeclaredType) {
+        if (isDeclaredKind(owner)) {
             return processingEnv.getTypeUtils().asMemberOf((DeclaredType) owner, element);
         }
         return element.asType();
     }
 
     static public DeclaredType findDeclaredType(ProcessingEnvironment processingEnv, TypeMirror owner, VariableElement element) {
-        if (owner instanceof DeclaredType) {
+        if (isDeclaredKind(owner)) {
             TypeMirror typeMirror = processingEnv.getTypeUtils().asMemberOf((DeclaredType) owner, element);
-            if (typeMirror instanceof DeclaredType) {
+            if (isDeclaredKind(typeMirror)) {
                 return (DeclaredType) typeMirror;
             }
 
             return (DeclaredType) owner;
         }
 
-        if (element.asType() instanceof DeclaredType) {
+        if (isDeclaredKind(element.asType())) {
             return (DeclaredType) element.asType();
         }
 
@@ -415,7 +432,7 @@ abstract public class TypeUtils {
         if (typeMirror == null) return null;
         if (typeMirror.getKind() != TypeKind.DECLARED) return null;
 
-        if (!(typeMirror instanceof DeclaredType)) return null;
+        if (!isDeclaredKind(typeMirror)) return null;
 
         DeclaredType declaredType = (DeclaredType) typeMirror;
         Element element = declaredType.asElement();

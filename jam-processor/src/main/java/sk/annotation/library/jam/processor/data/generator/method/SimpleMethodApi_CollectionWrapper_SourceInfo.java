@@ -48,7 +48,7 @@ public class SimpleMethodApi_CollectionWrapper_SourceInfo extends AbstractMethod
 	}
 
 	private static FieldValueAccessData findWrappedCollection(ProcessingEnvironment processingEnv, TypeMirror type, boolean forReading) {
-		if (!(type instanceof DeclaredType)) return null;
+		if (!TypeUtils.isDeclaredKind(type)) return null;
 		Element element = ((DeclaredType) type).asElement();
 		if (element.getKind() != ElementKind.CLASS) return null;
 		String packageName = processingEnv.getElementUtils().getPackageOf(element).getQualifiedName().toString();

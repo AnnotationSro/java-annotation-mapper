@@ -479,12 +479,12 @@ public class FieldConfigurationResolver {
             ret.add(fieldValueAccessData);
 
             if (fieldValueAccessData != null && i < splitedFieldName.length - 1) {
-                if (fieldValueAccessData.getTypeOfGetter() instanceof DeclaredType) {
+                if (TypeUtils.isDeclaredKind(fieldValueAccessData.getTypeOfGetter())) {
                     type = (DeclaredType) fieldValueAccessData.getTypeOfGetter();
                     fieldsMap = ElementUtils.findAllAccesableFields(processingEnv, type);
                     continue;
                 }
-                if (fieldValueAccessData.getTypeOfSetter() instanceof DeclaredType) {
+                if (TypeUtils.isDeclaredKind(fieldValueAccessData.getTypeOfSetter())) {
                     type = (DeclaredType) fieldValueAccessData.getTypeOfSetter();
                     fieldsMap = ElementUtils.findAllAccesableFields(processingEnv, type);
                     continue;

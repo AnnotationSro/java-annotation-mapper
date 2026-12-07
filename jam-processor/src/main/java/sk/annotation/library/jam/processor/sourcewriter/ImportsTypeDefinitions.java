@@ -35,7 +35,7 @@ public class ImportsTypeDefinitions implements SourceGenerator {
 	private String resolveType(ProcessingEnvironment processingEnv, TypeMirror type, boolean create) {
 		if (type == null || type.getKind() == TypeKind.VOID) return null;
 		String sourceName = TypeUtils.toSourceName(type);
-		if (!(type instanceof DeclaredType)) {
+		if (!TypeUtils.isDeclaredKind(type)) {
 			return sourceName;
 		}
 

@@ -201,7 +201,7 @@ public class MethodApiFullSyntax implements SourceRegisterImports {
 		else if (modifiers.contains(Modifier.PUBLIC)) ctx.pw.print("public ");
 
 		// Declare Parametrized Types
-		if (returnType.getType(ctx.processingEnv) instanceof TypeVariable) {
+		if (TypeUtils.isTypeVariableKind(returnType.getType(ctx.processingEnv))) {
 			TypeVariable varTypeReturnType = (TypeVariable) returnType.getType(ctx.processingEnv);
 			ctx.pw.print("<");
 			ctx.pw.print(varTypeReturnType.asElement().toString());
