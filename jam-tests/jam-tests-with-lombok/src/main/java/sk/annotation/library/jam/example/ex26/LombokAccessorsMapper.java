@@ -1,4 +1,4 @@
-package sk.annotation.library.jam.example.ex35;
+package sk.annotation.library.jam.example.ex26;
 
 import sk.annotation.library.jam.annotations.Mapper;
 

@@ -78,7 +78,7 @@ public class TypeInfo implements SourceRegisterImports, SourceGenerator {
 		TypeMirror type = getType(ctx.processingEnv);
 		String resolvedType = ctx.javaClassWriter.imports.resolveType(type);
 		if (!methodDeclaration) {
-			// https://github.com/AnnotationSro/java-annotation-mapper/issues/28 - remove not supported constructions "? extends "
+			// Temporary workaround for generics in methods (Kotlin): remove not supported constructions "? extends "
 			resolvedType = StringUtils.replace(resolvedType, "? extends ", "").trim();
 		}
 		ctx.pw.print(resolvedType);

@@ -295,7 +295,7 @@ abstract public class TypeUtils {
         return (ExecutableType) processingEnv.getTypeUtils().asMemberOf((DeclaredType) owner, element);
     }
 
-    // Unlike findType(VariableElement), keeps primitive field types (#35)
+    // Unlike findDeclaredType(), keeps primitive field types
     static public TypeMirror findTypeMirror(ProcessingEnvironment processingEnv, TypeMirror owner, VariableElement element) {
         if (owner instanceof DeclaredType) {
             return processingEnv.getTypeUtils().asMemberOf((DeclaredType) owner, element);

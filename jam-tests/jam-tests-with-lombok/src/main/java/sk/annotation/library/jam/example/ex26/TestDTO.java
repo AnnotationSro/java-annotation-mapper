@@ -1,9 +1,9 @@
-package sk.annotation.library.jam.example.ex35;
+package sk.annotation.library.jam.example.ex26;
 
 import lombok.Getter;
 import lombok.Setter;
 
-// Issue #35: class-level @Setter/@Getter, private fields
+// Lombok class-level @Setter/@Getter on private fields
 @Setter
 @Getter
 public class TestDTO {

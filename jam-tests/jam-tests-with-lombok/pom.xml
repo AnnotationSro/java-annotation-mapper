@@ -22,7 +22,7 @@
       <version>${project.parent.version}</version>
     </dependency>
 
-    <!-- Must precede lombok: classpath order = processor order, JAM must work before Lombok runs (#35) -->
+    <!-- Must precede lombok: classpath order = processor order, JAM must work before Lombok runs -->
     <dependency>
       <groupId>sk.annotation.library.jam</groupId>
       <artifactId>jam-processor</artifactId>
