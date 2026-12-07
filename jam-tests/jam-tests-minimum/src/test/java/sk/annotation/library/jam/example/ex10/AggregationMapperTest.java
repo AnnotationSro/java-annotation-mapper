@@ -1,13 +1,13 @@
 package sk.annotation.library.jam.example.ex10;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import sk.annotation.library.jam.example.ex1.UserInput;
 import sk.annotation.library.jam.example.ex4.AddressInput;
 import sk.annotation.library.jam.example.ex4.UserWithFlatAddressOutput;
 import sk.annotation.library.jam.utils.MapperUtil;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 public class AggregationMapperTest {
     @Test

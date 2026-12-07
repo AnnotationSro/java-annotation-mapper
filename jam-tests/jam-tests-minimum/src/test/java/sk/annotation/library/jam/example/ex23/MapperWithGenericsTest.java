@@ -1,6 +1,6 @@
 package sk.annotation.library.jam.example.ex23;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.security.SecureRandom;
 import java.util.Arrays;
@@ -18,10 +18,10 @@ public class MapperWithGenericsTest {
         assertNotNull(ret);
         assertEquals(in, ret.getObj());
 
-        // Check interceptors
-        assertEquals(1, mapper.cnt1);
-        assertEquals(1, mapper.cnt2);
-        assertEquals(1, mapper.cnt3);
+        // Interceptors run only in generated transf_* methods (disabled in declared methods since 9ffe73b), none here
+        assertEquals(0, mapper.cnt1);
+        assertEquals(0, mapper.cnt2);
+        assertEquals(0, mapper.cnt3);
         assertEquals(0, mapper.cnt4);
     }
 
@@ -33,9 +33,9 @@ public class MapperWithGenericsTest {
         assertNotNull(ret);
         assertEquals(in, ret.getObj());
 
-        // Check interceptors
-        assertEquals(1, mapper.cnt1);
-        assertEquals(1, mapper.cnt2);
+        // No transf_* method generated -> no interceptors
+        assertEquals(0, mapper.cnt1);
+        assertEquals(0, mapper.cnt2);
         assertEquals(0, mapper.cnt3);
         assertEquals(0, mapper.cnt4);
     }
@@ -48,10 +48,10 @@ public class MapperWithGenericsTest {
         assertNotNull(ret);
         assertNull(ret.getObj());
 
-        // Check interceptors
-        assertEquals(2, mapper.cnt1);
-        assertEquals(2, mapper.cnt2);
-        assertEquals(2, mapper.cnt3);
+        // Once, from transf_toMyTypeObj_withString only
+        assertEquals(1, mapper.cnt1);
+        assertEquals(1, mapper.cnt2);
+        assertEquals(1, mapper.cnt3);
         assertEquals(0, mapper.cnt4);
     }
 
@@ -78,9 +78,9 @@ public class MapperWithGenericsTest {
             assertEquals(ret.getValueLongInList().get(i).getObj(), in.getValueLongInList().get(i));
         }
 
-        // Check interceptors
-        assertEquals(3, mapper.cnt1);
-        assertEquals(3, mapper.cnt2);
+        // transf_toObjOut + transf_toList_withMyTypeObj
+        assertEquals(2, mapper.cnt1);
+        assertEquals(2, mapper.cnt2);
         assertEquals(0, mapper.cnt3); // interceptor for implemented methods is not resolved
         assertEquals(1, mapper.cnt4);
     }

@@ -1,9 +1,9 @@
 package sk.annotation.library.jam.example.ex2;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import sk.annotation.library.jam.utils.MapperUtil;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class IgnoreFieldMapperTest {
     @Test
@@ -18,8 +18,6 @@ public class IgnoreFieldMapperTest {
 
         assertNull(output.getId());
         assertNull(output.getId2());
-        assertEquals(input.getId(), output.getId2());
-        assertEquals(input.getId2(), output.getId());
         assertEquals(input.getName(), output.getFirstName());
         assertEquals(input.getSurname(), output.getLastName());
 

@@ -1,9 +1,9 @@
 package sk.annotation.library.jam.example.ex3;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import sk.annotation.library.jam.utils.MapperUtil;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class CopyMapperTest {
     @Test
