@@ -15,6 +15,20 @@ not needed at runtime).
 | `@JamVisibility`          | `TYPE`                  | Controls visibility of the generated helper methods.                                                               |
 | `@JamGenerated`           | (internal)              | Marker added to generated classes.                                                                                 |
 
+## Method-level annotations
+
+| Annotation         | Purpose                                                                                                                                                                                                                                                                                       |
+|--------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `@InstanceFactory` | The method only provides the destination instance (e.g. loads an entity by id); fields are then copied by the generated code, `null` means "create a new instance". Signature `Dst m(Src)` or `Dst m()`, optionally with `@Context` params; on the mapper or on a public method of an injected field. Not called when the destination is passed in (`@Return`). Without it, `Dst m(Src)` is a converter doing the whole mapping. |
+
+```java
+@InstanceFactory
+protected ObjEntity createOrFindEntityById(ObjDTO dto) {
+    if (dto == null || dto.getId() == null) return null;   // => new ObjEntity()
+    return em.find(ObjEntity.class, dto.getId());
+}
+```
+
 ## Parameter-level annotations
 
 | Annotation     | Purpose                                                                                                           |

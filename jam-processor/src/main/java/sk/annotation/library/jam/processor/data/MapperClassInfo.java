@@ -1,5 +1,6 @@
 package sk.annotation.library.jam.processor.data;
 
+import sk.annotation.library.jam.annotations.InstanceFactory;
 import sk.annotation.library.jam.annotations.Mapper;
 import sk.annotation.library.jam.processor.Constants;
 import sk.annotation.library.jam.processor.data.generator.method.AbstractMethodSourceInfo;
@@ -274,9 +275,63 @@ public class MapperClassInfo {
                 continue;
             }
 
+            if (method.getAnnotation(InstanceFactory.class) != null) {
+                if (topMmethodConfigKey == null) registerInstanceFactory(processingEnv, pathApi, methodSyntax, method);
+                continue;
+            }
+
             resolveExtUsableMethods(topMmethodConfigKey)
                     .computeIfAbsent(pathApi, a -> new LinkedList<>()).add(methodSyntax);
         }
+    }
+
+    // @InstanceFactory methods provide the destination instance only, so they are never used as converters
+    private static class InstanceFactoryMethod {
+        final String fieldPath;
+        final MethodApiFullSyntax syntax;
+
+        InstanceFactoryMethod(String fieldPath, MethodApiFullSyntax syntax) {
+            this.fieldPath = fieldPath;
+            this.syntax = syntax;
+        }
+    }
+
+    private final List<InstanceFactoryMethod> instanceFactories = new LinkedList<>();
+
+    private void registerInstanceFactory(ProcessingEnvironment processingEnv, String fieldPath, MethodApiFullSyntax methodSyntax, ExecutableElement method) {
+        List<TypeWithVariableInfo> requiredParams = methodSyntax.getRequiredParams();
+        boolean validParams = requiredParams.isEmpty() || (requiredParams.size() == 1 && !requiredParams.get(0).isMarkedAsReturn());
+        if (methodSyntax.getReturnType() == null || !validParams) {
+            processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, MsgConstants.errorInstanceFactorySignature, method);
+            return;
+        }
+        instanceFactories.add(new InstanceFactoryMethod(fieldPath, methodSyntax));
+    }
+
+    // Prefers a factory accepting the source over a parameterless one
+    public MethodCallApi findInstanceFactory(ProcessingEnvironment processingEnv, TypeMirror srcType, TypeMirror dstType) {
+        InstanceFactoryMethod found = null;
+        for (InstanceFactoryMethod factory : instanceFactories) {
+            TypeMirror factoryType = factory.syntax.getReturnType().getType(processingEnv);
+            if (!processingEnv.getTypeUtils().isAssignable(factoryType, dstType)) continue;
+
+            List<TypeWithVariableInfo> requiredParams = factory.syntax.getRequiredParams();
+            if (requiredParams.isEmpty()) {
+                if (found == null) found = factory;
+                continue;
+            }
+            TypeMirror paramType = requiredParams.get(0).getVariableType().getType(processingEnv);
+            if (srcType != null && processingEnv.getTypeUtils().isAssignable(srcType, paramType)) {
+                found = factory;
+                break;
+            }
+        }
+        if (found == null) return null;
+
+        getFeatures().checkContextValuesInMethodInputs(found.syntax.getParams());
+        if (StringUtils.isEmpty(found.fieldPath)) return MethodCallApi.createFrom("", found.syntax, null);
+        usedField.add(found.fieldPath);
+        return MethodCallApi.createFrom(found.fieldPath + ".", found.syntax, null);
     }
 
 
@@ -449,6 +504,16 @@ public class MapperClassInfo {
         if (methodSyntax == null || !methodSyntax.getErrorsMapping().isEmpty()) {
             // Ignore bad API
             processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, methodSyntax.getErrorsMapping().toString(), method);
+            return;
+        }
+
+        if (method.getAnnotation(InstanceFactory.class) != null) {
+            Set<Modifier> modifiers = method.getModifiers();
+            if (modifiers.contains(Modifier.ABSTRACT) || modifiers.contains(Modifier.PRIVATE) || modifiers.contains(Modifier.STATIC)) {
+                processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, MsgConstants.errorInstanceFactoryNotCallable, method);
+                return;
+            }
+            registerInstanceFactory(processingEnv, "", methodSyntax, method);
             return;
         }
 

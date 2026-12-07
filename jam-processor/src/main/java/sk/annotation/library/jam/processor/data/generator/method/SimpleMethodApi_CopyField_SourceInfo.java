@@ -24,6 +24,7 @@ import java.util.*;
 public class SimpleMethodApi_CopyField_SourceInfo extends EmptyMethodSourceInfo {
 
 	protected String bodyError = null;
+	protected MethodCallApi instanceFactory = null;
 	public SimpleMethodApi_CopyField_SourceInfo(MapperClassInfo ownerClassInfo, MethodApiFullSyntax methodApiParams) {
 		super(ownerClassInfo, methodApiParams);
 	}
@@ -57,6 +58,10 @@ public class SimpleMethodApi_CopyField_SourceInfo extends EmptyMethodSourceInfo 
 		List<TypeWithVariableInfo> requiredParams = methodApiFullSyntax.getRequiredParams();
 		TypeMirror typeFrom = requiredParams.get(0).getVariableType().getType(null);
 		TypeMirror typeTo = requiredParams.get(1).getVariableType().getType(null);
+
+		if (this.analyzedDataMap.isEmpty()) {
+			instanceFactory = ownerClassInfo.findInstanceFactory(processingEnv, typeFrom, typeTo);
+		}
 
 		if (!ElementUtils.hasDefaultConstructor(processingEnv, typeTo)) {
 
@@ -150,20 +155,25 @@ public class SimpleMethodApi_CopyField_SourceInfo extends EmptyMethodSourceInfo 
 		// Instance
 
 		writeSourceInstanceCacheLoad(ctx, varSrc, varRet);
-		if (this.methodApiFullSyntax.isGenerateReturnParamRequired()) {
-			ctx.pw.print("\nif (" + varRet.getVariableName() + " == null) { \n\t");
-			ctx.pw.print(varRet.getVariableName());
+		if (instanceFactory != null) {
+			writeInstanceFromFactory(ctx, varSrc);
 		}
 		else {
-			// Declare variable ...
-			ctx.pw.print("\n");
-			varRet.writeSourceCode(ctx, true, false);
-			ctx.pw.print(" ");
+			if (this.methodApiFullSyntax.isGenerateReturnParamRequired()) {
+				ctx.pw.print("\nif (" + varRet.getVariableName() + " == null) { \n\t");
+				ctx.pw.print(varRet.getVariableName());
+			}
+			else {
+				// Declare variable ...
+				ctx.pw.print("\n");
+				varRet.writeSourceCode(ctx, true, false);
+				ctx.pw.print(" ");
+			}
+			ctx.pw.print(" = ");
+			writeConstructor(ctx, varRet);
+			ctx.pw.print(";\n");
+			if (this.methodApiFullSyntax.isGenerateReturnParamRequired()) ctx.pw.print("}");
 		}
-		ctx.pw.print(" = ");
-		writeConstructor(ctx, varRet);
-		ctx.pw.print(";\n");
-		if (this.methodApiFullSyntax.isGenerateReturnParamRequired()) ctx.pw.print("}");
 
 		// We have to register cache value earlier before starts copying fields
 		writeSourceInstanceCacheRegister(ctx, varSrc, varRet);
@@ -336,6 +346,29 @@ public class SimpleMethodApi_CopyField_SourceInfo extends EmptyMethodSourceInfo 
 //
 //		ctx.pw.print("\n\t}");
 //		ctx.pw.print("\n);");
+	}
+
+	// out = factory(in); if (out == null) out = new Out(); - a passed destination is reused, factory is not called
+	private void writeInstanceFromFactory(SourceGeneratorContext ctx, TypeWithVariableInfo varSrc) {
+		String dstName = varRet.getVariableName();
+		boolean returnParam = this.methodApiFullSyntax.isGenerateReturnParamRequired();
+
+		ctx.pw.print("\n");
+		if (returnParam) {
+			ctx.pw.print("if (" + dstName + " == null) " + dstName);
+		}
+		else {
+			varRet.writeSourceCode(ctx, true, false);
+		}
+		ctx.pw.print(" = ");
+		List<String> params = new ArrayList<>(1);
+		params.add(varSrc.getVariableName());
+		instanceFactory.genSourceForCallWithStringParam(ctx, params, methodApiFullSyntax.getParams(), this);
+		ctx.pw.print(";");
+
+		ctx.pw.print("\nif (" + dstName + " == null) " + dstName + " = ");
+		writeConstructor(ctx, varRet);
+		ctx.pw.print(";\n");
 	}
 
 	protected String createSubPathForNestedObject(SourceGeneratorContext ctx, String originalVariable, List<FieldValueAccessData> pathToVariable, Map<String, String> cacheOfFoundPaths, boolean canCreateObject) {

@@ -25,7 +25,7 @@ Test dependencies:
 
 ### `jam-tests-minimum`
 
-Main suite – covers examples **ex1 – ex29**:
+Main suite – covers examples **ex1 – ex32**:
 
 - `ex1–ex5` – basic DTOs, nested mapping, lists.
 - `ex10` – aggregation mapper.
@@ -33,6 +33,8 @@ Main suite – covers examples **ex1 – ex29**:
 - `ex19–ex22` – reference types, sub-types, custom converters.
 - `ex23` – generics.
 - `ex29` – JAXB (xjc) shapes: list wrapper elements and collections without setters.
+- `ex31` – `@Context` values: passed to interceptors and converters through lists and nested objects (deferred loaders).
+- `ex32` – `@InstanceFactory`: the destination entity is found (or created) first, then fields are copied.
 
 Every example consists of a `XxxInput.java` / `XxxOutput.java` pair + `XxxMapper.java` in
 `src/main/java` and a `XxxMapperTest.java` in `src/test/java`.
