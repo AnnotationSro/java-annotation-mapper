@@ -34,13 +34,12 @@ public class ImportsTypeDefinitions implements SourceGenerator {
 	}
 	private String resolveType(ProcessingEnvironment processingEnv, TypeMirror type, boolean create) {
 		if (type == null || type.getKind() == TypeKind.VOID) return null;
-		if (type.getKind().isPrimitive()) return type.toString();
-
+		String sourceName = TypeUtils.toSourceName(type);
 		if (!(type instanceof DeclaredType)) {
-			return type.toString();
+			return sourceName;
 		}
 
-		return resolveType(processingEnv, type.toString(), create);
+		return resolveType(processingEnv, sourceName, create);
 	}
 	protected String resolveType(ProcessingEnvironment processingEnv, String rawValue, boolean create) {
 
