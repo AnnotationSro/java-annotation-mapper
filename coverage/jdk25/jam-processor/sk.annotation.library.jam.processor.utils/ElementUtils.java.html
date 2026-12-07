@@ -198,7 +198,7 @@ import java.util.function.Function;
 <span class="nc" id="L198">        return false;</span>
     }
 
-    /** Class bound of a type variable ({@code T extends Dto} -&gt; Dto); null for an unbounded, intersection or other bound. */
+    /** Class bound of a type variable ({@code T extends Dto -&gt; Dto}); null for an unbounded, intersection or other bound. */
     public static TypeElement findClassBound(TypeMirror type) {
 <span class="fc" id="L203">        Set&lt;TypeMirror&gt; visited = new HashSet&lt;&gt;();</span>
 <span class="pc bpc" id="L204" title="1 of 4 branches missed.">        while (TypeUtils.isTypeVariableKind(type) &amp;&amp; visited.add(type)) {</span>
