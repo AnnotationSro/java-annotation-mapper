@@ -6,8 +6,10 @@
 	'21': '21.0.9-zulu',
 	'25': '25.0.1-zulu',
 ]
-// -P profile enabling deploy, sources, javadoc and GPG signing (maven.deploy.skip=true without it)
-@groovy.transform.Field String PUBLISH_PROFILE = 'sign-and-publish'
+// -P profile enabling deploy, sources and javadoc (maven.deploy.skip=true without it)
+@groovy.transform.Field String PUBLISH_PROFILE = 'publish'
+// -P profile enabling GPG signing - RELEASE only
+@groovy.transform.Field String SIGN_PROFILE = 'sign'
 @groovy.transform.Field String VERSION_VARIANT = '${version-variant}'
 
 // Runs maven with the given JDK (sdkman)
@@ -87,9 +89,18 @@ void writeJamVersion(String version) {
 	}
 }
 
+// Extra -P profiles of the deploy stages; signing only for RELEASE
+String deployProfiles() {
+	if (params.RELEASE) {
+		return "${PUBLISH_PROFILE},${SIGN_PROFILE}"
+	}
+	return params.PUBLISH ? PUBLISH_PROFILE : ''
+}
+
 // "user | branch | profile"; release state is shown by the badge
 void describe(String branch) {
-	def profile = params.RELEASE || params.SIGN_AND_PUBLISH ? "-P${PUBLISH_PROFILE}" : 'no profile'
+	def profiles = deployProfiles()
+	def profile = profiles ? "-P${profiles}" : 'no profile'
 	currentBuild.description = "${startedBy() ?: 'automatic'} | ${branch ?: 'checkout'} | ${profile}"
 }
 
@@ -123,8 +134,8 @@ void releaseStep(String step) {
 pipeline {
 	agent any
 	parameters {
-		booleanParam(name: 'RELEASE', defaultValue: false, description: 'Release: set the release version in pom.xml (current version without -SNAPSHOT), deploy jdk-8 and jdk-11 with -Psign-and-publish, then set the next -SNAPSHOT version (last number + 1) and push both commits with the release-<version> tag. Nothing is pushed when a deploy fails.')
-		booleanParam(name: 'SIGN_AND_PUBLISH', defaultValue: false, description: 'SNAPSHOT build: activate -Psign-and-publish in the deploy stages (sources, javadoc, GPG signing, deploy to Nexus). Always on for RELEASE.')
+		booleanParam(name: 'RELEASE', defaultValue: false, description: 'Release: set the release version in pom.xml (current version without -SNAPSHOT), deploy jdk-8 and jdk-11 with -Ppublish,sign (GPG signed), then set the next -SNAPSHOT version (last number + 1) and push both commits with the release-<version> tag. Nothing is pushed when a deploy fails.')
+		booleanParam(name: 'PUBLISH', defaultValue: false, description: 'SNAPSHOT build: activate -Ppublish in the deploy stages (sources, javadoc, deploy to Nexus, no GPG signing). Always on for RELEASE.')
 	}
 	options {
 		// Workspace is wiped first, so checkout is done explicitly
@@ -154,7 +165,8 @@ pipeline {
 				script {
 					def scmVars = checkout scm
 					env.GIT_BRANCH_NAME = env.BRANCH_NAME ?: (scmVars.GIT_BRANCH ?: 'master').replaceFirst('^origin/', '')
-					env.DEPLOY_PROFILES = params.RELEASE || params.SIGN_AND_PUBLISH ? ",${PUBLISH_PROFILE}" : ''
+					def profiles = deployProfiles()
+					env.DEPLOY_PROFILES = profiles ? ",${profiles}" : ''
 					describe(env.GIT_BRANCH_NAME)
 					def pomVersion = readJamVersion()
 					if (params.RELEASE) {

@@ -198,7 +198,7 @@ abstract public class ElementUtils {
         return false;
     }
 
-    /** Class bound of a type variable ({@code T extends Dto} -> Dto); null for an unbounded, intersection or other bound. */
+    /** Class bound of a type variable ({@code T extends Dto -> Dto}); null for an unbounded, intersection or other bound. */
     public static TypeElement findClassBound(TypeMirror type) {
         Set<TypeMirror> visited = new HashSet<>();
         while (TypeUtils.isTypeVariableKind(type) && visited.add(type)) {

@@ -147,8 +147,8 @@
             <!--          <localCheckout>true</localCheckout>-->
             <!--          <tagNameFormat>release-@{project.version}</tagNameFormat>-->
             <!--          <autoVersionSubmodules>true</autoVersionSubmodules>-->
-            <!--          <releaseProfiles>sign-and-publish</releaseProfiles>-->
-            <!--          <arguments>-Pjdk11,-jdk8,sign-and-publish</arguments>-->
+            <!--          <releaseProfiles>publish,sign</releaseProfiles>-->
+            <!--          <arguments>-Pjdk11,-jdk8,publish,sign</arguments>-->
             <!--        </configuration>-->
             <!--        <dependencies>-->
             <!--          <dependency>-->
@@ -358,17 +358,24 @@
 
     <profiles>
         <profile>
-            <!-- Deploy with sources, javadoc and GPG signature; used by every Jenkins release -->
-            <id>sign-and-publish</id>
+            <!-- Deploy with sources and javadoc, without GPG signature (add -Psign for a release) -->
+            <id>publish</id>
             <properties>
                 <maven.deploy.skip>false</maven.deploy.skip>
                 <maven.javadoc.skip>false</maven.javadoc.skip>
                 <maven.source.skip>false</maven.source.skip>
+            </properties>
+        </profile>
+        <profile>
+            <!-- GPG signature (needs gpg.passphrase); Jenkins activates it only for RELEASE -->
+            <id>sign</id>
+            <properties>
                 <gpg.skip.new>false</gpg.skip.new>
                 <gpg.skip.old>true</gpg.skip.old>
             </properties>
         </profile>
         <profile>
+            <!-- Alternative to sign for an older GPG without loopback pinentry -->
             <id>old-gpg</id>
             <properties>
                 <gpg.skip.new>true</gpg.skip.new>

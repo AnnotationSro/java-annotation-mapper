@@ -619,7 +619,7 @@ public class MapperClassInfo {
     }
 
     /**
-     * Type variable T of a declared method {@code <T extends Dst> T m(Src in, ...)}. A shared Src -> Dst method is then
+     * Type variable T of a declared method {@code <T extends Dst> T m(Src in, ...)}. A shared {@code Src -> Dst} method is then
      * generated generic, so plain and generic methods use the same one regardless of declaration order.
      */
     public TypeMirror findGenericDestination(ProcessingEnvironment processingEnv, TypeMirror srcType, TypeMirror dstType) {
