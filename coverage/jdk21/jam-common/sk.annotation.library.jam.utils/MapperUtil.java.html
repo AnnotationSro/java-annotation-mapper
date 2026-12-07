@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>MapperUtil.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-common</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.utils</a> &gt; <span class="el_source">MapperUtil.java</span></div><h1>MapperUtil.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.utils;
+
+import java.lang.reflect.InvocationTargetException;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.ServiceLoader;
+
+abstract public class MapperUtil {
+<span class="nc" id="L10">    private MapperUtil() {</span>
+<span class="nc" id="L11">        throw new IllegalStateException(&quot;abstract method&quot;);</span>
+    }
+
+
+    public static final String constPostFixClassName = &quot;JAMImpl&quot;;
+
+    static public &lt;T&gt; T getMapper(Class&lt;T&gt; clsMapper) {
+<span class="fc" id="L18">    	return getMapper(clsMapper, null);</span>
+	}
+<span class="fc" id="L20">	static private final Map&lt;String, Object&gt; cache = new HashMap&lt;&gt;();</span>
+    static public &lt;T&gt; T getMapper(Class&lt;T&gt; clsMapper, Object fromOtherMapper) {
+<span class="fc bfc" id="L22" title="All 2 branches covered.">    	if (fromOtherMapper!=null) {</span>
+<span class="fc" id="L23">			cache.putIfAbsent(fromOtherMapper.getClass().getCanonicalName(), fromOtherMapper);</span>
+		}
+<span class="fc" id="L25">    	String cacheKey = clsMapper.getName() + constPostFixClassName;</span>
+<span class="fc" id="L26">    	Object o = cache.get(cacheKey);</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">    	if (o != null) {</span>
+<span class="fc" id="L28">    		return (T) o;</span>
+		}
+
+
+<span class="fc" id="L32">        T val = doGetMapper(clsMapper, clsMapper.getClassLoader());</span>
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">        if (val == null) {</span>
+<span class="nc" id="L34">            val = doGetMapper(clsMapper, Thread.currentThread().getContextClassLoader());</span>
+        }
+<span class="pc bpc" id="L36" title="1 of 2 branches missed.">        if (val == null) {</span>
+<span class="nc" id="L37">            val = doGetMapper(clsMapper, MapperUtil.class.getClassLoader());</span>
+        }
+
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">        if (val != null) {</span>
+<span class="fc" id="L41">        	cache.put(cacheKey, val);</span>
+		}
+
+<span class="fc" id="L44">        return val;</span>
+    }
+
+    private static &lt;T&gt; T doGetMapper(Class&lt;T&gt; clazz, ClassLoader classLoader) {
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">        if (classLoader == null) return null;</span>
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        if (clazz == null) return null;</span>
+
+        try {
+<span class="fc" id="L52">            return (T) classLoader.loadClass(clazz.getName() + constPostFixClassName).getDeclaredConstructor().newInstance();</span>
+<span class="nc" id="L53">        } catch (ClassNotFoundException var6) {</span>
+<span class="nc" id="L54">            ServiceLoader&lt;T&gt; loader = ServiceLoader.load(clazz, classLoader);</span>
+<span class="nc bnc" id="L55" title="All 2 branches missed.">            if (loader != null) {</span>
+<span class="nc" id="L56">                Iterator var4 = loader.iterator();</span>
+
+<span class="nc bnc" id="L58" title="All 2 branches missed.">                while (var4.hasNext()) {</span>
+<span class="nc" id="L59">                    T mapper = (T) var4.next();</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">                    if (mapper != null) {</span>
+<span class="nc" id="L61">                        return mapper;</span>
+                    }
+<span class="nc" id="L63">                }</span>
+            }
+
+<span class="nc" id="L66">            return null;</span>
+<span class="nc" id="L67">        } catch (InstantiationException | IllegalAccessException | NoSuchMethodException | InvocationTargetException e) {</span>
+<span class="nc" id="L68">            throw new RuntimeException(e);</span>
+        }
+    }
+
+    public static void doInMapperContext(IRunInMapper worker) {
+<span class="nc" id="L73">        MapperRunCtxData ctx = MapperRunCtxDataHolder.data.get();</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        boolean mngCtx = ctx==null;</span>
+
+        try {
+<span class="nc bnc" id="L77" title="All 2 branches missed.">            if (mngCtx) {</span>
+<span class="nc" id="L78">                ctx = new MapperRunCtxData();</span>
+<span class="nc" id="L79">                MapperRunCtxDataHolder.data.set(ctx);</span>
+            }
+
+<span class="nc" id="L82">            worker.run();</span>
+        }
+<span class="nc" id="L84">        catch (Throwable e) {</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">            if (e instanceof RuntimeException) throw (RuntimeException) e;</span>
+<span class="nc" id="L86">            throw new IllegalStateException(e);</span>
+        }
+        finally {
+<span class="nc bnc" id="L89" title="All 2 branches missed.">            if (mngCtx) MapperRunCtxDataHolder.data.remove();</span>
+        }
+
+
+<span class="nc" id="L93">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

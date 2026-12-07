@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>FieldMappingData.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.confwrappers</a> &gt; <span class="el_source">FieldMappingData.java</span></div><h1>FieldMappingData.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.confwrappers;
+
+import sk.annotation.library.jam.annotations.enums.ApplyFieldStrategy;
+import sk.annotation.library.jam.annotations.enums.ConfigErrorReporting;
+import sk.annotation.library.jam.processor.data.MethodCallApi;
+import sk.annotation.library.jam.processor.data.TypeInfo;
+import sk.annotation.library.jam.processor.data.TypeWithVariableInfo;
+import sk.annotation.library.jam.processor.data.generator.method.AbstractMethodSourceInfo;
+import sk.annotation.library.jam.processor.data.generator.method.SimpleMethodApi_CopyField_SourceInfo;
+import sk.annotation.library.jam.processor.data.generator.row.AbstractRowValueTransformator;
+import sk.annotation.library.jam.processor.data.keys.MethodConfigKey;
+import sk.annotation.library.jam.processor.data.mapi.MethodApiFullSyntax;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.utils.commons.ExceptionUtils;
+import sk.annotation.library.jam.processor.utils.commons.ObjectUtils;
+import sk.annotation.library.jam.processor.utils.commons.StringUtils;
+
+import javax.tools.Diagnostic;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+<span class="fc" id="L23">public class FieldMappingData {</span>
+	private FieldValueAccessData src;
+	private FieldValueAccessData dst;
+
+<span class="fc" id="L27">	private boolean srcIgnored = false;</span>
+<span class="fc" id="L28">	private boolean dstIgnored = false;</span>
+
+<span class="fc" id="L30">	private ApplyFieldStrategy fieldStrategy = ApplyFieldStrategy.ALWAYS;</span>
+
+	// If missing SOURCE or DESTINATION
+	private ConfigErrorReporting srcConfigErrorReportingLevel;
+	private ConfigErrorReporting dstConfigErrorReportingLevel;
+
+<span class="fc" id="L36">	private String methodNameRequired = null;</span>
+<span class="fc" id="L37">	private AbstractRowValueTransformator rowValueTransformator = null;</span>
+<span class="fc" id="L38">	private MethodCallApi methodCallApi = null;    // If it is null, transformation is called via this method, otherwise there are used SETTERS/GETTERS directly</span>
+
+	// Same mapping can be written for multiple method variants
+<span class="fc" id="L41">	private boolean problemReported = false;</span>
+
+	@Override
+	public String toString() {
+<span class="nc" id="L45">		return &quot;FieldMappingData{&quot; +</span>
+				&quot;src=&quot; + src +
+				&quot;, dst=&quot; + dst + '}';
+	}
+
+	protected String getCodeNoteWithDetectedProblem(boolean writable) {
+<span class="fc bfc" id="L51" title="All 2 branches covered.">		FieldValueAccessData field = writable ? dst : this.src;</span>
+
+<span class="fc" id="L53">		List&lt;String&gt; tags = new ArrayList&lt;&gt;(2);</span>
+
+<span class="fc bfc" id="L55" title="All 4 branches covered.">		if (writable &amp;&amp; dstIgnored) tags.add(&quot;IGNORED&quot;);</span>
+<span class="fc bfc" id="L56" title="All 4 branches covered.">		else if (!writable &amp;&amp; srcIgnored) tags.add(&quot;IGNORED&quot;);</span>
+
+<span class="fc bfc" id="L58" title="All 2 branches covered.">		if (tags.isEmpty()) {</span>
+<span class="pc bpc" id="L59" title="1 of 2 branches missed.">			if (field == null) {</span>
+<span class="nc" id="L60">				tags.add(&quot;UNKNOWN&quot;);</span>
+			} else {
+<span class="fc bfc" id="L62" title="All 4 branches covered.">				if (writable &amp;&amp; !field.isWritableOrFilledViaGetter()) tags.add(&quot;CANNOT WRITE&quot;);</span>
+<span class="fc bfc" id="L63" title="All 4 branches covered.">				else if (!writable &amp;&amp; !field.isReadable()) tags.add(&quot;CANNOT READ&quot;);</span>
+			}
+		}
+
+
+<span class="fc bfc" id="L68" title="All 2 branches covered.">		if (tags.isEmpty()) return &quot;&quot;;//tags.add(&quot;REQUIRED&quot;);</span>
+
+<span class="fc" id="L70">		StringBuilder sb = new StringBuilder();</span>
+		// Write tags:
+<span class="fc" id="L72">		sb.append(&quot; /*&quot;);</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">		for (int i = 0; i &lt; tags.size(); i++) {</span>
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">			if (i&gt;0) sb.append(&quot;,&quot;);</span>
+<span class="fc" id="L75">			sb.append(tags.get(i));</span>
+		}
+<span class="fc" id="L77">		sb.append(&quot;*/&quot;);</span>
+
+<span class="fc" id="L79">		return sb.toString();</span>
+	}
+	public void writeSourceCode(SourceGeneratorContext ctx, AbstractMethodSourceInfo ownerMethod, MethodConfigKey methodConfigKey, String varSrcName, String varDstName) {
+		try {
+<span class="fc bfc" id="L83" title="All 2 branches covered.">			if (writeProblemIfExists(ctx, ownerMethod, methodConfigKey, varSrcName, varDstName)) return;</span>
+
+			// rowValueTransformator
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">			if (rowValueTransformator != null) {</span>
+<span class="nc" id="L87">				ctx.pw.print(&quot;\n&quot;);</span>
+<span class="nc" id="L88">				String[] eee = getDst().getSourceForSetter(varDstName);</span>
+<span class="nc" id="L89">				ctx.pw.print(eee[0]);</span>
+<span class="nc" id="L90">				ctx.pw.print(eee[1]);</span>
+
+<span class="nc" id="L92">				String varValue = getSrc().getSourceForGetter(varSrcName);</span>
+<span class="nc" id="L93">				varValue = rowValueTransformator.generateRowTransform(ctx, src.getTypeOfGetter(), dst.getTypeOfSetter(), varValue);</span>
+<span class="nc" id="L94">				ctx.pw.print(varValue);</span>
+
+<span class="nc" id="L96">				ctx.pw.print(eee[2]);</span>
+<span class="nc" id="L97">				ctx.pw.print(&quot;;&quot;);</span>
+<span class="nc" id="L98">				return;</span>
+			}
+
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">			if (getMethodCallApi() != null) {</span>
+<span class="fc" id="L102">				writeMethod(ctx, ownerMethod, this, varSrcName, varDstName, ownerMethod.getMethodApiFullSyntax().getParams());</span>
+			}
+
+<span class="nc" id="L105">		} catch (Exception ee) {</span>
+<span class="nc" id="L106">			ee.printStackTrace();</span>
+<span class="nc" id="L107">			ctx.processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, ExceptionUtils.getStackTrace(ee));</span>
+<span class="fc" id="L108">		}</span>
+<span class="fc" id="L109">	}</span>
+
+	public boolean isWithoutProblemOrNotIgnored() {
+<span class="fc bfc" id="L112" title="All 4 branches covered.">		boolean srcProblem = src==null || !src.isReadable();</span>
+<span class="fc bfc" id="L113" title="All 4 branches covered.">		boolean dstProblem = dst==null || !dst.isWritableOrFilledViaGetter();</span>
+
+<span class="fc bfc" id="L115" title="All 8 branches covered.">		if (!srcProblem &amp;&amp; !dstProblem &amp;&amp; !srcIgnored &amp;&amp; !dstIgnored) return true;</span>
+<span class="fc" id="L116">		return false;</span>
+	}
+
+	protected boolean writeProblemIfExists(SourceGeneratorContext ctx, AbstractMethodSourceInfo ownerMethod, MethodConfigKey methodConfigKey, String varSrcName, String varDstName) {
+/*
+ SRC=&gt;DST
+ dst.fieldName (IGNORED) = src.???
+ dst.fieldName (IGNORED) = src.fieldName (IGNORED)
+
+
+*/
+//		if (rowValueTransformator == null) return false;
+
+
+<span class="fc bfc" id="L130" title="All 4 branches covered.">		boolean srcProblem = src==null || !src.isReadable();</span>
+<span class="fc bfc" id="L131" title="All 4 branches covered.">		boolean dstProblem = dst==null || !dst.isWritableOrFilledViaGetter();</span>
+
+<span class="fc bfc" id="L133" title="All 2 branches covered.">		if (isWithoutProblemOrNotIgnored()) return false;</span>
+
+		String rowPrefix;
+		String rowPostfix;
+<span class="fc bfc" id="L137" title="All 12 branches covered.">		if (srcIgnored &amp;&amp; dstIgnored || dstProblem &amp;&amp; srcIgnored || srcProblem &amp;&amp; dstIgnored) {</span>
+<span class="fc" id="L138">			rowPrefix = &quot;//&quot;;</span>
+<span class="fc" id="L139">			rowPostfix = &quot;\t//INFO:  ignored by configuration&quot;;</span>
+		}
+		else {
+			// This is real problem
+<span class="fc" id="L143">			rowPrefix = &quot;//&quot;;</span>
+<span class="fc" id="L144">			rowPostfix = &quot;\t//TODO:  detected problem &quot;;</span>
+<span class="fc" id="L145">			ConfigErrorReporting bigestLevel = ConfigErrorReporting.NO_REPORT;</span>
+<span class="fc bfc" id="L146" title="All 4 branches covered.">			if (srcProblem &amp;&amp; bigestLevel.ordinal()&lt; srcConfigErrorReportingLevel.ordinal()) bigestLevel = srcConfigErrorReportingLevel;</span>
+<span class="fc bfc" id="L147" title="All 4 branches covered.">			if (dstProblem &amp;&amp; bigestLevel.ordinal()&lt; dstConfigErrorReportingLevel.ordinal()) bigestLevel = dstConfigErrorReportingLevel;</span>
+<span class="fc bfc" id="L148" title="All 3 branches covered.">			switch (bigestLevel) {</span>
+				case COMPILATION_ERROR:
+<span class="fc" id="L150">					rowPrefix = &quot;&quot;;</span>
+<span class="fc" id="L151">					rowPostfix = &quot;\t//FIXME: detected problem &quot;;</span>
+<span class="fc" id="L152">					reportProblem(ctx, ownerMethod, Diagnostic.Kind.ERROR, srcProblem, dstProblem);</span>
+<span class="fc" id="L153">					break;</span>
+				case WARNINGS_ONLY:
+<span class="fc bfc" id="L155" title="All 4 branches covered.">					if (src == null || dst == null) {</span>
+						// Nothing to map from/to: only informative
+<span class="fc bfc" id="L157" title="All 2 branches covered.">						if (!isMappedByOtherInput(ownerMethod)) reportProblem(ctx, ownerMethod, Diagnostic.Kind.NOTE, srcProblem, dstProblem);</span>
+					}
+<span class="fc" id="L159">					else reportProblem(ctx, ownerMethod, Diagnostic.Kind.WARNING, srcProblem, dstProblem);</span>
+					break;
+			}
+		}
+
+
+<span class="fc" id="L165">		ctx.pw.printNewLine();</span>
+
+
+<span class="fc" id="L168">		StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L169">		sb.append(rowPrefix);</span>
+<span class="fc" id="L170">		String[] eee = ObjectUtils.firstNonNull(dst, src).getSourceForSetter(varDstName);</span>
+<span class="fc" id="L171">		sb.append(eee[0]);</span>
+<span class="fc" id="L172">		sb.append(getCodeNoteWithDetectedProblem(true));</span>
+<span class="fc" id="L173">		sb.append(eee[1]);</span>
+
+<span class="fc" id="L175">		String varValue = ObjectUtils.firstNonNull(src, dst).getSourceForGetter(varSrcName);</span>
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">		if (rowValueTransformator !=null) varValue = rowValueTransformator.generateRowTransform(ctx, src.getTypeOfGetter(), dst.getTypeOfSetter(), varValue);</span>
+<span class="fc" id="L177">		sb.append(varValue);</span>
+
+
+<span class="fc" id="L180">		sb.append(getCodeNoteWithDetectedProblem(false));</span>
+<span class="fc" id="L181">		sb.append(eee[2]);</span>
+<span class="fc" id="L182">		sb.append(&quot;;&quot;);</span>
+
+<span class="fc" id="L184">		int len = 60 - sb.length();</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">		if (len &gt; 0) {</span>
+<span class="fc" id="L186">			sb.append(StringUtils.repeat(&quot; &quot;, len));</span>
+		}
+
+<span class="fc" id="L189">		ctx.pw.print(sb.toString());</span>
+<span class="fc" id="L190">		ctx.pw.print(rowPostfix);</span>
+
+<span class="fc" id="L192">		return true;</span>
+	}
+
+	// Reported on the mapper type: generated transf_* methods have no source element
+	private void reportProblem(SourceGeneratorContext ctx, AbstractMethodSourceInfo ownerMethod, Diagnostic.Kind kind, boolean srcProblem, boolean dstProblem) {
+<span class="pc bpc" id="L197" title="1 of 2 branches missed.">		if (problemReported) return;</span>
+<span class="fc" id="L198">		problemReported = true;</span>
+
+<span class="fc" id="L200">		List&lt;String&gt; reasons = new ArrayList&lt;&gt;(2);</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">		if (src == null) reasons.add(&quot;missing in source&quot;);</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">		else if (srcProblem) reasons.add(&quot;source is not readable&quot;);</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">		if (dst == null) reasons.add(&quot;missing in destination&quot;);</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">		else if (dstProblem) reasons.add(&quot;destination is not writable&quot;);</span>
+
+<span class="fc bfc" id="L206" title="All 2 branches covered.">		String message = &quot;JAM cannot map field &quot;</span>
+<span class="fc bfc" id="L207" title="All 2 branches covered.">				+ (src == null ? &quot;?&quot; : &quot;'&quot; + src.getFieldName() + &quot;'&quot;)</span>
+				+ &quot; -&gt; &quot;
+<span class="fc" id="L209">				+ (dst == null ? &quot;?&quot; : &quot;'&quot; + dst.getFieldName() + &quot;'&quot;)</span>
+<span class="fc" id="L210">				+ &quot; in &quot; + describeMapping(ctx, ownerMethod)</span>
+<span class="fc" id="L211">				+ &quot;: &quot; + String.join(&quot;, &quot;, reasons);</span>
+<span class="fc" id="L212">		ctx.processingEnv.getMessager().printMessage(kind, message, ownerMethod.getOwnerClassInfo().parentElement);</span>
+<span class="fc" id="L213">	}</span>
+
+	private boolean isMappedByOtherInput(AbstractMethodSourceInfo ownerMethod) {
+<span class="pc bpc" id="L216" title="1 of 4 branches missed.">		return src == null &amp;&amp; ownerMethod instanceof SimpleMethodApi_CopyField_SourceInfo</span>
+<span class="fc bfc" id="L217" title="All 2 branches covered.">				&amp;&amp; ((SimpleMethodApi_CopyField_SourceInfo) ownerMethod).isDestinationMappedByOtherInput(this);</span>
+	}
+
+	private static String describeMapping(SourceGeneratorContext ctx, AbstractMethodSourceInfo ownerMethod) {
+<span class="fc" id="L221">		MethodApiFullSyntax api = ownerMethod.getMethodApiFullSyntax();</span>
+<span class="pc bpc" id="L222" title="1 of 2 branches missed.">		String from = api.getRequiredParams().isEmpty() ? &quot;?&quot; : String.valueOf(api.getRequiredParams().get(0).getVariableType().getType(ctx.processingEnv));</span>
+<span class="pc bpc" id="L223" title="1 of 2 branches missed.">		String to = api.getReturnType() == null ? &quot;?&quot; : String.valueOf(api.getReturnType().getType(ctx.processingEnv));</span>
+<span class="fc" id="L224">		return from + &quot; -&gt; &quot; + to;</span>
+	}
+
+	protected boolean resolveWrapFunction(FieldMappingData mappingData, ApplyFieldStrategy testStrategy) {
+<span class="fc bfc" id="L228" title="All 2 branches covered.">		if (testStrategy != this.fieldStrategy) return false;</span>
+
+<span class="fc bfc" id="L230" title="All 2 branches covered.">		if (fieldStrategy == ApplyFieldStrategy.NEWVALUE_IS_NOT_NULL) {</span>
+			// cannot happen if the source is a primitive type
+<span class="fc bfc" id="L232" title="All 4 branches covered.">			boolean isPrimitiveMapping = mappingData.getMethodCallApi().getSourceType() != null &amp;&amp; mappingData.getMethodCallApi().getSourceType().getKind().isPrimitive();</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">			return !isPrimitiveMapping;</span>
+		}
+<span class="pc bpc" id="L235" title="1 of 2 branches missed.">		if (fieldStrategy == ApplyFieldStrategy.OLDVALUE_IS_NULL) {</span>
+			// cannot happen if the destination is a primitive type
+<span class="fc bfc" id="L237" title="All 4 branches covered.">			boolean isPrimitiveMapping = mappingData.getMethodCallApi().getDestinationType() != null &amp;&amp; mappingData.getMethodCallApi().getDestinationType().getKind().isPrimitive();</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">			return !isPrimitiveMapping;</span>
+		}
+<span class="nc" id="L240">		return false;</span>
+	}
+
+	protected void writeMethod(SourceGeneratorContext ctx, AbstractMethodSourceInfo ownerMethod, FieldMappingData mappingData,
+		String varSrcName, String varDestName, List&lt;TypeWithVariableInfo&gt; otherVariables) {
+
+<span class="fc" id="L246">		ctx.pw.print(&quot;\n&quot;);</span>
+
+<span class="fc bfc" id="L248" title="All 2 branches covered.">		if (resolveWrapFunction(mappingData, ApplyFieldStrategy.NEWVALUE_IS_NOT_NULL)) {</span>
+<span class="fc" id="L249">			ctx.pw.print(&quot;if (&quot;);</span>
+<span class="fc" id="L250">			ctx.pw.print(mappingData.getSrc().getSourceForGetter(varSrcName));</span>
+<span class="fc" id="L251">			ctx.pw.print(&quot;!=null) &quot;);</span>
+		}
+<span class="fc" id="L253">		boolean onlyIfOldValueIsNull = resolveWrapFunction(mappingData, ApplyFieldStrategy.OLDVALUE_IS_NULL);</span>
+<span class="fc bfc" id="L254" title="All 4 branches covered.">		if (onlyIfOldValueIsNull &amp;&amp; !mappingData.getDst().isFilledViaGetter()) {</span>
+<span class="fc" id="L255">			ctx.pw.print(&quot;if (&quot;);</span>
+<span class="fc" id="L256">			ctx.pw.print(mappingData.getDst().getSourceForGetter(varDestName));</span>
+<span class="fc" id="L257">			ctx.pw.print(&quot;==null) &quot;);</span>
+		}
+<span class="fc" id="L259">		writeValueToDestination(ctx, ownerMethod, mappingData.getDst(), varDestName, onlyIfOldValueIsNull, currentValue -&gt; {</span>
+<span class="fc" id="L260">			List&lt;String&gt; params = new ArrayList&lt;&gt;(2);</span>
+<span class="fc" id="L261">			params.add(mappingData.getSrc().getSourceForGetter(varSrcName));</span>
+<span class="fc" id="L262">			params.add(currentValue);</span>
+<span class="fc" id="L263">			mappingData.getMethodCallApi().genSourceForCallWithStringParam(ctx, params, otherVariables, ownerMethod);</span>
+<span class="fc" id="L264">		});</span>
+<span class="fc" id="L265">	}</span>
+
+	// Getter-only collections are filled in place; there &quot;old value is null&quot; means empty. writeValue gets the current dst value.
+	public static void writeValueToDestination(SourceGeneratorContext ctx, AbstractMethodSourceInfo ownerMethod, FieldValueAccessData dst,
+											   String varDestName, boolean onlyIfOldValueIsNull, Consumer&lt;String&gt; writeValue) {
+<span class="fc bfc" id="L270" title="All 2 branches covered.">		if (!dst.isFilledViaGetter()) {</span>
+<span class="fc" id="L271">			String[] eee = dst.getSourceForSetter(varDestName);</span>
+<span class="fc" id="L272">			ctx.pw.print(eee[0]);</span>
+<span class="fc" id="L273">			ctx.pw.print(eee[1]);</span>
+<span class="fc" id="L274">			writeValue.accept(dst.getSourceForGetter(varDestName));</span>
+<span class="fc" id="L275">			ctx.pw.print(eee[2]);</span>
+<span class="fc" id="L276">			ctx.pw.print(&quot;;&quot;);</span>
+<span class="fc" id="L277">			return;</span>
+		}
+
+<span class="fc" id="L280">		String target = ownerMethod.reserveVariableName(dst.getFieldName() + &quot;Target&quot;);</span>
+<span class="fc" id="L281">		String value = ownerMethod.reserveVariableName(dst.getFieldName() + &quot;Value&quot;);</span>
+
+<span class="fc" id="L283">		ctx.pw.print(&quot;{&quot;);</span>
+<span class="fc" id="L284">		ctx.pw.levelSpaceUp();</span>
+<span class="fc" id="L285">		ctx.pw.print(&quot;\n&quot;);</span>
+<span class="fc" id="L286">		new TypeInfo(dst.getTypeOfGetter()).writeSourceCode(ctx);</span>
+<span class="fc" id="L287">		ctx.pw.print(&quot; &quot; + target + &quot; = &quot; + dst.getSourceForGetter(varDestName) + &quot;;&quot;);</span>
+<span class="fc bfc" id="L288" title="All 2 branches covered.">		ctx.pw.print(&quot;\nif (&quot; + target + &quot; != null&quot; + (onlyIfOldValueIsNull ? &quot; &amp;&amp; &quot; + target + &quot;.isEmpty()&quot; : &quot;&quot;) + &quot;) {&quot;);</span>
+<span class="fc" id="L289">		ctx.pw.levelSpaceUp();</span>
+<span class="fc" id="L290">		ctx.pw.print(&quot;\n&quot;);</span>
+<span class="fc" id="L291">		new TypeInfo(dst.getTypeOfSetter()).writeSourceCode(ctx);</span>
+<span class="fc" id="L292">		ctx.pw.print(&quot; &quot; + value + &quot; = &quot;);</span>
+<span class="fc" id="L293">		writeValue.accept(target);</span>
+<span class="fc" id="L294">		ctx.pw.print(&quot;;&quot;);</span>
+<span class="fc" id="L295">		ctx.pw.print(&quot;\nif (&quot; + value + &quot; != &quot; + target + &quot;) {&quot;);</span>
+<span class="fc" id="L296">		ctx.pw.print(&quot;\n\t&quot; + target + &quot;.clear();&quot;);</span>
+<span class="fc" id="L297">		ctx.pw.print(&quot;\n\tif (&quot; + value + &quot; != null) &quot; + target + &quot;.addAll(&quot; + value + &quot;);&quot;);</span>
+<span class="fc" id="L298">		ctx.pw.print(&quot;\n}&quot;);</span>
+<span class="fc" id="L299">		ctx.pw.levelSpaceDown();</span>
+<span class="fc" id="L300">		ctx.pw.print(&quot;\n}&quot;);</span>
+<span class="fc" id="L301">		ctx.pw.levelSpaceDown();</span>
+<span class="fc" id="L302">		ctx.pw.print(&quot;\n}&quot;);</span>
+<span class="fc" id="L303">	}</span>
+
+	public FieldValueAccessData getSrc() {
+<span class="fc" id="L306">		return src;</span>
+	}
+
+	public void setSrc(FieldValueAccessData src) {
+<span class="fc" id="L310">		this.src = src;</span>
+<span class="fc" id="L311">	}</span>
+
+	public FieldValueAccessData getDst() {
+<span class="fc" id="L314">		return dst;</span>
+	}
+
+	public void setDst(FieldValueAccessData dst) {
+<span class="fc" id="L318">		this.dst = dst;</span>
+<span class="fc" id="L319">	}</span>
+
+	public boolean isSrcIgnored() {
+<span class="nc" id="L322">		return srcIgnored;</span>
+	}
+
+	public void setSrcIgnored(boolean srcIgnored) {
+<span class="fc" id="L326">		this.srcIgnored = srcIgnored;</span>
+<span class="fc" id="L327">	}</span>
+
+	public boolean isDstIgnored() {
+<span class="nc" id="L330">		return dstIgnored;</span>
+	}
+
+	public void setDstIgnored(boolean dstIgnored) {
+<span class="fc" id="L334">		this.dstIgnored = dstIgnored;</span>
+<span class="fc" id="L335">	}</span>
+
+	public ApplyFieldStrategy getFieldStrategy() {
+<span class="nc" id="L338">		return fieldStrategy;</span>
+	}
+
+	public void setFieldStrategy(ApplyFieldStrategy fieldStrategy) {
+<span class="fc" id="L342">		this.fieldStrategy = fieldStrategy;</span>
+<span class="fc" id="L343">	}</span>
+
+	public ConfigErrorReporting getSrcConfigErrorReportingLevel() {
+<span class="nc" id="L346">		return srcConfigErrorReportingLevel;</span>
+	}
+
+	public void setSrcConfigErrorReportingLevel(ConfigErrorReporting srcConfigErrorReportingLevel) {
+<span class="fc" id="L350">		this.srcConfigErrorReportingLevel = srcConfigErrorReportingLevel;</span>
+<span class="fc" id="L351">	}</span>
+
+	public ConfigErrorReporting getDstConfigErrorReportingLevel() {
+<span class="nc" id="L354">		return dstConfigErrorReportingLevel;</span>
+	}
+
+	public void setDstConfigErrorReportingLevel(ConfigErrorReporting dstConfigErrorReportingLevel) {
+<span class="fc" id="L358">		this.dstConfigErrorReportingLevel = dstConfigErrorReportingLevel;</span>
+<span class="fc" id="L359">	}</span>
+
+	public String getMethodNameRequired() {
+<span class="fc" id="L362">		return methodNameRequired;</span>
+	}
+
+	public void setMethodNameRequired(String methodNameRequired) {
+<span class="fc" id="L366">		this.methodNameRequired = methodNameRequired;</span>
+<span class="fc" id="L367">	}</span>
+
+	public AbstractRowValueTransformator getRowValueTransformator() {
+<span class="nc" id="L370">		return rowValueTransformator;</span>
+	}
+
+	public void setRowValueTransformator(AbstractRowValueTransformator rowValueTransformator) {
+<span class="nc" id="L374">		this.rowValueTransformator = rowValueTransformator;</span>
+<span class="nc" id="L375">	}</span>
+
+	public MethodCallApi getMethodCallApi() {
+<span class="fc" id="L378">		return methodCallApi;</span>
+	}
+
+	public void setMethodCallApi(MethodCallApi methodCallApi) {
+<span class="fc" id="L382">		this.methodCallApi = methodCallApi;</span>
+<span class="fc" id="L383">	}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

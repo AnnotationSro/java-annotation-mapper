@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>FieldValueAccessData.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.confwrappers</a> &gt; <span class="el_source">FieldValueAccessData.java</span></div><h1>FieldValueAccessData.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.confwrappers;
+
+import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
+import sk.annotation.library.jam.processor.sourcewriter.SourceRegisterImports;
+import sk.annotation.library.jam.processor.utils.LombokUtil;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.TypeMirror;
+
+public class FieldValueAccessData implements SourceRegisterImports {
+	public static class AccessableTypeName {
+		final private String name;
+		final private boolean accessable;
+		final private TypeMirror type;
+
+<span class="fc" id="L20">		public AccessableTypeName(String name, boolean accessable, TypeMirror type) {</span>
+<span class="fc" id="L21">			this.name = name;</span>
+<span class="fc" id="L22">			this.accessable = accessable;</span>
+<span class="fc" id="L23">			this.type = type;</span>
+<span class="fc" id="L24">		}</span>
+
+		static boolean isAccessable(AccessableTypeName value) {
+<span class="fc bfc" id="L27" title="All 4 branches covered.">			return value!=null &amp;&amp; value.accessable;</span>
+		}
+
+		public String getName() {
+<span class="fc" id="L31">			return name;</span>
+		}
+
+		public boolean isAccessable() {
+<span class="fc" id="L35">			return accessable;</span>
+		}
+
+		public TypeMirror getType() {
+<span class="fc" id="L39">			return type;</span>
+		}
+	}
+
+
+	final private String fieldName;
+//	private Boolean fieldNamePublic = false;
+
+<span class="fc" id="L47">	private AccessableTypeName field = null;</span>
+<span class="fc" id="L48">	private AccessableTypeName setter = null;</span>
+<span class="fc" id="L49">	private AccessableTypeName getter = null;</span>
+
+<span class="fc" id="L51">	private boolean fieldIsMutableCollection = false;</span>
+<span class="fc" id="L52">	private boolean getterReturnsCollection = false;</span>
+
+<span class="fc" id="L54">	public FieldValueAccessData(String name) {</span>
+<span class="fc" id="L55">		this.fieldName = name;</span>
+<span class="fc" id="L56">	}</span>
+	public void setField(ProcessingEnvironment processingEnv, TypeMirror typeFrom, VariableElement field) {
+//		this.field = field;
+<span class="fc" id="L59">		this.field = new AccessableTypeName(field.getSimpleName().toString(), field.getModifiers().contains(Modifier.PUBLIC), TypeUtils.findTypeMirror(processingEnv, typeFrom, field));</span>
+<span class="fc bfc" id="L60" title="All 4 branches covered.">		this.fieldIsMutableCollection = !field.getModifiers().contains(Modifier.FINAL) &amp;&amp; TypeUtils.isCollectionType(processingEnv, this.field.getType());</span>
+
+<span class="fc bfc" id="L62" title="All 2 branches covered.">		if (this.setter==null) {</span>
+<span class="fc" id="L63">			String setterName = LombokUtil.findLombokPublicSetter(processingEnv, field);</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">			if (setterName != null) {</span>
+<span class="fc" id="L65">				this.setter = new AccessableTypeName(setterName, true, this.field.getType());</span>
+			}
+		}
+
+<span class="fc bfc" id="L69" title="All 2 branches covered.">		if (this.getter==null) {</span>
+<span class="fc" id="L70">			String getterName = LombokUtil.findLombokPublicGetter(processingEnv, field);</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">			if (getterName != null) {</span>
+<span class="fc" id="L72">				this.getter = new AccessableTypeName(getterName, true, this.field.getType());</span>
+<span class="fc" id="L73">				this.getterReturnsCollection = TypeUtils.isCollectionType(processingEnv, this.getter.getType());</span>
+			}
+		}
+<span class="fc" id="L76">	}</span>
+
+
+
+	public void setSetter(ProcessingEnvironment processingEnv, TypeMirror typeFrom, ExecutableElement value) {
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">		if (value.getParameters().size()!=1) return;</span>
+<span class="fc" id="L82">		this.setter = new AccessableTypeName(value.getSimpleName().toString(), value.getModifiers().contains(Modifier.PUBLIC), TypeUtils.findExecutableType(processingEnv, typeFrom, value).getParameterTypes().get(0));</span>
+<span class="fc" id="L83">	}</span>
+	public void setGetter(ProcessingEnvironment processingEnv, TypeMirror typeFrom, ExecutableElement value) {
+<span class="fc" id="L85">		this.getter = new AccessableTypeName(value.getSimpleName().toString(), value.getModifiers().contains(Modifier.PUBLIC), TypeUtils.findExecutableType(processingEnv, typeFrom, value).getReturnType());</span>
+<span class="fc" id="L86">		this.getterReturnsCollection = TypeUtils.isCollectionType(processingEnv, this.getter.getType());</span>
+<span class="fc" id="L87">	}</span>
+
+
+	public boolean isWritable() {
+<span class="fc bfc" id="L91" title="All 4 branches covered.">		return AccessableTypeName.isAccessable(setter) || AccessableTypeName.isAccessable(field);</span>
+	}
+
+	// JAXB-style live collection: no setter, the getter returns the backing collection to fill in place.
+	// A non-final backing field is required, so computed or immutable (final) collections are not touched.
+	public boolean isFilledViaGetter() {
+<span class="fc bfc" id="L97" title="All 8 branches covered.">		return !isWritable() &amp;&amp; AccessableTypeName.isAccessable(getter) &amp;&amp; getterReturnsCollection &amp;&amp; fieldIsMutableCollection;</span>
+	}
+
+	public boolean isWritableOrFilledViaGetter() {
+<span class="fc bfc" id="L101" title="All 4 branches covered.">		return isWritable() || isFilledViaGetter();</span>
+	}
+
+	public boolean isReadable() {
+<span class="pc bpc" id="L105" title="1 of 4 branches missed.">		return AccessableTypeName.isAccessable(getter) || AccessableTypeName.isAccessable(field);</span>
+	}
+
+	public TypeMirror getTypeOfGetter() {
+<span class="fc" id="L109">		return getType(true);</span>
+	}
+
+	public TypeMirror getTypeOfSetter() {
+<span class="fc" id="L113">		return getType(false);</span>
+	}
+
+	private TypeMirror getType(boolean forGetter) {
+<span class="fc bfc" id="L117" title="All 2 branches covered.">		if (forGetter) {</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">			if (getter != null) return getter.getType();</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">			if (field != null) return field.getType();</span>
+		} else {
+<span class="fc bfc" id="L121" title="All 2 branches covered.">			if (setter != null) return setter.getType();</span>
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">			if (field != null) return field.getType();</span>
+		}
+
+<span class="nc" id="L125">		return null;</span>
+	}
+
+	private boolean useField(boolean forGetter) {
+<span class="fc bfc" id="L129" title="All 2 branches covered.">		if (forGetter) {</span>
+<span class="pc bpc" id="L130" title="1 of 4 branches missed.">			if (getter != null &amp;&amp; getter.isAccessable()) return false;</span>
+		} else {
+<span class="pc bpc" id="L132" title="1 of 4 branches missed.">			if (setter != null &amp;&amp; setter.isAccessable()) return false;</span>
+		}
+<span class="fc" id="L134">		return true;</span>
+	}
+
+	public String getSourceForGetter(String varSrcName) {
+<span class="fc" id="L138">		StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L139">		sb.append(varSrcName);</span>
+<span class="fc" id="L140">		sb.append(&quot;.&quot;);</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">		if (useField(true)) {</span>
+<span class="fc" id="L142">			sb.append(fieldName);</span>
+		} else {
+<span class="fc" id="L144">			sb.append(getter.getName());</span>
+<span class="fc" id="L145">			sb.append(&quot;()&quot;);</span>
+		}
+<span class="fc" id="L147">		return sb.toString();</span>
+	}
+
+	public String[] getSourceForSetter(String varDestName) {
+<span class="fc bfc" id="L151" title="All 2 branches covered.">		if (useField(false)) {</span>
+<span class="fc" id="L152">			return new String[]{</span>
+					varDestName + &quot;.&quot; + fieldName,
+					&quot; = &quot;,
+					&quot;&quot;
+			};
+		}
+<span class="fc" id="L158">		return new String[]{</span>
+<span class="fc" id="L159">				varDestName + &quot;.&quot; + setter.getName(),</span>
+				&quot; ( &quot;,
+				&quot; )&quot;
+		};
+
+	}
+
+	@Override
+	public void registerImports(ProcessingEnvironment processingEnv, ImportsTypeDefinitions imports) {
+<span class="fc" id="L168">		imports.registerImports(processingEnv, getTypeOfGetter());</span>
+<span class="fc" id="L169">		imports.registerImports(processingEnv, getTypeOfSetter());</span>
+<span class="fc" id="L170">	}</span>
+
+	@Override
+	public String toString() {
+<span class="nc" id="L174">		return &quot;field='&quot; + fieldName + '\'';</span>
+	}
+
+//	public boolean isSourceSameAsDestination(FieldValueAccessData field) {
+//		return false;
+//	}
+
+	public String getFieldName() {
+<span class="fc" id="L182">		return fieldName;</span>
+	}
+
+	public AccessableTypeName getField() {
+<span class="fc" id="L186">		return field;</span>
+	}
+
+	public AccessableTypeName getSetter() {
+<span class="fc" id="L190">		return setter;</span>
+	}
+
+	public AccessableTypeName getGetter() {
+<span class="fc" id="L194">		return getter;</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

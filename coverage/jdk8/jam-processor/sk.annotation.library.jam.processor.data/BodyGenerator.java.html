@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>BodyGenerator.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data</a> &gt; <span class="el_source">BodyGenerator.java</span></div><h1>BodyGenerator.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data;
+
+import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGenerator;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.sourcewriter.SourceRegisterImports;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import java.util.LinkedList;
+import java.util.List;
+
+<span class="nc" id="L12">public class BodyGenerator implements SourceRegisterImports, SourceGenerator {</span>
+<span class="nc" id="L13">	private final List&lt;Object&gt; objs = new LinkedList&lt;&gt;();</span>
+
+	public void add(Object ... objs) {
+<span class="nc bnc" id="L16" title="All 2 branches missed.">		if (objs == null) return;</span>
+<span class="nc bnc" id="L17" title="All 2 branches missed.">		for (Object obj : objs) {</span>
+<span class="nc bnc" id="L18" title="All 2 branches missed.">			if (obj == null) continue;</span>
+<span class="nc" id="L19">			this.objs.add(obj);</span>
+		}
+<span class="nc" id="L21">	}</span>
+
+
+	@Override
+	public boolean writeSourceCode(SourceGeneratorContext ctx) {
+<span class="nc bnc" id="L26" title="All 2 branches missed.">		for (Object obj : objs) {</span>
+<span class="nc bnc" id="L27" title="All 2 branches missed.">			if (obj instanceof SourceGenerator) {</span>
+<span class="nc" id="L28">				((SourceGenerator) obj).writeSourceCode(ctx);</span>
+<span class="nc" id="L29">				continue;</span>
+			}
+<span class="nc" id="L31">			ctx.pw.print(obj.toString());</span>
+<span class="nc" id="L32">		}</span>
+<span class="nc" id="L33">		return true;</span>
+	}
+
+	@Override
+	public void registerImports(ProcessingEnvironment processingEnv, ImportsTypeDefinitions imports) {
+<span class="nc bnc" id="L38" title="All 2 branches missed.">		for (Object obj : objs) {</span>
+<span class="nc bnc" id="L39" title="All 2 branches missed.">			if (obj instanceof SourceRegisterImports) {</span>
+<span class="nc" id="L40">				((SourceRegisterImports) obj).registerImports(processingEnv, imports);</span>
+			}
+<span class="nc" id="L42">		}</span>
+<span class="nc" id="L43">	}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

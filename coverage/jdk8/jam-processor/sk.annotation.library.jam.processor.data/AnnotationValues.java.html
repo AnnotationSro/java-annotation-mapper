@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>AnnotationValues.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data</a> &gt; <span class="el_source">AnnotationValues.java</span></div><h1>AnnotationValues.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data;
+
+import sk.annotation.library.jam.annotations.Context;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGenerator;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.utils.commons.StringEscapeUtils;
+
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+<span class="fc" id="L12">public class AnnotationValues implements SourceGenerator {</span>
+<span class="fc" id="L13">	final private Map&lt;String, String&gt; values = new LinkedHashMap&lt;&gt;();</span>
+
+	public AnnotationValues withStringValue(String value) {
+<span class="fc" id="L16">		return withKeyAndStringValue(&quot;value&quot;, value);</span>
+	}
+	public AnnotationValues withKeyAndStringValue(String key, String value) {
+<span class="pc bpc" id="L19" title="1 of 2 branches missed.">		if (key == null) return this;</span>
+<span class="pc bpc" id="L20" title="1 of 2 branches missed.">		if (value == null) {</span>
+<span class="nc" id="L21">			values.remove(key);</span>
+<span class="nc" id="L22">			return this;</span>
+		}
+
+<span class="fc" id="L25">		values.put(key, &quot;\&quot;&quot;+ StringEscapeUtils.escapeJava(value) +&quot;\&quot;&quot;);</span>
+<span class="fc" id="L26">		return this;</span>
+	}
+
+	public AnnotationValues mergeValues(AnnotationValues newValues) {
+<span class="pc bpc" id="L30" title="1 of 2 branches missed.">		if (newValues != null) {</span>
+			// replacing only :)
+<span class="fc" id="L32">			values.putAll(newValues.values);</span>
+		}
+<span class="fc" id="L34">		return this;</span>
+	}
+
+
+	private static final Map&lt;String, String&gt; customResolver;
+	static {
+<span class="fc" id="L40">		customResolver = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L41">		customResolver.put(&quot;\&quot;&quot;+ StringEscapeUtils.escapeJava(Context.jamConfif) +&quot;\&quot;&quot;, &quot;Context.jamConfif&quot;);</span>
+<span class="fc" id="L42">		customResolver.put(&quot;\&quot;&quot;+ StringEscapeUtils.escapeJava(Context.jamContext) +&quot;\&quot;&quot;, &quot;Context.jamContext&quot;);</span>
+
+<span class="fc" id="L44">	}</span>
+	protected String resolveBestValue(String value) {
+<span class="fc" id="L46">		return customResolver.getOrDefault(value, value);</span>
+	}
+
+	@Override
+	public boolean writeSourceCode(SourceGeneratorContext ctx) {
+<span class="fc bfc" id="L51" title="All 2 branches covered.">		if (values.isEmpty()) return false;</span>
+
+<span class="pc bpc" id="L53" title="1 of 4 branches missed.">		if (values.size()==1 &amp;&amp; values.containsKey(&quot;value&quot;)) {</span>
+<span class="fc" id="L54">			ctx.pw.print(&quot;(&quot;);</span>
+<span class="fc" id="L55">			ctx.pw.print(resolveBestValue(values.get(&quot;value&quot;)));</span>
+<span class="fc" id="L56">			ctx.pw.print(&quot;)&quot;);</span>
+<span class="fc" id="L57">			return true;</span>
+		}
+
+<span class="fc" id="L60">		ctx.pw.print(&quot;(&quot;);</span>
+<span class="fc" id="L61">		boolean writeSeparator = false;</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">		for (Map.Entry&lt;String, String&gt; e : values.entrySet()) {</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">			if (writeSeparator) ctx.pw.print(&quot;, &quot;);</span>
+<span class="fc" id="L64">			writeSeparator = true;</span>
+<span class="fc" id="L65">			ctx.pw.print(e.getKey());</span>
+<span class="fc" id="L66">			ctx.pw.print(&quot; = &quot;);</span>
+<span class="fc" id="L67">			ctx.pw.print(resolveBestValue(e.getValue()));</span>
+<span class="fc" id="L68">		}</span>
+<span class="fc" id="L69">		ctx.pw.print(&quot;)&quot;);</span>
+<span class="fc" id="L70">		return true;</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

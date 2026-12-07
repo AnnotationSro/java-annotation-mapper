@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>LombokUtil.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils</a> &gt; <span class="el_source">LombokUtil.java</span></div><h1>LombokUtil.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils;
+
+import sk.annotation.library.jam.processor.utils.annotations.AnnotationValueExtractUtil;
+import sk.annotation.library.jam.processor.utils.commons.StringUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.AnnotationValue;
+import javax.lang.model.element.Element;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.TypeKind;
+import java.util.Map;
+
+// Predicts Lombok accessors when JAM runs before Lombok and generated methods
+abstract public class LombokUtil {
+	private LombokUtil() {
+	}
+
+	private final static String lombokAnnotationDATA = &quot;lombok.Data&quot;;
+	private final static String lombokAnnotationVALUE = &quot;lombok.Value&quot;;
+	private final static String lombokAnnotationSetter = &quot;lombok.Setter&quot;;
+	private final static String lombokAnnotationGetter = &quot;lombok.Getter&quot;;
+
+	private static boolean isAccessLevelPublic(AnnotationValue value) {
+<span class="pc bpc" id="L25" title="1 of 2 branches missed.">		if (value == null) return false;</span>
+<span class="fc" id="L26">		String name = String.valueOf(value);</span>
+
+<span class="pc bpc" id="L28" title="1 of 2 branches missed.">		if (&quot;lombok.AccessLevel.PUBLIC&quot;.equals(name)) return true;</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">		if (name.toUpperCase().contains(&quot;PUBLIC&quot;)) return true;</span>
+<span class="fc" id="L30">		return false;</span>
+	}
+
+	// null = annotation absent, otherwise whether it yields a public accessor
+	private static Boolean findAccessorAnnotation(ProcessingEnvironment processingEnv, Element element, String annotation) {
+<span class="fc" id="L35">		Map&lt;String, AnnotationValue&gt; s = AnnotationValueExtractUtil.getAnnotationValues(processingEnv, element, annotation);</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">		if (s == null) return null;</span>
+<span class="fc" id="L37">		return isAccessLevelPublic(s.get(&quot;value&quot;));</span>
+	}
+
+	private static boolean hasAnnotation(ProcessingEnvironment processingEnv, Element element, String annotation) {
+<span class="fc bfc" id="L41" title="All 2 branches covered.">		return AnnotationValueExtractUtil.getAnnotationValues(processingEnv, element, annotation) != null;</span>
+	}
+
+	public static String findLombokPublicSetter(ProcessingEnvironment processingEnv, VariableElement field) {
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">		if (field == null) return null;</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">		if (field.getModifiers().contains(Modifier.FINAL)) return null;</span>
+
+<span class="fc" id="L48">		String methodName = &quot;set&quot; + StringUtils.capitalize(field.getSimpleName().toString());</span>
+
+<span class="fc" id="L50">		Boolean isPublic = findAccessorAnnotation(processingEnv, field, lombokAnnotationSetter);</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">		if (isPublic == null) isPublic = findAccessorAnnotation(processingEnv, field.getEnclosingElement(), lombokAnnotationSetter);</span>
+<span class="fc bfc" id="L52" title="All 4 branches covered.">		if (isPublic != null) return isPublic ? methodName : null;</span>
+
+<span class="fc bfc" id="L54" title="All 2 branches covered.">		if (hasAnnotation(processingEnv, field.getEnclosingElement(), lombokAnnotationDATA)) return methodName;</span>
+
+<span class="fc" id="L56">		return null;</span>
+	}
+
+	public static String findLombokPublicGetter(ProcessingEnvironment processingEnv, VariableElement field) {
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">		if (field == null) return null;</span>
+
+<span class="fc bfc" id="L62" title="All 2 branches covered.">		String prefix = field.asType().getKind() == TypeKind.BOOLEAN ? &quot;is&quot; : &quot;get&quot;;</span>
+<span class="fc" id="L63">		String methodName = prefix + StringUtils.capitalize(field.getSimpleName().toString());</span>
+
+<span class="fc" id="L65">		Boolean isPublic = findAccessorAnnotation(processingEnv, field, lombokAnnotationGetter);</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">		if (isPublic == null) isPublic = findAccessorAnnotation(processingEnv, field.getEnclosingElement(), lombokAnnotationGetter);</span>
+<span class="fc bfc" id="L67" title="All 4 branches covered.">		if (isPublic != null) return isPublic ? methodName : null;</span>
+
+<span class="fc" id="L69">		Element owner = field.getEnclosingElement();</span>
+<span class="fc bfc" id="L70" title="All 4 branches covered.">		if (hasAnnotation(processingEnv, owner, lombokAnnotationDATA) || hasAnnotation(processingEnv, owner, lombokAnnotationVALUE)) {</span>
+<span class="fc" id="L71">			return methodName;</span>
+		}
+
+<span class="fc" id="L74">		return null;</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

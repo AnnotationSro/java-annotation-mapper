@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>AnnotationFieldMapping.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils.annotations.data.fields</a> &gt; <span class="el_source">AnnotationFieldMapping.java</span></div><h1>AnnotationFieldMapping.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils.annotations.data.fields;
+
+import sk.annotation.library.jam.annotations.enums.ApplyFieldStrategy;
+
+import java.util.LinkedList;
+import java.util.List;
+
+<span class="fc" id="L8">public class AnnotationFieldMapping {</span>
+	AnnotationFieldId d;
+	AnnotationFieldId s;
+
+	boolean ignoreDirectionS2D;
+	boolean ignoreDirectionD2S;
+
+	String methodNameS2D;
+	String methodNameD2S;
+
+<span class="fc" id="L18">	List&lt;ApplyFieldStrategy&gt; applyWhenS2D = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L19">	List&lt;ApplyFieldStrategy&gt; applyWhenD2S = new LinkedList&lt;&gt;();</span>
+
+	public AnnotationFieldId getD() {
+<span class="fc" id="L22">		return d;</span>
+	}
+
+	public void setD(AnnotationFieldId d) {
+<span class="fc" id="L26">		this.d = d;</span>
+<span class="fc" id="L27">	}</span>
+
+	public AnnotationFieldId getS() {
+<span class="fc" id="L30">		return s;</span>
+	}
+
+	public void setS(AnnotationFieldId s) {
+<span class="fc" id="L34">		this.s = s;</span>
+<span class="fc" id="L35">	}</span>
+
+	public boolean isIgnoreDirectionS2D() {
+<span class="fc" id="L38">		return ignoreDirectionS2D;</span>
+	}
+
+	public void setIgnoreDirectionS2D(boolean ignoreDirectionS2D) {
+<span class="fc" id="L42">		this.ignoreDirectionS2D = ignoreDirectionS2D;</span>
+<span class="fc" id="L43">	}</span>
+
+	public boolean isIgnoreDirectionD2S() {
+<span class="fc" id="L46">		return ignoreDirectionD2S;</span>
+	}
+
+	public void setIgnoreDirectionD2S(boolean ignoreDirectionD2S) {
+<span class="fc" id="L50">		this.ignoreDirectionD2S = ignoreDirectionD2S;</span>
+<span class="fc" id="L51">	}</span>
+
+	public String getMethodNameS2D() {
+<span class="fc" id="L54">		return methodNameS2D;</span>
+	}
+
+	public void setMethodNameS2D(String methodNameS2D) {
+<span class="fc" id="L58">		this.methodNameS2D = methodNameS2D;</span>
+<span class="fc" id="L59">	}</span>
+
+	public String getMethodNameD2S() {
+<span class="fc" id="L62">		return methodNameD2S;</span>
+	}
+
+	public void setMethodNameD2S(String methodNameD2S) {
+<span class="fc" id="L66">		this.methodNameD2S = methodNameD2S;</span>
+<span class="fc" id="L67">	}</span>
+
+	public List&lt;ApplyFieldStrategy&gt; getApplyWhenS2D() {
+<span class="fc" id="L70">		return applyWhenS2D;</span>
+	}
+
+	public void setApplyWhenS2D(List&lt;ApplyFieldStrategy&gt; applyWhenS2D) {
+<span class="nc" id="L74">		this.applyWhenS2D = applyWhenS2D;</span>
+<span class="nc" id="L75">	}</span>
+
+	public List&lt;ApplyFieldStrategy&gt; getApplyWhenD2S() {
+<span class="fc" id="L78">		return applyWhenD2S;</span>
+	}
+
+	public void setApplyWhenD2S(List&lt;ApplyFieldStrategy&gt; applyWhenD2S) {
+<span class="nc" id="L82">		this.applyWhenD2S = applyWhenD2S;</span>
+<span class="nc" id="L83">	}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

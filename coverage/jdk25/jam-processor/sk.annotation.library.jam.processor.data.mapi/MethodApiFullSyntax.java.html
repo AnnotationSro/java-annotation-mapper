@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>MethodApiFullSyntax.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.mapi</a> &gt; <span class="el_source">MethodApiFullSyntax.java</span></div><h1>MethodApiFullSyntax.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.mapi;
+
+import sk.annotation.library.jam.annotations.Context;
+import sk.annotation.library.jam.annotations.Return;
+import sk.annotation.library.jam.processor.data.AnnotationsInfo;
+import sk.annotation.library.jam.processor.data.TypeInfo;
+import sk.annotation.library.jam.processor.data.TypeWithVariableInfo;
+import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.sourcewriter.SourceRegisterImports;
+import sk.annotation.library.jam.processor.utils.MsgConstants;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+import sk.annotation.library.jam.processor.utils.commons.ExceptionUtils;
+import sk.annotation.library.jam.processor.utils.commons.StringUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.ExecutableType;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.type.TypeVariable;
+import javax.tools.Diagnostic;
+import java.util.*;
+
+public class MethodApiFullSyntax implements SourceRegisterImports {
+	private String name;
+
+	public String getName() {
+<span class="fc" id="L30">		return name;</span>
+	}
+
+<span class="fc" id="L33">	private final Set&lt;Modifier&gt; modifiers = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L34">	final AnnotationsInfo annotations = new AnnotationsInfo();</span>
+
+	// contains full api of Method
+	private List&lt;TypeWithVariableInfo&gt; params;
+<span class="fc" id="L38">	private boolean returnLastParam = false;</span>
+	public void setReturnLastParam(boolean returnLastParam) {
+<span class="nc" id="L40">		this.returnLastParam = returnLastParam;</span>
+<span class="nc" id="L41">	}</span>
+
+	public boolean isReturnLastParam() {
+<span class="fc" id="L44">		return returnLastParam;</span>
+	}
+
+<span class="fc" id="L47">	private boolean returnLastParamRequired = false;			//</span>
+	public void setReturnLastParamRequired(boolean returnLastParamRequired) {
+<span class="fc" id="L49">		this.returnLastParamRequired = returnLastParamRequired;</span>
+<span class="fc" id="L50">	}</span>
+
+	public boolean isReturnLastParamRequired() {
+<span class="fc" id="L53">		return returnLastParamRequired;</span>
+	}
+
+	private TypeInfo returnType;
+
+	final private MethodApiKey apiKey;
+
+	public boolean isGenerateReturnParamRequired() {
+<span class="fc bfc" id="L61" title="All 4 branches covered.">		return isReturnLastParam() &amp;&amp; isReturnLastParamRequired();</span>
+	}
+
+<span class="fc" id="L64">	final private Set&lt;String&gt; errorsMapping = new LinkedHashSet&lt;&gt;();</span>
+	public Set&lt;String&gt; getErrorsMapping() {
+<span class="fc" id="L66">		return errorsMapping;</span>
+	}
+
+<span class="fc" id="L69">	public MethodApiFullSyntax(ProcessingEnvironment processingEnv, String methodName, TypeInfo returnType, List&lt;TypeWithVariableInfo&gt; params, boolean returnLastParamRequired) {</span>
+<span class="fc" id="L70">		this.name = methodName;</span>
+<span class="fc" id="L71">		this.returnType = returnType;</span>
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">		if (params == null) params = Collections.emptyList();</span>
+<span class="fc" id="L73">		this.params = params;</span>
+
+<span class="fc" id="L75">		List&lt;TypeWithVariableInfo&gt; requiredParams = getRequiredParams();</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">		if (!requiredParams.isEmpty()) {</span>
+
+<span class="fc" id="L78">			int paramSize = requiredParams.size();</span>
+<span class="fc" id="L79">			returnLastParam = requiredParams.get(paramSize-1).isMarkedAsReturn();</span>
+<span class="fc" id="L80">			int i = 0;</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">			for (TypeWithVariableInfo param : requiredParams) {</span>
+<span class="fc" id="L82">				int paramIndex = i++;</span>
+
+				// Neccessary Validation
+<span class="fc bfc" id="L85" title="All 2 branches covered.">				if (param.isMarkedAsReturn()) {</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">					if (paramIndex &lt; paramSize-1) {</span>
+<span class="nc" id="L87">						errorsMapping.add(MsgConstants.errorMethodParamWithReturnIsNotLast);</span>
+					}
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">					else if (!TypeUtils.isSame(processingEnv, returnType, param.getVariableType())) {</span>
+<span class="nc" id="L90">						errorsMapping.add(MsgConstants.errorMethodParamBadType);</span>
+					}
+				}
+<span class="fc" id="L93">			}</span>
+		}
+
+<span class="fc bfc" id="L96" title="All 4 branches covered.">		this.returnLastParamRequired = returnLastParamRequired &amp;&amp; returnLastParam;</span>
+<span class="fc" id="L97">		apiKey = new MethodApiKey(returnType, params);</span>
+<span class="fc" id="L98">	}</span>
+
+	public List&lt;TypeWithVariableInfo&gt; getRequiredParams() {
+<span class="fc" id="L101">		return _getRequiredParams(this.params);</span>
+	}
+	private static List&lt;TypeWithVariableInfo&gt; _getRequiredParams(List&lt;TypeWithVariableInfo&gt; params) {
+<span class="fc" id="L104">		List&lt;TypeWithVariableInfo&gt; _getNeccessaryParams = new ArrayList&lt;&gt;(params.size());</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">		for (TypeWithVariableInfo param : params) {</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">			if (StringUtils.isNotEmpty(param.getHasContextKey())) continue;</span>
+<span class="fc" id="L107">			_getNeccessaryParams.add(param);</span>
+<span class="fc" id="L108">		}</span>
+<span class="fc" id="L109">		return _getNeccessaryParams;</span>
+	}
+
+	static public MethodApiFullSyntax analyze(ProcessingEnvironment processingEnv, TypeMirror methodDeclaredInType, ExecutableElement method) {
+		try {
+<span class="fc" id="L114">			String name = method.getSimpleName().toString();</span>
+<span class="fc" id="L115">			ExecutableType methodType = TypeUtils.findExecutableType(processingEnv, methodDeclaredInType, method);</span>
+
+<span class="fc" id="L117">			TypeInfo returnType = TypeInfo.analyzeReturnType(methodType.getReturnType());</span>
+
+<span class="fc" id="L119">			List&lt;TypeWithVariableInfo&gt; params = new LinkedList&lt;&gt;();</span>
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">			if (method.getParameters()!=null) {</span>
+<span class="fc" id="L121">				Map&lt;String, String&gt; contextKeysPerParameter = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L122">				Map&lt;String, Boolean&gt; returnPerParameter = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L123">				int lastIndexWithoutContext = -1;</span>
+<span class="fc" id="L124">				int totalWithoutContext = 0;</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">				for (int i=0; i&lt;method.getParameters().size(); i++) {</span>
+<span class="fc" id="L126">					VariableElement variableElement = method.getParameters().get(i);</span>
+<span class="fc" id="L127">					String variableName = variableElement.getSimpleName().toString();</span>
+<span class="fc" id="L128">					Context ctx = variableElement.getAnnotation(Context.class);</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">					if (ctx!=null) {</span>
+<span class="fc" id="L130">						contextKeysPerParameter.put(variableName, ctx.value());</span>
+					}
+					else {
+<span class="fc" id="L133">						totalWithoutContext++;</span>
+<span class="fc" id="L134">						lastIndexWithoutContext = i;</span>
+					}
+
+<span class="fc" id="L137">					Return antReturn = variableElement.getAnnotation(Return.class);</span>
+<span class="fc bfc" id="L138" title="All 2 branches covered.">					if (antReturn!=null) returnPerParameter.put(variableName, antReturn.value());</span>
+				}
+<span class="fc bfc" id="L140" title="All 4 branches covered.">				if (totalWithoutContext &gt;= 2 &amp;&amp; TypeUtils.isSame(processingEnv, methodType.getReturnType(), methodType.getParameterTypes().get(lastIndexWithoutContext))) {</span>
+<span class="fc" id="L141">					VariableElement variableElement = method.getParameters().get(lastIndexWithoutContext);</span>
+<span class="fc" id="L142">					String variableName = variableElement.getSimpleName().toString();</span>
+<span class="fc" id="L143">					returnPerParameter.putIfAbsent(variableName, true);</span>
+				}
+
+<span class="fc bfc" id="L146" title="All 2 branches covered.">				for (int i=0; i&lt;method.getParameters().size(); i++) {</span>
+<span class="fc" id="L147">					VariableElement variableElement = method.getParameters().get(i);</span>
+<span class="fc" id="L148">					String variableName = variableElement.getSimpleName().toString();</span>
+<span class="fc" id="L149">					TypeMirror resolvedType = methodType.getParameterTypes().get(i);</span>
+<span class="fc" id="L150">					params.add(new TypeWithVariableInfo(</span>
+<span class="fc" id="L151">							variableElement.getSimpleName().toString(),</span>
+							new TypeInfo(resolvedType),
+<span class="fc" id="L153">							contextKeysPerParameter.get(variableName),</span>
+<span class="fc" id="L154">							returnPerParameter.getOrDefault(variableName, false)</span>
+					));
+				}
+			}
+
+<span class="fc" id="L159">			MethodApiFullSyntax val = new MethodApiFullSyntax(processingEnv, name, returnType, params, true);</span>
+//			val.getApiKey().methodType = methodType; // cannot use - can by problem later
+<span class="fc" id="L161">			return val;</span>
+		}
+<span class="nc" id="L163">		catch (Exception e) {</span>
+<span class="nc" id="L164">			e.printStackTrace();</span>
+<span class="nc" id="L165">			processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, ExceptionUtils.getStackTrace(e), method);</span>
+		}
+
+		/*try {
+			String name = method.getSimpleName().toString();
+
+			TypeInfo returnType = TypeInfo.analyzeReturnType(method.getReturnType());
+			List&lt;TypeWithVariableInfo&gt; params = new LinkedList&lt;&gt;();
+			if (method.getParameters()!=null) {
+
+				for (VariableElement variableElement : method.getParameters()) {
+					TypeWithVariableInfo param = TypeWithVariableInfo.analyze(variableElement);
+					params.add(param);
+				}
+			}
+			return new MethodApiFullSyntax(processingEnv, name, returnType, params, true);
+		}
+		catch (Exception e) {
+			e.printStackTrace();
+			processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, ExceptionUtils.getStackTrace(e), method);
+			return null;
+		}*/
+<span class="nc" id="L187">		return null;</span>
+	}
+
+	@Override
+	public void registerImports(ProcessingEnvironment processingEnv, ImportsTypeDefinitions imports) {
+<span class="fc" id="L192">		SourceRegisterImports.runIfPresent(returnType, processingEnv, imports);</span>
+<span class="fc" id="L193">		annotations.registerImports(processingEnv, imports);</span>
+<span class="fc" id="L194">		params.forEach(param -&gt; SourceRegisterImports.runIfPresent(param, processingEnv, imports));</span>
+<span class="fc" id="L195">	}</span>
+
+	public void writeMethodDeclaration(SourceGeneratorContext ctx) {
+<span class="fc" id="L198">		annotations.writeSourceCode(ctx);</span>
+<span class="fc" id="L199">		ctx.pw.print(&quot;\n&quot;);</span>
+<span class="pc bpc" id="L200" title="1 of 4 branches missed.">		if (modifiers.isEmpty() || modifiers.contains(Modifier.PROTECTED)) ctx.pw.print(&quot;protected &quot;);</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">		else if (modifiers.contains(Modifier.PUBLIC)) ctx.pw.print(&quot;public &quot;);</span>
+
+		// Declare Parametrized Types
+<span class="fc bfc" id="L204" title="All 2 branches covered.">		if (TypeUtils.isTypeVariableKind(returnType.getType(ctx.processingEnv))) {</span>
+<span class="fc" id="L205">			TypeVariable varTypeReturnType = (TypeVariable) returnType.getType(ctx.processingEnv);</span>
+<span class="fc" id="L206">			ctx.pw.print(&quot;&lt;&quot;);</span>
+<span class="fc" id="L207">			ctx.pw.print(varTypeReturnType.asElement().toString());</span>
+<span class="fc" id="L208">			ctx.pw.print(&quot; extends &quot;);</span>
+<span class="fc" id="L209">			TypeInfo typeInfoReal = new TypeInfo(varTypeReturnType.getUpperBound());</span>
+<span class="fc" id="L210">			typeInfoReal.writeSourceCode(ctx);</span>
+<span class="fc" id="L211">			ctx.pw.print(&quot;&gt; &quot;);</span>
+		}
+
+<span class="pc bpc" id="L214" title="1 of 2 branches missed.">		if (returnType!=null) {</span>
+<span class="fc" id="L215">			returnType.writeSourceCode(ctx);</span>
+		}
+<span class="nc" id="L217">		else ctx.pw.print(&quot;void&quot;);</span>
+<span class="fc" id="L218">		ctx.pw.print(&quot; &quot;);</span>
+<span class="fc" id="L219">		ctx.pw.print(name);</span>
+
+<span class="fc" id="L221">		ctx.pw.print(&quot;(&quot;);</span>
+<span class="fc" id="L222">		boolean writeSeparator = false;</span>
+<span class="fc bfc" id="L223" title="All 2 branches covered.">		for (TypeWithVariableInfo param : params) {</span>
+<span class="fc bfc" id="L224" title="All 4 branches covered.">            if (param.isMarkedAsReturn() &amp;&amp; !returnLastParamRequired) {</span>
+<span class="fc" id="L225">                continue;</span>
+            }
+
+<span class="fc bfc" id="L228" title="All 2 branches covered.">			if (writeSeparator) ctx.pw.print(&quot;, &quot;);</span>
+<span class="fc" id="L229">			writeSeparator = true;</span>
+<span class="fc" id="L230">			param.writeSourceCode(ctx, true, true, true);</span>
+
+<span class="fc bfc" id="L232" title="All 2 branches covered.">			if (param.isMarkedAsReturn()) {</span>
+<span class="fc" id="L233">				ctx.pw.print( &quot; /* returnLastParamRequired=&quot;+returnLastParamRequired+&quot; */ &quot;);</span>
+			}
+<span class="fc" id="L235">		}</span>
+
+<span class="fc" id="L237">		ctx.pw.print(&quot;)&quot;);</span>
+<span class="fc" id="L238">	}</span>
+
+	public List&lt;TypeWithVariableInfo&gt; getParams() {
+<span class="fc" id="L241">		return params;</span>
+	}
+
+	// Generated methods only; the api key keeps the original types
+	public void replaceParam(TypeWithVariableInfo oldParam, TypeWithVariableInfo newParam) {
+<span class="pc bpc" id="L246" title="1 of 2 branches missed.">		for (int i = 0; i &lt; params.size(); i++) {</span>
+<span class="fc bfc" id="L247" title="All 2 branches covered.">			if (params.get(i) == oldParam) {</span>
+<span class="fc" id="L248">				params.set(i, newParam);</span>
+<span class="fc" id="L249">				return;</span>
+			}
+		}
+<span class="nc" id="L252">	}</span>
+
+	public Set&lt;Modifier&gt; getModifiers() {
+<span class="fc" id="L255">		return modifiers;</span>
+	}
+
+	public AnnotationsInfo getAnnotations() {
+<span class="fc" id="L259">		return annotations;</span>
+	}
+
+	public TypeInfo getReturnType() {
+<span class="fc" id="L263">		return returnType;</span>
+	}
+
+	public MethodApiKey getApiKey() {
+<span class="fc" id="L267">		return apiKey;</span>
+	}
+
+	public void setName(String name) {
+<span class="fc" id="L271">		this.name = name;</span>
+<span class="fc" id="L272">	}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

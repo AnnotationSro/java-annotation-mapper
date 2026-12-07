@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>ApiUtil.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils</a> &gt; <span class="el_source">ApiUtil.java</span></div><h1>ApiUtil.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils;
+
+import sk.annotation.library.jam.annotations.JamVisibility;
+import sk.annotation.library.jam.annotations.enums.MapperVisibility;
+import sk.annotation.library.jam.processor.data.TypeInfo;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.*;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.util.ElementFilter;
+import java.util.List;
+
+<span class="nc" id="L13">abstract public class ApiUtil {</span>
+    static public boolean canImplementMethod(boolean parentTypeAsAbstractClass, ExecutableElement executableElement) {
+<span class="fc bfc" id="L15" title="All 2 branches covered.">        if (parentTypeAsAbstractClass) {</span>
+<span class="fc bfc" id="L16" title="All 2 branches covered.">            if (!executableElement.getModifiers().contains(Modifier.ABSTRACT)) return false;</span>
+
+            // Maybe it will be generated, but probably some other way
+<span class="pc bpc" id="L19" title="2 of 4 branches missed.">            if (executableElement.getParameters() == null || executableElement.getParameters().isEmpty()) return false;</span>
+<span class="pc bpc" id="L20" title="1 of 2 branches missed.">            if (executableElement.getReturnType() == null) return false; // not sure if works</span>
+            // TODO: Check default constructor !!!
+<span class="fc" id="L22">            return true;</span>
+        }
+
+        // INTERFACE:
+
+        // Default methods cannot be overwritten !!!
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (executableElement.getModifiers().contains(Modifier.DEFAULT)) return false;</span>
+<span class="fc" id="L29">        return true;</span>
+    }
+
+    static public boolean ignoreUsing(boolean elementIsMy, Element element) {
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">        if (element == null) return true;</span>
+
+<span class="fc" id="L35">        JamVisibility visibility = element.getAnnotation(JamVisibility.class);</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        if (visibility != null) {</span>
+<span class="pc bpc" id="L37" title="1 of 2 branches missed.">            if (visibility.value() == MapperVisibility.IGNORED) return true;</span>
+<span class="nc bnc" id="L38" title="All 4 branches missed.">            if (visibility.value() == MapperVisibility.THIS_MAPPER &amp;&amp; !elementIsMy) return true;</span>
+        }
+
+        // INTERCEPTORS are defaulty visible for THIS_MAPPER only
+<span class="pc bpc" id="L42" title="1 of 4 branches missed.">        else if (!elementIsMy &amp;&amp; element instanceof ExecutableElement) {</span>
+<span class="fc" id="L43">            TypeInfo returnType = TypeInfo.analyzeReturnType(((ExecutableElement)element).getReturnType());</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">            if (returnType == null) return true;</span>
+        }
+
+//		if (element.getAnnotation(IgnoredByJamMapper.class) != null) return true;
+
+        // Private methods or fields can not be used
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        if (element.getModifiers().contains(Modifier.STATIC)) return true;  // static fields are default ignored</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (element.getModifiers().contains(Modifier.PRIVATE)) return true;</span>
+        // Abstract metody sa nemozu pouzivat priamo - vyuzivat sa mozu iba extendovane sub implementacie
+<span class="pc bpc" id="L53" title="1 of 4 branches missed.">        if (element.getModifiers().contains(Modifier.ABSTRACT) &amp;&amp; elementIsMy) return true;</span>
+
+        // If its not public, it can not be used
+<span class="pc bpc" id="L56" title="1 of 4 branches missed.">        if (!elementIsMy &amp;&amp; !element.getModifiers().contains(Modifier.PUBLIC)) return true;</span>
+
+<span class="fc" id="L58">        return false;</span>
+    }
+
+    static public List&lt;ExecutableElement&gt; readElementApi(ProcessingEnvironment processingEnv, DeclaredType type) {
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (type == null) return null;</span>
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        if (type.getKind().isPrimitive()) return null;</span>
+<span class="fc" id="L64">        List&lt;? extends Element&gt; allMembers = ElementUtils.findAllAcceptedMember(processingEnv, (TypeElement) type.asElement());</span>
+<span class="fc" id="L65">        return ElementFilter.methodsIn(allMembers);</span>
+    }
+
+    static public boolean canImplementMapper(TypeElement typeElement) {
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (typeElement.getKind() == ElementKind.CLASS) {</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">            if (!typeElement.getModifiers().contains(Modifier.ABSTRACT)) return false;</span>
+
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">            if (typeElement.getModifiers().contains(Modifier.FINAL)) return false;</span>
+
+<span class="fc" id="L74">            return true;</span>
+        }
+
+<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        if (typeElement.getKind() == ElementKind.INTERFACE) {</span>
+<span class="fc" id="L78">            return true;</span>
+        }
+
+
+<span class="nc" id="L82">        return false;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

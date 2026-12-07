@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>DateTimeRowValueTransformator.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.generator.row</a> &gt; <span class="el_source">DateTimeRowValueTransformator.java</span></div><h1>DateTimeRowValueTransformator.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.generator.row;
+
+import sk.annotation.library.jam.processor.data.MapperClassInfo;
+import sk.annotation.library.jam.processor.data.generator.row.datetime.DateTimeType;
+import sk.annotation.library.jam.processor.data.generator.row.datetime.DateTimeTypes;
+import sk.annotation.library.jam.processor.sourcewriter.JavaClassWriter;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.type.TypeMirror;
+
+/**
+ * Conversions between date-time types and their ISO text, composed from {@link DateTimeType} generators;
+ * the generated mapper needs no runtime support.
+ * Date to Date subtype conversions stay in {@link DateRowValueTransformator}.
+ */
+<span class="fc" id="L17">public class DateTimeRowValueTransformator extends AbstractRowValueTransformator {</span>
+<span class="fc" id="L18">	public static final DateTimeRowValueTransformator instance = new DateTimeRowValueTransformator();</span>
+
+	@Override
+	boolean accept(ProcessingEnvironment processingEnv, MapperClassInfo ownerClassInfo, TypeMirror source, TypeMirror destination) {
+<span class="fc" id="L22">		DateTimeType src = DateTimeTypes.find(processingEnv, source, true);</span>
+<span class="fc" id="L23">		DateTimeType dst = DateTimeTypes.find(processingEnv, destination, false);</span>
+<span class="fc bfc" id="L24" title="All 4 branches covered.">		if (src == null || dst == null) return false;</span>
+<span class="pc bpc" id="L25" title="1 of 4 branches missed.">		if (src.isUtilDate() &amp;&amp; dst.isUtilDate()) return false;</span>
+<span class="fc bfc" id="L26" title="All 4 branches covered.">		return !isCopy(src, dst) || src.isMutable();</span>
+	}
+
+	@Override
+	public String generateRowTransform(SourceGeneratorContext ctx, TypeMirror source, TypeMirror destination, String varValue) {
+<span class="fc" id="L31">		DateTimeType src = DateTimeTypes.find(ctx.processingEnv, source, true);</span>
+<span class="fc" id="L32">		DateTimeType dst = DateTimeTypes.find(ctx.processingEnv, destination, false);</span>
+
+<span class="fc bfc" id="L34" title="All 2 branches covered.">		if (isCopy(src, dst)) {</span>
+<span class="fc" id="L35">			return varValue + &quot;==null ? null : (&quot; + ctx.javaClassWriter.imports.resolveType(destination) + &quot;) &quot; + varValue + &quot;.clone()&quot;;</span>
+		}
+<span class="fc" id="L37">		JavaClassWriter writer = ctx.javaClassWriter;</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">		if (dst == DateTimeTypes.STRING) return src.generateToText(writer, varValue);</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">		if (dst == DateTimeTypes.XML_GREGORIAN_CALENDAR) return src.generateToXml(writer, varValue);</span>
+<span class="fc" id="L40">		return dst.generateFromZoned(writer, src.generateToZoned(writer, varValue));</span>
+	}
+
+	private static boolean isCopy(DateTimeType src, DateTimeType dst) {
+<span class="fc bfc" id="L44" title="All 6 branches covered.">		return src == dst || src == DateTimeTypes.GREGORIAN_CALENDAR &amp;&amp; dst == DateTimeTypes.CALENDAR;</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

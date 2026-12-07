@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>AnnotationsInfo.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data</a> &gt; <span class="el_source">AnnotationsInfo.java</span></div><h1>AnnotationsInfo.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data;
+
+import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGenerator;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.sourcewriter.SourceRegisterImports;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+<span class="fc" id="L12">public class AnnotationsInfo implements SourceGenerator, SourceRegisterImports {</span>
+<span class="fc" id="L13">	final private Map&lt;TypeInfo, AnnotationValues&gt; annotationData = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L14">	private boolean inline = false;</span>
+
+	public AnnotationValues getOrAddAnnotation(TypeInfo annotationType) {
+
+<span class="fc" id="L18">		return annotationData.computeIfAbsent(annotationType, a -&gt; new AnnotationValues());</span>
+	}
+
+	public AnnotationsInfo withAnnotation(TypeInfo annotationType) {
+<span class="nc" id="L22">		getOrAddAnnotation(annotationType);</span>
+<span class="nc" id="L23">		return this;</span>
+	}
+
+
+	public AnnotationsInfo mergeValues(AnnotationsInfo annotationsInfo) {
+<span class="pc bpc" id="L28" title="1 of 2 branches missed.">		if (annotationsInfo == null) return this;</span>
+
+<span class="fc bfc" id="L30" title="All 2 branches covered.">		for (Map.Entry&lt;TypeInfo, AnnotationValues&gt; e : annotationsInfo.annotationData.entrySet()) {</span>
+<span class="fc" id="L31">			AnnotationValues valuesSaved = getOrAddAnnotation(e.getKey());</span>
+<span class="fc" id="L32">			valuesSaved.mergeValues(e.getValue());</span>
+<span class="fc" id="L33">		}</span>
+<span class="fc" id="L34">		return this;</span>
+	}
+
+	public void setInline(boolean inline) {
+<span class="fc" id="L38">		this.inline = inline;</span>
+<span class="fc" id="L39">	}</span>
+
+	@Override
+	public boolean writeSourceCode(SourceGeneratorContext ctx) {
+<span class="fc bfc" id="L43" title="All 2 branches covered.">		if (annotationData.isEmpty()) return false;</span>
+<span class="fc" id="L44">		boolean addSpace = false;</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">		for (Map.Entry&lt;TypeInfo, AnnotationValues&gt; e : annotationData.entrySet()) {</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">			if (!inline) ctx.pw.print(&quot;\n&quot;);</span>
+			else {
+<span class="pc bpc" id="L48" title="1 of 2 branches missed.">				if (addSpace) ctx.pw.print(&quot; &quot;);</span>
+<span class="fc" id="L49">				addSpace = true;</span>
+			}
+<span class="fc" id="L51">			ctx.pw.print(&quot;@&quot;);</span>
+<span class="fc" id="L52">			e.getKey().writeSourceCode(ctx);</span>
+
+			// Values ...
+<span class="fc" id="L55">			e.getValue().writeSourceCode(ctx);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">			if (inline) ctx.pw.print(&quot; &quot;);</span>
+<span class="fc" id="L57">		}</span>
+
+<span class="fc" id="L59">		return true;</span>
+	}
+
+	@Override
+	public void registerImports(ProcessingEnvironment processingEnv, ImportsTypeDefinitions imports) {
+<span class="fc" id="L64">		annotationData.keySet().forEach(a -&gt; a.registerImports(processingEnv,imports));</span>
+<span class="fc" id="L65">	}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

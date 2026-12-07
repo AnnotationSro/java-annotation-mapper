@@ -1,0 +1,345 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>ElementUtils.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils</a> &gt; <span class="el_source">ElementUtils.java</span></div><h1>ElementUtils.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils;
+
+import sk.annotation.library.jam.annotations.Mapper;
+import sk.annotation.library.jam.processor.data.confwrappers.FieldValueAccessData;
+import sk.annotation.library.jam.processor.data.mapi.MethodApiFullSyntax;
+import sk.annotation.library.jam.processor.utils.commons.StringUtils;
+import sk.annotation.library.jam.utils.MapperUtil;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.annotation.processing.RoundEnvironment;
+import javax.lang.model.element.*;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.type.TypeVariable;
+import javax.lang.model.util.ElementFilter;
+import javax.tools.Diagnostic;
+import java.lang.annotation.Annotation;
+import java.util.*;
+import java.util.function.Function;
+
+<span class="nc" id="L22">abstract public class ElementUtils {</span>
+
+<span class="fc" id="L24">    static private final Map&lt;TypeMirror, Map&lt;String, FieldValueAccessData&gt;&gt; cachedValues = new HashMap&lt;&gt;();</span>
+
+    static public Element findRootElementByQualifiedName(RoundEnvironment roundEnv, String fullName) {
+<span class="pc bpc" id="L27" title="1 of 2 branches missed.">        for (Element element : roundEnv.getRootElements()) {</span>
+<span class="fc" id="L28">            String name = ElementUtils.getQualifiedName(element);</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">            if (Objects.equals(name, fullName)) {</span>
+<span class="fc" id="L30">                return element;</span>
+            }
+<span class="fc" id="L32">        }</span>
+<span class="nc" id="L33">        return null;</span>
+    }
+
+    static public String getQualifiedName(Element element) {
+<span class="pc bpc" id="L37" title="1 of 2 branches missed.">        if (element == null) return null;</span>
+
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        if (element instanceof QualifiedNameable) {</span>
+<span class="fc" id="L40">            QualifiedNameable typeElement = (QualifiedNameable) element;</span>
+<span class="fc" id="L41">            return typeElement.getQualifiedName() + &quot;&quot;;</span>
+        }
+
+//		if (element instanceof TypeElement) {
+//			TypeElement typeElement = (TypeElement) element;
+//			return typeElement.getQualifiedName() + &quot;&quot;;
+//		}
+//
+//		if (element instanceof Symbol) {
+//			Symbol symbol = (Symbol) element;
+//			return symbol.getQualifiedName() + &quot;&quot;;
+//		}
+//
+<span class="nc" id="L54">        return null;</span>
+    }
+//	static public &lt;T extends Annotation&gt; List&lt;T&gt; findAllAnnotationsInStructure(ProcessingEnvironment processingEnv, Element element, Class&lt;T&gt; annotationType) {
+//		return findAllElementsWithAnnotationsInStructure(processingEnv, element, annotationType).stream().map(e -&gt; e.getAnnotation(annotationType)).collect(Collectors.toList());
+//	}
+
+// Working, but not important now
+//	static public TypeElement findTopElementType(ProcessingEnvironment processingEnv, Element element) {
+//		if (element == null) return null;
+//		if (element.asType() == null) return null;
+//		if (element.getKind() == ElementKind.PACKAGE) return null;
+//		if (!(element instanceof TypeElement)) return null;
+//
+//		TypeElement typeElement = (TypeElement) element;
+//		if (!typeElement.getNestingKind().isNested()) return typeElement;
+//
+//		return findTopElementType(processingEnv, element.getEnclosingElement());
+//	}
+
+    static public Element findParentElement(ProcessingEnvironment processingEnv, Element element) {
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">        if (element == null) return null;</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        if (element.asType() == null) return null;</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (element.getKind() == ElementKind.PACKAGE) {</span>
+<span class="fc" id="L77">            String pckName = element.toString();</span>
+<span class="fc" id="L78">            int dot = pckName.lastIndexOf(&quot;.&quot;);</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">            if (dot &lt; 0) {</span>
+<span class="fc" id="L80">                return null;</span>
+            }
+<span class="fc" id="L82">            String pckParentName = pckName.substring(0, dot);</span>
+<span class="fc" id="L83">            PackageElement parentPackage = processingEnv.getElementUtils().getPackageElement(pckParentName);</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">            if (parentPackage != null) {</span>
+<span class="fc" id="L85">                return parentPackage;</span>
+            }
+
+<span class="nc" id="L88">            PackageElement parentPackage2 = JdkPackageUtils.getPackageElement(processingEnv, pckParentName);</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">            if (parentPackage2 != null) {</span>
+<span class="nc" id="L90">                return parentPackage2;</span>
+            }
+        }
+<span class="fc" id="L93">        return element.getEnclosingElement();</span>
+    }
+
+    //	static public &lt;T extends Annotation&gt; List&lt;Element&gt; findAllElementsWithAnnotationsInStructure(ProcessingEnvironment processingEnv, Element element, Class&lt;T&gt; annotationType) {
+//		return findAllElementsWithAnnotationsInStructure(processingEnv, element, e -&gt;
+//			e !=null &amp;&amp; e.getAnnotation(annotationType)!=null
+//		);
+//	}
+    static public &lt;T extends Annotation&gt; List&lt;Element&gt; findAllElementsWithAnnotationsInStructure(ProcessingEnvironment processingEnv, Element element, Function&lt;Element, Boolean&gt; accept) {
+<span class="fc" id="L102">        List&lt;Element&gt; ret = new LinkedList&lt;&gt;();</span>
+
+        // Scan owner class and packages ...
+        for (
+<span class="fc" id="L106">                Element parentElement = element;</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">                parentElement != null;</span>
+<span class="fc" id="L108">                parentElement = findParentElement(processingEnv, parentElement)</span>
+        ) {
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">            if (accept.apply(parentElement)) ret.add(element);</span>
+        }
+
+<span class="fc" id="L113">        return ret;</span>
+    }
+
+    //	static public boolean hasDefaultConstructor(ProcessingEnvironment processingEnv, String fullClassName) {
+//		TypeElement typeElementMapper = processingEnv.getElementUtils().getTypeElement(fullClassName);
+//		if (typeElementMapper == null) return false;
+//
+//		List&lt;? extends Element&gt; allElements = typeElementMapper.getEnclosedElements();
+//		for (ExecutableElement el : ElementFilter.constructorsIn(allElements)) {
+//			if (el.getParameters().isEmpty()) return true;
+//		}
+//
+//		return false;
+//	}
+    static public String findGeneratedMapperClass(ProcessingEnvironment processingEnv, String fullClassName) {
+<span class="nc" id="L128">        TypeElement typeElementMapper = processingEnv.getElementUtils().getTypeElement(fullClassName);</span>
+<span class="nc bnc" id="L129" title="All 2 branches missed.">        if (typeElementMapper == null) return null;</span>
+
+<span class="nc bnc" id="L131" title="All 2 branches missed.">        if (typeElementMapper.getAnnotation(Mapper.class) != null)</span>
+<span class="nc" id="L132">            return fullClassName + MapperUtil.constPostFixClassName;</span>
+
+        // Its neccessary to find all methods and their annotations yet
+<span class="nc" id="L135">        List&lt;? extends Element&gt; allElements = typeElementMapper.getEnclosedElements();</span>
+<span class="nc bnc" id="L136" title="All 2 branches missed.">        for (ExecutableElement el : ElementFilter.constructorsIn(allElements)) {</span>
+<span class="nc bnc" id="L137" title="All 2 branches missed.">            if (el.getAnnotation(Mapper.class) == null) continue;</span>
+
+<span class="nc" id="L139">            return fullClassName + MapperUtil.constPostFixClassName;</span>
+        }
+
+<span class="nc" id="L142">        return null;</span>
+    }
+
+    public static List&lt;? extends Element&gt; findAllAcceptedMember(ProcessingEnvironment processingEnv, TypeElement element) {
+        // not cached statically: Elements belong to one javac run and the processor may outlive it (IDE, daemons)
+<span class="fc" id="L147">        TypeElement objectElement = processingEnv.getElementUtils().getTypeElement(Object.class.getName());</span>
+<span class="fc" id="L148">        Set&lt;Element&gt; exclusions = new HashSet&lt;&gt;(ElementFilter.methodsIn(objectElement.getEnclosedElements()));</span>
+
+<span class="fc" id="L150">        List&lt;Element&gt; allAcceptedMembers = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L151">        addAcceptedMembers(processingEnv, allAcceptedMembers, element, exclusions);</span>
+<span class="fc" id="L152">        return allAcceptedMembers;</span>
+    }
+
+    private static void addAcceptedMembers(ProcessingEnvironment processingEnv, List&lt;Element&gt; allAcceptedMembers, TypeElement element, Set&lt;Element&gt; exclusions) {
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">        if (element == null) return;</span>
+
+<span class="fc" id="L158">        List&lt;? extends Element&gt; allMembers = processingEnv.getElementUtils().getAllMembers(element);</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        for (Element member : allMembers) {</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">            if (exclusions.contains(member)) continue;</span>
+<span class="fc" id="L161">            allAcceptedMembers.add(member);</span>
+<span class="fc" id="L162">        }</span>
+
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (TypeUtils.isDeclaredKind(element.getSuperclass())) {</span>
+<span class="fc" id="L165">            DeclaredType superClass = (DeclaredType) element.getSuperclass();</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">            if (TypeUtils.isSame(processingEnv, superClass, TypeUtils.convertToTypeMirror(processingEnv, Object.class))) {</span>
+<span class="fc" id="L167">                return;</span>
+            }
+<span class="pc bpc" id="L169" title="1 of 2 branches missed.">            if (Object.class.getCanonicalName().equals(superClass.toString())) {</span>
+<span class="nc" id="L170">                return;</span>
+            }
+
+<span class="fc" id="L173">            addAcceptedMembers(processingEnv, allAcceptedMembers, (TypeElement) (superClass).asElement(), exclusions);</span>
+        }
+<span class="fc" id="L175">    }</span>
+
+    public static boolean hasDefaultConstructor(ProcessingEnvironment processingEnv, TypeMirror typeFrom) {
+<span class="fc" id="L178">        return hasDefaultConstructor(processingEnv, typeFrom, true);</span>
+    }
+
+    /** @param reportMissing false when the caller reports a missing constructor itself */
+    public static boolean hasDefaultConstructor(ProcessingEnvironment processingEnv, TypeMirror typeFrom, boolean reportMissing) {
+        try {
+<span class="fc bfc" id="L184" title="All 2 branches covered.">            if (TypeUtils.isArrayType(processingEnv, typeFrom)) return true;</span>
+
+<span class="fc" id="L186">            TypeMirror typeFromConstructor = TypeUtils._resolveConstructorType(processingEnv, typeFrom);</span>
+<span class="fc bfc" id="L187" title="All 2 branches covered.">            if (TypeUtils.isDeclaredKind(typeFromConstructor)) {</span>
+<span class="fc" id="L188">                return hasDefaultConstructor_forElement(processingEnv, ((DeclaredType) typeFromConstructor).asElement(), reportMissing);</span>
+            }
+
+            // A type variable is instantiated via its bound, see AbstractMethodSourceInfo.writeConstructor
+<span class="pc bpc" id="L192" title="1 of 2 branches missed.">            if (TypeUtils.isTypeVariableKind(typeFromConstructor)) return false;</span>
+
+<span class="nc bnc" id="L194" title="All 2 branches missed.">            if (reportMissing) processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, &quot;Cannot find default constructor for type: &quot; + typeFromConstructor + &quot;  (typeMirror.class=&quot; + typeFrom.getClass() + &quot;)&quot;, null);</span>
+<span class="nc" id="L195">        } catch (Exception e) {</span>
+<span class="nc" id="L196">            new RuntimeException(&quot;Cannot find default constructor for type: &quot; + typeFrom, e).printStackTrace();</span>
+<span class="nc" id="L197">        }</span>
+<span class="nc" id="L198">        return false;</span>
+    }
+
+    /** Class bound of a type variable ({@code T extends Dto} -&gt; Dto); null for an unbounded, intersection or other bound. */
+    public static TypeElement findClassBound(TypeMirror type) {
+<span class="fc" id="L203">        Set&lt;TypeMirror&gt; visited = new HashSet&lt;&gt;();</span>
+<span class="pc bpc" id="L204" title="1 of 4 branches missed.">        while (TypeUtils.isTypeVariableKind(type) &amp;&amp; visited.add(type)) {</span>
+<span class="fc" id="L205">            type = ((TypeVariable) type).getUpperBound();</span>
+        }
+<span class="pc bpc" id="L207" title="2 of 4 branches missed.">        if (type == null || type.getKind() != TypeKind.DECLARED) return null;</span>
+<span class="fc" id="L208">        TypeElement element = (TypeElement) ((DeclaredType) type).asElement();</span>
+<span class="pc bpc" id="L209" title="1 of 2 branches missed.">        if (Object.class.getCanonicalName().contentEquals(element.getQualifiedName())) return null;</span>
+<span class="fc" id="L210">        return element;</span>
+    }
+
+    // e.g. LinkedList, TreeSet have no (int) capacity constructor
+    public static boolean hasPublicCapacityConstructor(ProcessingEnvironment processingEnv, TypeMirror type) {
+<span class="fc" id="L215">        TypeMirror constructorType = TypeUtils._resolveConstructorType(processingEnv, type);</span>
+<span class="pc bpc" id="L216" title="1 of 2 branches missed.">        if (!TypeUtils.isDeclaredKind(constructorType)) return false;</span>
+<span class="fc bfc" id="L217" title="All 2 branches covered.">        for (ExecutableElement constructor : ElementFilter.constructorsIn(((DeclaredType) constructorType).asElement().getEnclosedElements())) {</span>
+<span class="fc bfc" id="L218" title="All 2 branches covered.">            if (!constructor.getModifiers().contains(Modifier.PUBLIC)) continue;</span>
+<span class="fc" id="L219">            List&lt;? extends VariableElement&gt; params = constructor.getParameters();</span>
+<span class="fc bfc" id="L220" title="All 4 branches covered.">            if (params.size() == 1 &amp;&amp; params.get(0).asType().getKind() == TypeKind.INT) return true;</span>
+<span class="fc" id="L221">        }</span>
+<span class="fc" id="L222">        return false;</span>
+    }
+
+    // Public no-arg constructor of an instantiable class (not abstract, not an inner class)
+    private static boolean hasDefaultConstructor_forElement(ProcessingEnvironment processingEnv, Element typeAsElement, boolean reportMissing) {
+        try {
+<span class="pc bpc" id="L228" title="1 of 4 branches missed.">            if (typeAsElement instanceof TypeElement &amp;&amp; isInstantiableClass((TypeElement) typeAsElement)) {</span>
+<span class="fc" id="L229">                List&lt;? extends Element&gt; allMembers = ElementUtils.findAllAcceptedMember(processingEnv, (TypeElement) typeAsElement);</span>
+<span class="pc bpc" id="L230" title="1 of 2 branches missed.">                for (Element member : allMembers) {</span>
+<span class="fc bfc" id="L231" title="All 4 branches covered.">                    if (member.getKind() == ElementKind.CONSTRUCTOR &amp;&amp; member.getModifiers().contains(Modifier.PUBLIC)</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">                            &amp;&amp; ((ExecutableElement) member).getParameters().isEmpty()) {</span>
+<span class="fc" id="L233">                        return true;</span>
+                    }
+<span class="fc" id="L235">                }</span>
+            }
+
+<span class="pc bpc" id="L238" title="1 of 2 branches missed.">            if (reportMissing) processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, &quot;Cannot find default constructor for type: &quot; + typeAsElement, null);</span>
+<span class="nc" id="L239">        } catch (Exception e) {</span>
+            //warninr
+<span class="nc" id="L241">            new RuntimeException(&quot;Cannot find default constructor for type: &quot; + typeAsElement, e).printStackTrace();</span>
+<span class="fc" id="L242">        }</span>
+<span class="fc" id="L243">        return false;</span>
+    }
+
+    private static boolean isInstantiableClass(TypeElement element) {
+<span class="pc bpc" id="L247" title="1 of 4 branches missed.">        if (element.getKind() != ElementKind.CLASS || element.getModifiers().contains(Modifier.ABSTRACT)) return false;</span>
+<span class="pc bpc" id="L248" title="1 of 4 branches missed.">        return !element.getNestingKind().isNested() || element.getModifiers().contains(Modifier.STATIC);</span>
+    }
+
+    public static Map&lt;String, FieldValueAccessData&gt; findAllAccesableFields(ProcessingEnvironment processingEnv, TypeMirror typeFrom) {
+<span class="pc bpc" id="L252" title="2 of 4 branches missed.">        if (typeFrom == null || typeFrom.getKind().isPrimitive()) {</span>
+<span class="nc" id="L253">            return Collections.emptyMap();</span>
+        }
+
+<span class="fc bfc" id="L256" title="All 2 branches covered.">        if (TypeUtils.isTypeVariableKind(typeFrom)) {</span>
+<span class="fc" id="L257">            return findAllAccesableFields(processingEnv, ((TypeVariable) typeFrom).getUpperBound());</span>
+        }
+
+<span class="pc bpc" id="L260" title="1 of 2 branches missed.">        if (!TypeUtils.isDeclaredKind(typeFrom)) {</span>
+<span class="nc" id="L261">            return Collections.emptyMap();</span>
+        }
+
+<span class="fc" id="L264">        return cachedValues.computeIfAbsent(typeFrom, (aaa) -&gt; {</span>
+<span class="fc" id="L265">            List&lt;? extends Element&gt; allMembers = ElementUtils.findAllAcceptedMember(processingEnv, (TypeElement) ((DeclaredType) typeFrom).asElement());</span>
+<span class="fc" id="L266">            Map&lt;String, FieldValueAccessData&gt; ret = new HashMap&lt;&gt;();</span>
+
+<span class="fc bfc" id="L268" title="All 2 branches covered.">            for (Element member : allMembers) {</span>
+<span class="fc" id="L269">                String name = member.getSimpleName().toString();</span>
+<span class="fc bfc" id="L270" title="All 2 branches covered.">                if (member.getModifiers().contains(Modifier.STATIC)) continue;</span>
+
+<span class="fc bfc" id="L272" title="All 2 branches covered.">                if (member instanceof VariableElement) {</span>
+<span class="fc" id="L273">                    ret.computeIfAbsent(name, FieldValueAccessData::new).setField(processingEnv, typeFrom, (VariableElement) member);</span>
+<span class="fc" id="L274">                    continue;</span>
+                }
+
+<span class="pc bpc" id="L277" title="1 of 2 branches missed.">                if (member instanceof ExecutableElement) {</span>
+<span class="fc" id="L278">                    ExecutableElement method = (ExecutableElement) member;</span>
+
+                    // Check SETTER
+<span class="fc bfc" id="L281" title="All 2 branches covered.">                    if (StringUtils.startsWith(name, &quot;set&quot;)) {</span>
+<span class="fc" id="L282">                        MethodApiFullSyntax methodSyntax = MethodApiFullSyntax.analyze(processingEnv, typeFrom, method);</span>
+<span class="pc bpc" id="L283" title="2 of 4 branches missed.">                        if (methodSyntax == null || !methodSyntax.getErrorsMapping().isEmpty()) {</span>
+                            // Ignore bad API
+<span class="nc" id="L285">                            processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, methodSyntax.getErrorsMapping().toString(), method);</span>
+<span class="nc" id="L286">                            continue;</span>
+                        }
+<span class="pc bpc" id="L288" title="1 of 2 branches missed.">                        if (methodSyntax.getParams().size() != 1) continue;</span>
+<span class="pc bpc" id="L289" title="1 of 2 branches missed.">                        if (methodSyntax.getReturnType() != null) continue;</span>
+
+<span class="fc" id="L291">                        name = StringUtils.uncapitalize(name.substring(3));</span>
+<span class="fc" id="L292">                        ret.computeIfAbsent(name, FieldValueAccessData::new).setSetter(processingEnv, typeFrom, method);</span>
+
+<span class="fc" id="L294">                        continue;</span>
+                    }
+
+                    // Check GETTER
+<span class="fc" id="L298">                    String getterForField = null;</span>
+<span class="fc bfc" id="L299" title="All 2 branches covered.">                    if (StringUtils.startsWith(name, &quot;get&quot;)) {</span>
+<span class="fc" id="L300">                        getterForField = StringUtils.uncapitalize(name.substring(3));</span>
+<span class="fc bfc" id="L301" title="All 2 branches covered.">                    } else if (StringUtils.startsWith(name, &quot;is&quot;)) {</span>
+<span class="fc" id="L302">                        getterForField = StringUtils.uncapitalize(name.substring(2));</span>
+                    }
+
+<span class="fc bfc" id="L305" title="All 2 branches covered.">                    if (getterForField != null) {</span>
+<span class="fc" id="L306">                        MethodApiFullSyntax methodSyntax = MethodApiFullSyntax.analyze(processingEnv, typeFrom, method);</span>
+<span class="pc bpc" id="L307" title="1 of 2 branches missed.">                        if (methodSyntax == null) {</span>
+                            // Ignore bad API
+<span class="nc" id="L309">                            processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, &quot;MethodSyntax is unknown ???&quot;, method);</span>
+<span class="nc" id="L310">                            continue;</span>
+<span class="pc bpc" id="L311" title="1 of 2 branches missed.">                        } else if (!methodSyntax.getErrorsMapping().isEmpty()) {</span>
+                            // Ignore bad API
+<span class="nc" id="L313">                            processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, methodSyntax.getErrorsMapping().toString(), method);</span>
+<span class="nc" id="L314">                            continue;</span>
+                        }
+<span class="fc bfc" id="L316" title="All 2 branches covered.">                        if (methodSyntax.getParams().size() != 0) continue;</span>
+<span class="pc bpc" id="L317" title="1 of 2 branches missed.">                        if (methodSyntax.getReturnType() == null) continue;</span>
+
+<span class="fc" id="L319">                        ret.computeIfAbsent(getterForField, FieldValueAccessData::new).setGetter(processingEnv, typeFrom, method);</span>
+
+<span class="fc" id="L321">                        continue;</span>
+                    }
+                }
+
+<span class="fc" id="L325">            }</span>
+
+<span class="fc" id="L327">            removeBooleanIsFields(ret);</span>
+<span class="fc" id="L328">            return ret;</span>
+        });
+    }
+
+    // Kotlin 'var isActive' and Lombok 'boolean isActive' expose isActive()/setActive(): property 'active', not a field 'isActive'
+    private static void removeBooleanIsFields(Map&lt;String, FieldValueAccessData&gt; fields) {
+<span class="fc" id="L334">        fields.entrySet().removeIf(e -&gt; {</span>
+<span class="fc" id="L335">            String name = e.getKey();</span>
+<span class="fc" id="L336">            FieldValueAccessData data = e.getValue();</span>
+<span class="pc bpc" id="L337" title="1 of 6 branches missed.">            if (name.length() &lt; 3 || !name.startsWith(&quot;is&quot;) || !Character.isUpperCase(name.charAt(2))) return false;</span>
+<span class="pc bpc" id="L338" title="4 of 8 branches missed.">            if (data.getGetter() != null || data.getSetter() != null || data.isReadable() || data.isWritable()) return false;</span>
+
+<span class="fc" id="L340">            FieldValueAccessData property = fields.get(StringUtils.uncapitalize(name.substring(2)));</span>
+<span class="pc bpc" id="L341" title="5 of 8 branches missed.">            return property != null &amp;&amp; property.getField() == null &amp;&amp; (property.getGetter() != null || property.getSetter() != null);</span>
+        });
+<span class="fc" id="L343">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

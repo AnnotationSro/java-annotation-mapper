@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>ConstantsMethodGeneratorInfo.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data</a> &gt; <span class="el_source">ConstantsMethodGeneratorInfo.java</span></div><h1>ConstantsMethodGeneratorInfo.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data;
+
+import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGenerator;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.sourcewriter.SourceRegisterImports;
+import sk.annotation.library.jam.processor.utils.commons.StringEscapeUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.ExecutableElement;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+<span class="fc" id="L14">public class ConstantsMethodGeneratorInfo implements SourceGenerator, SourceRegisterImports {</span>
+
+	//	for Every Constants: protected static final int {constanctsForTopMethods.key} = &quot;{constanctsForTopMethods.value}&quot;.hashCode();
+<span class="fc" id="L17">	final public Map&lt;String, String&gt; constanctsForTopMethods = new LinkedHashMap&lt;&gt;();</span>
+
+	public String registerTopMethod (ExecutableElement method, MapperClassInfo ownerClassInfo) {
+<span class="fc" id="L20">		String constantFieldName = String.format(&quot;__constantMethod_%02d_%s&quot;, constanctsForTopMethods.size() + 1, method.getSimpleName());</span>
+<span class="fc" id="L21">		constanctsForTopMethods.put(constantFieldName, method.toString());</span>
+<span class="fc" id="L22">		return constantFieldName;</span>
+	}
+
+	@Override
+	public boolean writeSourceCode(SourceGeneratorContext ctx) {
+
+		// static fields !!!
+<span class="fc bfc" id="L29" title="All 2 branches covered.">		for (Map.Entry&lt;String, String&gt; entry : constanctsForTopMethods.entrySet()) {</span>
+<span class="fc" id="L30">			ctx.pw.print(&quot;\nprotected static final int &quot;);</span>
+<span class="fc" id="L31">			ctx.pw.print(entry.getKey());</span>
+<span class="fc" id="L32">			ctx.pw.print(&quot; = &quot;);</span>
+<span class="fc" id="L33">			ctx.pw.print(&quot;\&quot;&quot;);</span>
+<span class="fc" id="L34">			ctx.pw.print(StringEscapeUtils.escapeJava(entry.getValue()));</span>
+<span class="fc" id="L35">			ctx.pw.print(&quot;\&quot;.hashCode();&quot;);</span>
+<span class="fc" id="L36">		}</span>
+
+<span class="fc bfc" id="L38" title="All 2 branches covered.">		if (!constanctsForTopMethods.isEmpty())	ctx.pw.print(&quot;\n&quot;);</span>
+
+<span class="fc" id="L40">		return true;</span>
+	}
+
+	@Override
+	public void registerImports(ProcessingEnvironment processingEnv, ImportsTypeDefinitions imports) {
+<span class="nc" id="L45">	}</span>
+
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>Constants.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor</a> &gt; <span class="el_source">Constants.java</span></div><h1>Constants.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor;
+
+import sk.annotation.library.jam.annotations.Context;
+import sk.annotation.library.jam.annotations.JamGenerated;
+import sk.annotation.library.jam.annotations.Return;
+import sk.annotation.library.jam.processor.data.AnnotationsInfo;
+import sk.annotation.library.jam.processor.data.TypeInfo;
+import sk.annotation.library.jam.processor.data.TypeWithVariableInfo;
+import sk.annotation.library.jam.utils.MapperRunCtxData;
+import sk.annotation.library.jam.utils.MapperRunCtxDataHolder;
+import sk.annotation.library.jam.utils.cache.InstanceCacheValue;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
+<span class="nc" id="L16">abstract public class Constants {</span>
+    // my annotation types
+<span class="fc" id="L18">    static final public TypeInfo annotationContext = new TypeInfo(Context.class);</span>
+<span class="fc" id="L19">    static final public TypeInfo annotationReturn = new TypeInfo(Return.class);</span>
+<span class="fc" id="L20">    static final public TypeInfo annotationJamMapperGenerated = new TypeInfo(JamGenerated.class);</span>
+
+    // java annotations
+<span class="fc" id="L23">    static final public TypeInfo annotationOverride = new TypeInfo(Override.class);</span>
+//    static final public TypeInfo annotationGenerated = new TypeInfo(javax.annotation.Generated.class);
+
+    static final public AnnotationsInfo createAnnotationGenerated() {
+<span class="fc" id="L27">        AnnotationsInfo val = new AnnotationsInfo();</span>
+<span class="fc" id="L28">        val.getOrAddAnnotation(annotationJamMapperGenerated)</span>
+<span class="fc" id="L29">                .withStringValue(AnnotationJamMapperProcessor.class.getCanonicalName())</span>
+<span class="fc" id="L30">                .withKeyAndStringValue(&quot;date&quot;, LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME))</span>
+        ;
+<span class="fc" id="L32">        return val;</span>
+    }
+
+
+    // Spring &amp; CDI
+    static final public String annotationFieldSPRING = &quot;org.springframework.beans.factory.annotation.Autowired&quot;;
+    static final public String annotationFieldCDI = &quot;javax.inject.Inject&quot;;
+
+    static final public String springComponent = &quot;org.springframework.stereotype.Component&quot;;
+    static final public String springContext = &quot;org.springframework.context.annotation.Scope&quot;;
+
+    static final public String cdiComponent = &quot;javax.inject.Named.class&quot;;
+    static final public String cdiContextRequest = &quot;javax.enterprise.context.RequestScoped.class&quot;;
+    static final public String cdiContextSession = &quot;javax.enterprise.context.SessionScoped.class&quot;;
+    static final public String cdiContextApplication = &quot;javax.enterprise.context.ApplicationScoped.class&quot;;
+    static final public String cdiContextSingleton = &quot;javax.inject.Singleton.class&quot;;
+
+
+
+<span class="fc" id="L51">    static final public TypeInfo typeInstanceCacheValue = new TypeInfo(InstanceCacheValue.class);</span>
+<span class="fc" id="L52">    static final public TypeInfo typeMapperRunCtxData = new TypeInfo(MapperRunCtxData.class);</span>
+<span class="fc" id="L53">    static final public TypeInfo typeMapperRunCtxDataHolder = new TypeInfo(MapperRunCtxDataHolder.class);</span>
+
+<span class="fc" id="L55">    static final public TypeWithVariableInfo methodParamInfo_ctxForMethodId = new TypeWithVariableInfo(&quot;confId&quot;, new TypeInfo(int.class), Context.jamConfif, false);</span>
+<span class="fc" id="L56">    static final public TypeWithVariableInfo methodParamInfo_ctxForRunData = new TypeWithVariableInfo(&quot;ctx&quot;, typeMapperRunCtxData, Context.jamContext, false);</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>TypeWithVariableInfo.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data</a> &gt; <span class="el_source">TypeWithVariableInfo.java</span></div><h1>TypeWithVariableInfo.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data;
+
+import sk.annotation.library.jam.processor.Constants;
+import sk.annotation.library.jam.processor.data.generator.method.AbstractMethodSourceInfo;
+import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGenerator;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.sourcewriter.SourceRegisterImports;
+import sk.annotation.library.jam.processor.utils.MsgConstants;
+import sk.annotation.library.jam.processor.utils.commons.StringEscapeUtils;
+import sk.annotation.library.jam.processor.utils.commons.StringUtils;
+import sk.annotation.library.jam.utils.MapperRunCtxDataHolder;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.Modifier;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+public class TypeWithVariableInfo implements SourceGenerator, SourceRegisterImports {
+
+
+    final private String name;
+    final private TypeInfo type;
+<span class="fc" id="L24">    final AnnotationsInfo annotations = new AnnotationsInfo();</span>
+<span class="fc" id="L25">    final Set&lt;Modifier&gt; modifiers = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc" id="L26">    boolean inlineMode = true;</span>
+
+
+    final private String hasContextKey; // if contains any @Context(&quot;name&quot;)
+    public String getHasContextKey() {
+<span class="fc" id="L31">        return hasContextKey;</span>
+    }
+
+    final private boolean markedAsReturn; // if contains any @Return
+    public boolean isMarkedAsReturn() {
+<span class="fc" id="L36">        return markedAsReturn;</span>
+    }
+
+    public TypeWithVariableInfo withAnnotations(AnnotationsInfo injections) {
+<span class="fc" id="L40">        this.annotations.mergeValues(injections);</span>
+<span class="fc" id="L41">        return this;</span>
+    }
+
+    public TypeWithVariableInfo(TypeInfo type) {
+<span class="nc" id="L45">        this(generateDefaultNameFrom(type), type);</span>
+<span class="nc" id="L46">    }</span>
+
+    public TypeWithVariableInfo(String name, TypeInfo type) {
+<span class="fc" id="L49">        this(name, type, null, false);</span>
+<span class="fc" id="L50">    }</span>
+
+    public TypeWithVariableInfo(TypeInfo type, String hasContextKey, boolean markedAsReturn) {
+<span class="nc" id="L53">        this(generateDefaultNameFrom(type), type, hasContextKey, markedAsReturn);</span>
+<span class="nc" id="L54">    }</span>
+
+    public TypeWithVariableInfo(String name, TypeWithVariableInfo copyFrom) {
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        this(name == null ? copyFrom.getVariableName() : name, copyFrom.getVariableType(), copyFrom.getHasContextKey(), copyFrom.isMarkedAsReturn());</span>
+<span class="fc" id="L58">    }</span>
+
+<span class="fc" id="L60">    public TypeWithVariableInfo(String name, TypeInfo type, String hasContextKey, boolean markedAsReturn) {</span>
+<span class="fc" id="L61">        this.name = name;</span>
+<span class="fc" id="L62">        this.type = type;</span>
+
+
+        // context values
+<span class="fc" id="L66">        hasContextKey = StringUtils.trimToNull(hasContextKey);</span>
+<span class="pc bpc" id="L67" title="1 of 4 branches missed.">        if (markedAsReturn &amp;&amp; hasContextKey != null) {</span>
+<span class="nc" id="L68">            throw new IllegalStateException(MsgConstants.errorMethodParamReturnAndContext);</span>
+        }
+
+<span class="fc" id="L71">        this.hasContextKey = hasContextKey;</span>
+<span class="fc" id="L72">        this.markedAsReturn = markedAsReturn;</span>
+
+<span class="fc" id="L74">        AnnotationsInfo annotationsInfo = new AnnotationsInfo();</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (markedAsReturn) {</span>
+<span class="fc" id="L76">            annotationsInfo.getOrAddAnnotation(Constants.annotationReturn);</span>
+        }
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (this.hasContextKey != null) {</span>
+<span class="fc" id="L79">            annotationsInfo.getOrAddAnnotation(Constants.annotationContext).withStringValue(hasContextKey);</span>
+        }
+<span class="fc" id="L81">        this.withAnnotations(annotationsInfo);</span>
+<span class="fc" id="L82">    }</span>
+
+    private static String generateDefaultNameFrom(TypeInfo type) {
+<span class="nc" id="L85">        StringBuilder sb = new StringBuilder();</span>
+<span class="nc" id="L86">        sb.append(&quot;tmp&quot; + System.currentTimeMillis());</span>
+//		if (!type.getParameterTypes().isEmpty()) {
+//			sb.append(&quot;_&quot;);
+//			sb.append(StringUtils.replace(&quot;&quot;+type.hashCode(), &quot;-&quot;,&quot;_&quot;));
+//		}
+<span class="nc" id="L91">        return sb.toString();</span>
+    }
+
+    public String getVariableName() {
+<span class="fc" id="L95">        return name;</span>
+    }
+
+    public TypeInfo getVariableType() {
+<span class="fc" id="L99">        return type;</span>
+    }
+
+    @Override
+    public boolean writeSourceCode(SourceGeneratorContext ctx) {
+<span class="fc" id="L104">        writeSourceCode(ctx,true);</span>
+<span class="fc" id="L105">        return true;</span>
+    }
+
+    public boolean writeSourceCode(SourceGeneratorContext ctx, boolean writeAnnotation) {
+<span class="fc" id="L109">        writeSourceCode(ctx, this.inlineMode, writeAnnotation, false);</span>
+<span class="fc" id="L110">        return true;</span>
+    }
+
+    public void writeSourceCode(SourceGeneratorContext ctx, boolean inlineMode, boolean writeAnnotation) {
+<span class="fc" id="L114">        writeSourceCode(ctx, inlineMode, writeAnnotation, false);</span>
+<span class="fc" id="L115">    }</span>
+    public void writeSourceCode(SourceGeneratorContext ctx, boolean inlineMode, boolean writeAnnotation, boolean writeSourceDeclaration) {
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (writeAnnotation) {</span>
+<span class="fc" id="L118">            annotations.setInline(inlineMode);</span>
+<span class="fc" id="L119">            annotations.writeSourceCode(ctx);</span>
+<span class="fc" id="L120">            annotations.setInline(this.inlineMode);</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">            if (!inlineMode) {</span>
+<span class="fc" id="L122">                ctx.pw.print(&quot;\n&quot;);</span>
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">                if (modifiers.contains(Modifier.PROTECTED))</span>
+<span class="fc" id="L124">                    ctx.pw.print(&quot;protected &quot;);</span>
+            }
+        }
+<span class="fc" id="L127">        type.writeSourceCode(ctx, writeSourceDeclaration);</span>
+<span class="fc" id="L128">        ctx.pw.print(&quot; &quot;);</span>
+<span class="fc" id="L129">        ctx.pw.print(name);</span>
+<span class="fc" id="L130">    }</span>
+
+    @Override
+    public void registerImports(ProcessingEnvironment processingEnv, ImportsTypeDefinitions imports) {
+<span class="fc" id="L134">        annotations.registerImports(processingEnv, imports);</span>
+<span class="fc" id="L135">        type.registerImports(processingEnv, imports);</span>
+<span class="fc" id="L136">    }</span>
+
+    public void genSourceForPutContext(SourceGeneratorContext ctx, String sourceValue, AbstractMethodSourceInfo method) {
+        // contextValueIsAvailable
+<span class="pc bpc" id="L140" title="1 of 2 branches missed.">        if (method.getVarCtxVariable() != null) {</span>
+<span class="fc" id="L141">            ctx.pw.print(method.getVarCtxVariable().getVariableName());</span>
+<span class="fc" id="L142">            ctx.pw.print(&quot;.putContextValue(\&quot;&quot;);</span>
+<span class="fc" id="L143">            ctx.pw.print(StringEscapeUtils.escapeJava(hasContextKey));</span>
+<span class="fc" id="L144">            ctx.pw.print(&quot;\&quot;, &quot;);</span>
+<span class="fc" id="L145">            ctx.pw.print(sourceValue);</span>
+<span class="fc" id="L146">            ctx.pw.print(&quot;)&quot;);</span>
+<span class="fc" id="L147">            return;</span>
+        }
+
+<span class="nc" id="L150">        ctx.pw.print(MapperRunCtxDataHolder.class.getSimpleName());</span>
+<span class="nc" id="L151">        ctx.pw.print(&quot;.data.get()&quot;);</span>
+<span class="nc" id="L152">        ctx.pw.print(&quot;.putContextValue(\&quot;&quot;);</span>
+<span class="nc" id="L153">        ctx.pw.print(StringEscapeUtils.escapeJava(hasContextKey));</span>
+<span class="nc" id="L154">        ctx.pw.print(&quot;\&quot;, &quot;);</span>
+<span class="nc" id="L155">        ctx.pw.print(sourceValue);</span>
+<span class="nc" id="L156">        ctx.pw.print(&quot;)&quot;);</span>
+<span class="nc" id="L157">    }</span>
+
+    public void genSourceForLoadContext(SourceGeneratorContext ctx, AbstractMethodSourceInfo method, TypeInfo typeOfParam) {
+        // contextValueIsAvailable
+<span class="pc bpc" id="L161" title="1 of 2 branches missed.">        if (method.getVarCtxVariable() != null) {</span>
+<span class="fc" id="L162">            ctx.pw.print(method.getVarCtxVariable().getVariableName());</span>
+<span class="fc" id="L163">            ctx.pw.print(&quot;.getContextValue(\&quot;&quot;);</span>
+<span class="fc" id="L164">            ctx.pw.print(StringEscapeUtils.escapeJava(hasContextKey));</span>
+<span class="fc" id="L165">            ctx.pw.print(&quot;\&quot;)&quot;);</span>
+<span class="fc" id="L166">            return;</span>
+        }
+
+<span class="nc" id="L169">        ctx.pw.print(MapperRunCtxDataHolder.class.getSimpleName());</span>
+<span class="nc" id="L170">        ctx.pw.print(&quot;.data.get()&quot;);</span>
+<span class="nc" id="L171">        ctx.pw.print(&quot;.getContextValue(\&quot;&quot;);</span>
+<span class="nc" id="L172">        ctx.pw.print(StringEscapeUtils.escapeJava(hasContextKey));</span>
+<span class="nc" id="L173">        ctx.pw.print(&quot;\&quot;)&quot;);</span>
+<span class="nc" id="L174">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

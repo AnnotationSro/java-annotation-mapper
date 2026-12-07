@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>ImportsTypeDefinitions.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.sourcewriter</a> &gt; <span class="el_source">ImportsTypeDefinitions.java</span></div><h1>ImportsTypeDefinitions.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.sourcewriter;
+
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+import sk.annotation.library.jam.processor.utils.commons.StringUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.Element;
+import javax.lang.model.element.ElementKind;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public class ImportsTypeDefinitions implements SourceGenerator {
+<span class="fc" id="L18">	protected final Map&lt;String, String&gt; realNames = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L19">	protected final Set&lt;String&gt; imports = new TreeSet&lt;&gt;();</span>
+<span class="fc" id="L20">	protected final Map&lt;String, Element&gt; dependOnElements = new LinkedHashMap&lt;&gt;();</span>
+	protected final String destPackage;
+
+	public ImportsTypeDefinitions(TypeElement forClass) {
+<span class="fc" id="L24">		this(TypeUtils.findPackageName(forClass.asType()));</span>
+<span class="fc" id="L25">	}</span>
+<span class="fc" id="L26">	protected ImportsTypeDefinitions(String destPackage) {</span>
+<span class="fc" id="L27">		this.destPackage = destPackage;</span>
+<span class="fc" id="L28">	}</span>
+
+
+<span class="fc" id="L31">	private static Pattern classNamePattern = Pattern.compile(&quot;[a-zA-Z0-9._]+&quot;);</span>
+	public void registerImports(ProcessingEnvironment processingEnv, TypeMirror type) {
+<span class="fc" id="L33">		resolveType(processingEnv, type, true);</span>
+<span class="fc" id="L34">	}</span>
+	private String resolveType(ProcessingEnvironment processingEnv, TypeMirror type, boolean create) {
+<span class="pc bpc" id="L36" title="2 of 4 branches missed.">		if (type == null || type.getKind() == TypeKind.VOID) return null;</span>
+<span class="fc" id="L37">		String sourceName = TypeUtils.toSourceName(type);</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">		if (!TypeUtils.isDeclaredKind(type)) {</span>
+<span class="fc" id="L39">			return sourceName;</span>
+		}
+
+<span class="fc" id="L42">		return resolveType(processingEnv, sourceName, create);</span>
+	}
+	protected String resolveType(ProcessingEnvironment processingEnv, String rawValue, boolean create) {
+
+<span class="fc" id="L46">		Matcher matcher = classNamePattern.matcher(rawValue);</span>
+<span class="fc" id="L47">		StringBuilder sbOut = new StringBuilder();</span>
+<span class="fc" id="L48">		int lastStart = 0;</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">		while (matcher.find()) {</span>
+<span class="fc" id="L50">			String before = StringUtils.substring(rawValue, lastStart, matcher.start());</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">			if (StringUtils.isNotEmpty(before)) {</span>
+<span class="fc" id="L52">				sbOut.append(before);</span>
+			}
+
+<span class="fc" id="L55">			lastStart = matcher.end();</span>
+
+<span class="fc" id="L57">			String oneClassName = matcher.group();</span>
+<span class="fc" id="L58">			String shortenClassName = realNames.get(oneClassName);</span>
+<span class="fc bfc" id="L59" title="All 4 branches covered.">			if (shortenClassName == null &amp;&amp; create) {</span>
+<span class="fc" id="L60">				ResolveImportStatus ris = resolveImportStatus(processingEnv, oneClassName);</span>
+<span class="pc bpc" id="L61" title="1 of 6 branches missed.">				if (ris!=null &amp;&amp; ris.printName!=null &amp;&amp; !realNames.containsValue(ris.printName)) {</span>
+<span class="fc" id="L62">					shortenClassName = ris.printName;</span>
+<span class="fc" id="L63">					realNames.put(oneClassName, shortenClassName);</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">					if (ris.importPath != null) imports.add(ris.importPath);</span>
+				}
+			}
+
+<span class="fc bfc" id="L68" title="All 2 branches covered.">			sbOut.append(shortenClassName!=null ? shortenClassName : oneClassName);</span>
+<span class="fc" id="L69">		}</span>
+
+<span class="pc bpc" id="L71" title="1 of 4 branches missed.">		if (lastStart&gt;=0 &amp;&amp; lastStart&lt;rawValue.length()) {</span>
+<span class="fc" id="L72">			sbOut.append(StringUtils.substring(rawValue, lastStart));</span>
+		}
+
+<span class="fc" id="L75">		return sbOut.toString();</span>
+	}
+
+	protected static class ResolveImportStatus {
+		String importPath;
+		String printName;
+
+<span class="fc" id="L82">		public ResolveImportStatus(String importPath, String printName) {</span>
+<span class="fc" id="L83">			this.importPath = importPath;</span>
+<span class="fc" id="L84">			this.printName = printName;</span>
+<span class="fc" id="L85">		}</span>
+	}
+
+	protected ResolveImportStatus resolveImportStatus(ProcessingEnvironment processingEnv, String simpleName) {
+<span class="fc" id="L89">		TypeMirror type = TypeUtils.convertToTypeMirror(processingEnv, simpleName);</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">		if (type == null) return null;</span>
+
+<span class="fc" id="L92">		DeclaredType topElementType = TypeUtils.findTopElementType(type);</span>
+<span class="pc bpc" id="L93" title="1 of 2 branches missed.">		if (topElementType == null) return null;</span>
+
+<span class="fc" id="L95">		String packageName = TypeUtils.findPackageName(topElementType);</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">		if (packageName == null) return new ResolveImportStatus(null, simpleName);</span>
+
+<span class="fc" id="L98">		registerElements(simpleName, packageName, type);</span>
+
+<span class="fc" id="L100">		String shortName = StringUtils.substring(simpleName, packageName.length() + 1);</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">		if (packageName.length()==0) {</span>
+<span class="nc" id="L102">			shortName = simpleName;</span>
+		}
+<span class="fc bfc" id="L104" title="All 2 branches covered.">		if (StringUtils.equals(packageName, &quot;java.lang&quot;)) return new ResolveImportStatus(null, shortName);</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">		if (StringUtils.equals(packageName, this.destPackage)) return new ResolveImportStatus(null, shortName);</span>
+
+<span class="fc" id="L107">		String importName = topElementType.asElement().toString();</span>
+<span class="fc" id="L108">		return new ResolveImportStatus(importName, shortName);</span>
+	}
+
+	protected void registerElements(String simpleName, String packageName, TypeMirror type) {
+<span class="fc bfc" id="L112" title="All 2 branches covered.">		if (StringUtils.startsWith(packageName, &quot;java.&quot;)) return;</span>
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">		if (StringUtils.startsWith(packageName, &quot;javax.&quot;)) return;</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">		if (StringUtils.startsWith(packageName, &quot;sk.annotation.library.jam.annotations&quot;)) return;</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">		if (StringUtils.startsWith(packageName, &quot;sk.annotation.library.jam.utils&quot;)) return;</span>
+
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">		if (type.getKind() != TypeKind.DECLARED) return;</span>
+<span class="fc" id="L118">		Element element = ((DeclaredType) type).asElement();</span>
+
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">		if (element.getKind() == ElementKind.ANNOTATION_TYPE) return;</span>
+//		if (element.getKind() == ElementKind.) return;
+<span class="fc" id="L122">		dependOnElements.put(simpleName, element);</span>
+<span class="fc" id="L123">	}</span>
+
+	public static void main(String[] args) {
+<span class="nc" id="L126">		String rawValue = &quot;java.util.List&lt;my.custom.MyCustom.SecondCustom&gt;&quot;;</span>
+
+<span class="nc" id="L128">	}</span>
+
+	public String resolveType(TypeMirror type) {
+		// No optimalization so far
+<span class="fc" id="L132">		return resolveType(null, type, false);</span>
+	}
+
+//	public final void registerType(String fullPath) {
+//		registerType(new TypeInfo(fullPath));
+//	}
+//
+//	public final void registerType(TypeInfo typeDefinition) {
+//		if (typeDefinition == null) return;
+//		_resolveTypeDefinitionName(typeDefinition, true);
+//		for (TypeInfo parameterType : typeDefinition.getParameterTypes()) {
+//			_resolveTypeDefinitionName(parameterType, true);
+//		}
+//	}
+
+	public final Map&lt;String, String&gt; registerTypes(ProcessingEnvironment processingEnv, String... fullPath) {
+<span class="nc bnc" id="L148" title="All 4 branches missed.">		if (fullPath == null || fullPath.length==0) return Collections.emptyMap();</span>
+
+<span class="nc" id="L150">		Map&lt;String, String&gt; ret = new HashMap&lt;&gt;();</span>
+
+<span class="nc" id="L152">		return ret;</span>
+	}
+
+/*
+	protected final String _resolveTypeDefinitionName(ProcessingEnvironment processingEnv, String cannonicalName, boolean canAddImport) {
+		String name = realNames.get(cannonicalName);
+		if (name != null) return name;
+
+		// 1) we finding Type
+		String forImportCanBe = ElementUtils.findTypeElementToImport(processingEnv, cannonicalName);
+		if (forImportCanBe == null) return name;
+
+		String packageName = ClassNameUtils.getUpperPackage(forImportCanBe);
+
+
+		for (String toImportObj = cannonicalName; toImportObj!=null; toImportObj = ClassNameUtils.getUpperPackage(toImportObj)) {
+
+		}
+
+
+		String packageName = typeDefinition.getPackage();
+		if (Objects.equals(packageName, inPackageName)) {
+			realNames.put(cannonicalName, typeDefinition.getSimpleClassName());
+			return _getTypeDefinitionJavaSource(typeDefinition);
+		}
+
+		if (Objects.equals(packageName, &quot;java.lang&quot;)) {
+			realNames.put(cannonicalName, typeDefinition.getSimpleClassName());
+			return _getTypeDefinitionJavaSource(typeDefinition);
+		}
+
+		if (canAddImport) {
+			realNames.put(cannonicalName, typeDefinition.getSimpleClassName());
+			imports.add(cannonicalName);
+			return _getTypeDefinitionJavaSource(typeDefinition);
+		}
+
+		return cannonicalName;
+	}
+
+
+
+	protected String _getTypeDefinitionJavaSource(TypeInfo typeDefinition) {
+		return typeDefinition.getSimpleClassName();
+	}
+
+	protected void sbAppendTypeDefinition(StringBuilder sb, TypeInfo typeDefinition) {
+		sb.append(_resolveTypeDefinitionName(typeDefinition, false));
+
+		if (!typeDefinition.getParameterTypes().isEmpty()) {
+			sb.append(&quot;&lt;&quot;);
+			for (int i = 0; i &lt; typeDefinition.getParameterTypes().size(); i++) {
+				if (i &gt; 0) sb.append(&quot;,&quot;);
+				sbAppendTypeDefinition(sb, typeDefinition.getParameterTypes().get(i));
+			}
+
+			sb.append(&quot;&gt;&quot;);
+		}
+	}
+
+	public String getTypeDefinitionName(TypeInfo typeDefinition) {
+		StringBuilder sb = new StringBuilder();
+		sbAppendTypeDefinition(sb, typeDefinition);
+		return sb.toString();
+	}*/
+
+	@Override
+	public boolean writeSourceCode(SourceGeneratorContext ctx) {
+<span class="pc bpc" id="L220" title="1 of 2 branches missed.">		if (!imports.isEmpty()) {</span>
+<span class="fc" id="L221">			imports.forEach(imp -&gt; ctx.pw.print(&quot;\nimport &quot; + imp + &quot;;&quot;));</span>
+<span class="fc" id="L222">			ctx.pw.printNewLine();</span>
+		}
+<span class="fc" id="L224">		return true;</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

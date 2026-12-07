@@ -1,0 +1,40 @@
+[
+ {
+  "commit": "220c746fb8d31ba907ed12b26113c11748da8965",
+  "date": "2026-12-07T21:03:19Z",
+  "lines": 87.4,
+  "branches": 74.36,
+  "modules": {
+   "jam-common": {
+    "lines": 67.33,
+    "branches": 62.12
+   },
+   "jam-processor": {
+    "lines": 87.84,
+    "branches": 74.61
+   }
+  },
+  "jdks": {
+   "JDK 8": {
+    "lines": 87.37,
+    "branches": 74.17
+   },
+   "JDK 11": {
+    "lines": 87.43,
+    "branches": 74.28
+   },
+   "JDK 17": {
+    "lines": 87.43,
+    "branches": 74.28
+   },
+   "JDK 21": {
+    "lines": 87.43,
+    "branches": 74.28
+   },
+   "JDK 25": {
+    "lines": 87.43,
+    "branches": 74.28
+   }
+  }
+ }
+]

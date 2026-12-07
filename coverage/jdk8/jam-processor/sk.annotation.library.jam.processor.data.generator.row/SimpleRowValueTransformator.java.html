@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>SimpleRowValueTransformator.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.generator.row</a> &gt; <span class="el_source">SimpleRowValueTransformator.java</span></div><h1>SimpleRowValueTransformator.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.generator.row;
+
+import sk.annotation.library.jam.processor.data.MapperClassInfo;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.type.TypeMirror;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+<span class="fc" id="L14">public class SimpleRowValueTransformator extends AbstractRowValueTransformator {</span>
+<span class="fc" id="L15">    public static final SimpleRowValueTransformator instance = new SimpleRowValueTransformator();</span>
+
+<span class="fc" id="L17">    private Map&lt;Class, TypeMirror&gt; cache = new LinkedHashMap&lt;&gt;();</span>
+
+    protected TypeMirror getType(ProcessingEnvironment processingEnv, Class cls) {
+<span class="fc" id="L20">        return cache.computeIfAbsent(cls, (a) -&gt; TypeUtils.convertToTypeMirror(processingEnv, cls));</span>
+    }
+
+    protected boolean isTypeFromTo(ProcessingEnvironment processingEnv, TypeMirror type1, TypeMirror type2, Class cls1, Class cls2) {
+<span class="fc bfc" id="L24" title="All 2 branches covered.">        return TypeUtils.isSame(processingEnv, type1, getType(processingEnv, cls1)) &amp;&amp;</span>
+<span class="fc bfc" id="L25" title="All 2 branches covered.">                TypeUtils.isSame(processingEnv, type2, getType(processingEnv, cls2));</span>
+    }
+
+    @Override
+    boolean accept(ProcessingEnvironment processingEnv, MapperClassInfo ownerClassInfo, TypeMirror source, TypeMirror destination) {
+<span class="fc" id="L30">        String code = _generateRowTransform(processingEnv, source, destination, &quot;a&quot;);</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        return code != null;</span>
+    }
+
+    @Override
+    public String generateRowTransform(SourceGeneratorContext ctx, TypeMirror source, TypeMirror destination, String varValue) {
+<span class="fc" id="L36">        return _generateRowTransform(ctx.processingEnv, source, destination, varValue);</span>
+    }
+
+    protected String _generateRowTransform(ProcessingEnvironment processingEnv, TypeMirror source, TypeMirror destination, String varValue) {
+
+        //primitive wrappers mapping ------------------------------------------------------------------------------
+
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, boolean.class, Boolean.class)) return varValue;</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Boolean.class, boolean.class)) return varValue + &quot;==null ? false : &quot; + varValue;</span>
+
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, Byte.class)) return varValue;</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, byte.class)) return varValue + &quot;==null ? 0 : &quot; + varValue;</span>
+
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, Short.class)) return varValue;</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, short.class)) return varValue + &quot;==null ? 0 : &quot; + varValue;</span>
+
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, Integer.class)) return varValue;</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, int.class)) return varValue + &quot;==null ? 0 : &quot; + varValue;</span>
+
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, long.class, Long.class)) return varValue;</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, long.class)) return varValue + &quot;==null ? 0L : &quot; + varValue;</span>
+
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, float.class, Float.class)) return varValue;</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Float.class, float.class)) return varValue + &quot;==null ? 0f : &quot; + varValue;</span>
+
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, double.class, Double.class)) return varValue;</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Double.class, double.class)) return varValue + &quot;==null ? 0 : &quot; + varValue;</span>
+
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, char.class, Character.class)) return varValue;</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Character.class, char.class)) return varValue + &quot;==null ? '\\u0000' : &quot; + varValue;</span>
+
+        //cross types mapping ------------------------------------------------------------------------------------
+
+        //byte
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, short.class)) return &quot;(short)&quot; + varValue;</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, Short.class)) return &quot;(short)&quot; + varValue;</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, int.class)) return &quot;(int)&quot; + varValue;</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, Integer.class)) return &quot;(int)&quot; + varValue;</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, long.class)) return &quot;(long)&quot; + varValue;</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, Long.class)) return &quot;(long)&quot; + varValue;</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, float.class)) return &quot;(float)&quot; + varValue;</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, Float.class)) return &quot;(float)&quot; + varValue;</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, double.class)) return &quot;(double)&quot; + varValue;</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, Double.class)) return &quot;(double)&quot; + varValue;</span>
+
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, short.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, Short.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, int.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.intValue()&quot;;</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, Integer.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.intValue()&quot;;</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, long.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.longValue()&quot;;</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, Long.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.longValue()&quot;;</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, float.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.floatValue()&quot;;</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, Float.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.floatValue()&quot;;</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, double.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.doubleValue()&quot;;</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, Double.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.doubleValue()&quot;;</span>
+
+
+        //short
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, byte.class)) return &quot;(byte)&quot; + varValue;</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, Byte.class)) return &quot;(byte)&quot; + varValue;</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, int.class)) return &quot;(int)&quot; + varValue;</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, Integer.class)) return &quot;(int)&quot; + varValue;</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, long.class)) return &quot;(long)&quot; + varValue;</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, Long.class)) return &quot;(long)&quot; + varValue;</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, float.class)) return &quot;(float)&quot; + varValue;</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, Float.class)) return &quot;(float)&quot; + varValue;</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, double.class)) return &quot;(double)&quot; + varValue;</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, Double.class)) return &quot;(double)&quot; + varValue;</span>
+
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, byte.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, Byte.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, int.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.intValue()&quot;;</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, Integer.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.intValue()&quot;;</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, long.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.longValue()&quot;;</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, Long.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.longValue()&quot;;</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, float.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.floatValue()&quot;;</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, Float.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.floatValue()&quot;;</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, double.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.doubleValue()&quot;;</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, Double.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.doubleValue()&quot;;</span>
+
+        //int
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, byte.class)) return &quot;(byte)&quot; + varValue;</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, Byte.class)) return &quot;(byte)&quot; + varValue;</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, short.class)) return &quot;(short)&quot; + varValue;</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, Short.class)) return &quot;(short)&quot; + varValue;</span>
+<span class="fc bfc" id="L121" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, long.class)) return &quot;(long)&quot; + varValue;</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, Long.class)) return &quot;(long)&quot; + varValue;</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, float.class)) return &quot;(float)&quot; + varValue;</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, Float.class)) return &quot;(float)&quot; + varValue;</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, double.class)) return &quot;(double)&quot; + varValue;</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, Double.class)) return &quot;(double)&quot; + varValue;</span>
+
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, byte.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, Byte.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, short.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, Short.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, long.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.longValue()&quot;;</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, Long.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.longValue()&quot;;</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, float.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.floatValue()&quot;;</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, Float.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.floatValue()&quot;;</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, double.class)) return varValue + &quot;==null ? 0 : &quot; + varValue + &quot;.doubleValue()&quot;;</span>
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, Double.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.doubleValue()&quot;;</span>
+
+        //long
+<span class="fc bfc" id="L140" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, long.class, byte.class)) return &quot;(byte)&quot; + varValue;</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, long.class, Byte.class)) return &quot;(byte)&quot; + varValue;</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, long.class, short.class)) return &quot;(short)&quot; + varValue;</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, long.class, Short.class)) return &quot;(short)&quot; + varValue;</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, long.class, int.class)) return &quot;(int)&quot; + varValue;</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, long.class, Integer.class)) return &quot;(int)&quot; + varValue;</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, long.class, float.class)) return &quot;(float)&quot;+varValue;</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, long.class, Float.class)) return &quot;(float)&quot;+varValue;</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, long.class, double.class)) return &quot;(double)&quot;+varValue;</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, long.class, Double.class)) return &quot;(double)&quot;+varValue;</span>
+
+<span class="fc bfc" id="L151" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, byte.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, Byte.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, short.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, Short.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, int.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.intValue()&quot;;</span>
+<span class="fc bfc" id="L156" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, Integer.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.intValue()&quot;;</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, float.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.floatValue()&quot;;</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, Float.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.floatValue()&quot;;</span>
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, double.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.doubleValue()&quot;;</span>
+<span class="fc bfc" id="L160" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, Double.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.doubleValue()&quot;;</span>
+
+        //float
+<span class="fc bfc" id="L163" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, float.class, byte.class)) return &quot;(byte)&quot; + varValue;</span>
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, float.class, Byte.class)) return &quot;(byte)&quot; + varValue;</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, float.class, short.class)) return &quot;(short)&quot; + varValue;</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, float.class, Short.class)) return &quot;(short)&quot; + varValue;</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, float.class, int.class)) return &quot;(int)&quot; + varValue;</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, float.class, Integer.class)) return &quot;(int)&quot; + varValue;</span>
+<span class="fc bfc" id="L169" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, float.class, long.class)) return &quot;(long)&quot; + varValue;</span>
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, float.class, Long.class)) return &quot;(long)&quot; + varValue;</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, float.class, double.class)) return &quot;(double)&quot; + varValue;</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, float.class, Double.class)) return &quot;(double)&quot; + varValue;</span>
+
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Float.class, byte.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Float.class, Byte.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Float.class, short.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Float.class, Short.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Float.class, int.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.intValue()&quot;;</span>
+<span class="fc bfc" id="L179" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Float.class, Integer.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.intValue()&quot;;</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Float.class, long.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.longValue()&quot;;</span>
+<span class="fc bfc" id="L181" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Float.class, Long.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.longValue()&quot;;</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Float.class, double.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.doubleValue()&quot;;</span>
+<span class="fc bfc" id="L183" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Float.class, Double.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.doubleValue()&quot;;</span>
+
+        //double
+<span class="fc bfc" id="L186" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, double.class, byte.class)) return &quot;(byte)&quot; + varValue;</span>
+<span class="fc bfc" id="L187" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, double.class, Byte.class)) return &quot;(byte)&quot; + varValue;</span>
+<span class="fc bfc" id="L188" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, double.class, short.class)) return &quot;(short)&quot; + varValue;</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, double.class, Short.class)) return &quot;(short)&quot; + varValue;</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, double.class, int.class)) return &quot;(int)&quot; + varValue;</span>
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, double.class, Integer.class)) return &quot;(int)&quot; + varValue;</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, double.class, long.class)) return &quot;(long)&quot; + varValue;</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, double.class, Long.class)) return &quot;(long)&quot; + varValue;</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, double.class, float.class)) return &quot;(float)&quot; + varValue;</span>
+<span class="fc bfc" id="L195" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, double.class, Float.class)) return &quot;(float)&quot; + varValue;</span>
+
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Double.class, byte.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Double.class, Byte.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L199" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Double.class, short.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L200" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Double.class, Short.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Double.class, int.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.intValue()&quot;;</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Double.class, Integer.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.intValue()&quot;;</span>
+<span class="fc bfc" id="L203" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Double.class, long.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.longValue()&quot;;</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Double.class, Long.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.longValue()&quot;;</span>
+<span class="fc bfc" id="L205" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Double.class, float.class)) return varValue + &quot;==null ? 0 :&quot; + varValue + &quot;.floatValue()&quot;;</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Double.class, Float.class)) return varValue + &quot;==null ? null :&quot; + varValue + &quot;.floatValue()&quot;;</span>
+
+        //string number mapping ------------------------------------------------------------------------------------
+
+<span class="fc bfc" id="L210" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, boolean.class)) return varValue + &quot;==null ? false : Boolean.parseBoolean(&quot; + varValue + &quot;)&quot;;</span>
+<span class="fc bfc" id="L211" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, Boolean.class)) return varValue + &quot;==null ? null : Boolean.parseBoolean(&quot; + varValue + &quot;)&quot;;</span>
+<span class="fc bfc" id="L212" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, byte.class)) return varValue + &quot;==null ? 0 : Byte.parseByte(&quot; + varValue + &quot;)&quot;;</span>
+<span class="fc bfc" id="L213" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, Byte.class)) return varValue + &quot;==null ? null : Byte.parseByte(&quot; + varValue + &quot;)&quot;;</span>
+<span class="fc bfc" id="L214" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, short.class)) return varValue + &quot;==null ? 0 : Short.parseShort(&quot; + varValue + &quot;)&quot;;</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, Short.class)) return varValue + &quot;==null ? null : Short.parseShort(&quot; + varValue + &quot;)&quot;;</span>
+<span class="fc bfc" id="L216" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, int.class)) return varValue + &quot;==null ? 0 : Integer.parseInt(&quot; + varValue + &quot;)&quot;;</span>
+<span class="fc bfc" id="L217" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, Integer.class)) return varValue + &quot;==null ? null : Integer.parseInt(&quot; + varValue + &quot;)&quot;;</span>
+<span class="pc bpc" id="L218" title="1 of 2 branches missed.">        if (isTypeFromTo(processingEnv, source, destination, String.class, long.class)) return varValue + &quot;==null ? 0 : Long.parseLong(&quot; + varValue + &quot;)&quot;;</span>
+<span class="pc bpc" id="L219" title="1 of 2 branches missed.">        if (isTypeFromTo(processingEnv, source, destination, String.class, Long.class)) return varValue + &quot;==null ? null : Long.parseLong(&quot; + varValue + &quot;)&quot;;</span>
+<span class="fc bfc" id="L220" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, float.class)) return varValue + &quot;==null ? 0 : Float.parseFloat(&quot; + varValue + &quot;)&quot;;</span>
+<span class="fc bfc" id="L221" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, Float.class)) return varValue + &quot;==null ? null : Float.parseFloat(&quot; + varValue + &quot;)&quot;;</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, double.class)) return varValue + &quot;==null ? 0 : Double.parseDouble(&quot; + varValue + &quot;)&quot;;</span>
+<span class="fc bfc" id="L223" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, Double.class)) return varValue + &quot;==null ? null : Double.parseDouble(&quot; + varValue + &quot;)&quot;;</span>
+<span class="fc bfc" id="L224" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, char.class)) return varValue + &quot;==null ? '\\u0000' : &quot; + varValue + &quot;.charAt(0)&quot;;</span>
+<span class="fc bfc" id="L225" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, Character.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;.charAt(0)&quot;;</span>
+
+<span class="fc bfc" id="L227" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, boolean.class, String.class)) return varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L228" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Boolean.class, String.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L229" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, String.class)) return varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, String.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L231" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, String.class)) return varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, String.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L233" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, String.class)) return varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L234" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, String.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="pc bpc" id="L235" title="1 of 2 branches missed.">        if (isTypeFromTo(processingEnv, source, destination, long.class, String.class)) return varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L236" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, String.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L237" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, float.class, String.class)) return varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Float.class, String.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L239" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, double.class, String.class)) return varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L240" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Double.class, String.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L241" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, char.class, String.class)) return varValue + &quot;+\&quot;\&quot;&quot;;</span>
+<span class="fc bfc" id="L242" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Character.class, String.class)) return varValue + &quot;==null ? null : &quot; + varValue + &quot;+\&quot;\&quot;&quot;;</span>
+
+        //BigDecimal, BigInteger mapping ----------------------------------------------------------------------------
+
+<span class="fc bfc" id="L246" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, BigDecimal.class)) return &quot;new BigDecimal(&quot; + varValue + &quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L247" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, BigDecimal.class)) return varValue + &quot;==null ? null : new BigDecimal(&quot;+varValue+&quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L248" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, BigDecimal.class)) return &quot;new BigDecimal(&quot; + varValue + &quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L249" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, BigDecimal.class)) return varValue + &quot;==null ? null : new BigDecimal(&quot;+varValue+&quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L250" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, BigDecimal.class)) return &quot;new BigDecimal(&quot; + varValue + &quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L251" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, BigDecimal.class)) return varValue + &quot;==null ? null : new BigDecimal(&quot;+varValue+&quot;+\&quot;\&quot;)&quot;;</span>
+<span class="pc bpc" id="L252" title="1 of 2 branches missed.">        if (isTypeFromTo(processingEnv, source, destination, long.class, BigDecimal.class)) return &quot;new BigDecimal(&quot; + varValue + &quot;+\&quot;\&quot;)&quot;;</span>
+<span class="pc bpc" id="L253" title="1 of 2 branches missed.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, BigDecimal.class)) return varValue + &quot;==null ? null : new BigDecimal(&quot;+varValue+&quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L254" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, float.class, BigDecimal.class)) return &quot;new BigDecimal(&quot; + varValue + &quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L255" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Float.class, BigDecimal.class)) return varValue + &quot;==null ? null : new BigDecimal(&quot;+varValue+&quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L256" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, double.class, BigDecimal.class)) return &quot;new BigDecimal(&quot; + varValue + &quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L257" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Double.class, BigDecimal.class)) return varValue + &quot;==null ? null : new BigDecimal(&quot;+varValue+&quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L258" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, BigDecimal.class)) return varValue + &quot;==null ? null : new BigDecimal(&quot;+varValue+&quot;+\&quot;\&quot;)&quot;;</span>
+
+<span class="fc bfc" id="L260" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigDecimal.class, byte.class)) return varValue + &quot;==null ? 0 : &quot;+varValue+&quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L261" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigDecimal.class, Byte.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L262" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigDecimal.class, short.class)) return varValue + &quot;==null ? 0 : &quot;+varValue+&quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L263" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigDecimal.class, Short.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L264" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigDecimal.class, int.class)) return varValue + &quot;==null ? 0 : &quot;+varValue+&quot;.intValue()&quot;;</span>
+<span class="fc bfc" id="L265" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigDecimal.class, Integer.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.intValue()&quot;;</span>
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">        if (isTypeFromTo(processingEnv, source, destination, BigDecimal.class, long.class)) return varValue + &quot;==null ? 0 : &quot;+varValue+&quot;.longValue()&quot;;</span>
+<span class="pc bpc" id="L267" title="1 of 2 branches missed.">        if (isTypeFromTo(processingEnv, source, destination, BigDecimal.class, Long.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.longValue()&quot;;</span>
+<span class="fc bfc" id="L268" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigDecimal.class, float.class)) return varValue + &quot;==null ? 0 : &quot;+varValue+&quot;.floatValue()&quot;;</span>
+<span class="fc bfc" id="L269" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigDecimal.class, Float.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.floatValue()&quot;;</span>
+<span class="fc bfc" id="L270" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigDecimal.class, double.class)) return varValue + &quot;==null ? 0 : &quot;+varValue+&quot;.doubleValue()&quot;;</span>
+<span class="fc bfc" id="L271" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigDecimal.class, Double.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.doubleValue()&quot;;</span>
+<span class="fc bfc" id="L272" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigDecimal.class, String.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.toString()&quot;;</span>
+
+
+<span class="fc bfc" id="L275" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, byte.class, BigInteger.class)) return &quot;new BigInteger(&quot; + varValue + &quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L276" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Byte.class, BigInteger.class)) return varValue + &quot;==null ? null : new BigInteger(&quot;+varValue+&quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L277" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, short.class, BigInteger.class)) return &quot;new BigInteger(&quot; + varValue + &quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L278" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Short.class, BigInteger.class)) return varValue + &quot;==null ? null : new BigInteger(&quot;+varValue+&quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L279" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, int.class, BigInteger.class)) return &quot;new BigInteger(&quot; + varValue + &quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L280" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Integer.class, BigInteger.class)) return varValue + &quot;==null ? null : new BigInteger(&quot;+varValue+&quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L281" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, long.class, BigInteger.class)) return &quot;new BigInteger(&quot; + varValue + &quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L282" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, Long.class, BigInteger.class)) return varValue + &quot;==null ? null : new BigInteger(&quot;+varValue+&quot;+\&quot;\&quot;)&quot;;</span>
+<span class="fc bfc" id="L283" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, String.class, BigInteger.class)) return varValue + &quot;==null ? null : new BigInteger(&quot;+varValue+&quot;+\&quot;\&quot;)&quot;;</span>
+
+<span class="fc bfc" id="L285" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigInteger.class, byte.class)) return varValue + &quot;==null ? 0 : &quot;+varValue+&quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L286" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigInteger.class, Byte.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.byteValue()&quot;;</span>
+<span class="fc bfc" id="L287" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigInteger.class, short.class)) return varValue + &quot;==null ? 0 : &quot;+varValue+&quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L288" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigInteger.class, Short.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.shortValue()&quot;;</span>
+<span class="fc bfc" id="L289" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigInteger.class, int.class)) return varValue + &quot;==null ? 0 : &quot;+varValue+&quot;.intValue()&quot;;</span>
+<span class="fc bfc" id="L290" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigInteger.class, Integer.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.intValue()&quot;;</span>
+<span class="pc bpc" id="L291" title="1 of 2 branches missed.">        if (isTypeFromTo(processingEnv, source, destination, BigInteger.class, long.class)) return varValue + &quot;==null ? 0 : &quot;+varValue+&quot;.longValue()&quot;;</span>
+<span class="pc bpc" id="L292" title="1 of 2 branches missed.">        if (isTypeFromTo(processingEnv, source, destination, BigInteger.class, Long.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.longValue()&quot;;</span>
+<span class="fc bfc" id="L293" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigInteger.class, float.class)) return varValue + &quot;==null ? 0 : &quot;+varValue+&quot;.floatValue()&quot;;</span>
+<span class="fc bfc" id="L294" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigInteger.class, Float.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.floatValue()&quot;;</span>
+<span class="fc bfc" id="L295" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigInteger.class, double.class)) return varValue + &quot;==null ? 0 : &quot;+varValue+&quot;.doubleValue()&quot;;</span>
+<span class="fc bfc" id="L296" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigInteger.class, Double.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.doubleValue()&quot;;</span>
+<span class="fc bfc" id="L297" title="All 2 branches covered.">        if (isTypeFromTo(processingEnv, source, destination, BigInteger.class, String.class)) return varValue + &quot;==null ? null : &quot;+varValue+&quot;.toString()&quot;;</span>
+
+<span class="fc" id="L299">        return null;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

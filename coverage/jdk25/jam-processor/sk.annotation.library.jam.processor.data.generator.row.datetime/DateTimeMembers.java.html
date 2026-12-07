@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>DateTimeMembers.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.generator.row.datetime</a> &gt; <span class="el_source">DateTimeMembers.java</span></div><h1>DateTimeMembers.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.generator.row.datetime;
+
+import sk.annotation.library.jam.processor.sourcewriter.GeneratedMember;
+
+/**
+ * Source of the date-time helper members generated into a mapper.
+ * Values with a zone are moved into the system default zone by their instant, values without one are anchored
+ * in it; a time without date is read on today's date, a year / year-month at the start of the period.
+ */
+final class DateTimeMembers {
+	static final String ZONE = &quot;java.time.ZoneId.systemDefault()&quot;;
+	static final String ZONED = &quot;java.time.ZonedDateTime&quot;;
+	static final String XML = &quot;javax.xml.datatype.XMLGregorianCalendar&quot;;
+	static final String TEMPORAL = &quot;java.time.temporal.TemporalAccessor&quot;;
+	private static final String FORMATTER = &quot;java.time.format.DateTimeFormatter&quot;;
+
+<span class="fc" id="L17">	static final GeneratedMember PARSE = new GeneratedMember(&quot;dateTime_parse(String)&quot;, &quot;dateTime_parse&quot;,</span>
+			&quot;// Offset also without colon (\&quot;+0200\&quot;)&quot;
+					+ &quot;\nprivate final &quot; + FORMATTER + &quot; dateTime_ISO_DATE_TIME = new java.time.format.DateTimeFormatterBuilder()&quot;
+					+ &quot;\n\t\t.append(&quot; + FORMATTER + &quot;.ISO_DATE_TIME).optionalStart().appendOffset(\&quot;+HHMM\&quot;, \&quot;Z\&quot;).optionalEnd().toFormatter();&quot;
+					+ &quot;\nprivate final &quot; + FORMATTER + &quot; dateTime_ISO_TIME = new java.time.format.DateTimeFormatterBuilder()&quot;
+					+ &quot;\n\t\t.append(&quot; + FORMATTER + &quot;.ISO_TIME).optionalStart().appendOffset(\&quot;+HHMM\&quot;, \&quot;Z\&quot;).optionalEnd().toFormatter();&quot;
+					+ &quot;\n&quot;
+					+ &quot;\n// ISO-8601 text as the type it describes, null for blank text&quot;
+					+ &quot;\nprotected &quot; + TEMPORAL + &quot; dateTime_parse(String value) {&quot;
+					+ &quot;\n\tif (value == null || value.trim().isEmpty()) return null;&quot;
+					+ &quot;\n\tString text = value.trim();&quot;
+					+ &quot;\n\tif (text.indexOf('T') &gt;= 0) return dateTime_ISO_DATE_TIME.parseBest(text, java.time.ZonedDateTime::from, java.time.LocalDateTime::from);&quot;
+					+ &quot;\n\tif (text.indexOf(':') &gt;= 0) return dateTime_ISO_TIME.parseBest(text, java.time.OffsetTime::from, java.time.LocalTime::from);&quot;
+					+ &quot;\n\tint separator = text.indexOf('-', 1);&quot;
+					+ &quot;\n\t// Year.parse() would accept any number, e.g. \&quot;42\&quot;&quot;
+					+ &quot;\n\tif (!(separator &lt; 0 ? text : text.substring(0, separator)).matches(\&quot;\\\\d{4}|[+-]\\\\d{4,10}\&quot;)) {&quot;
+					+ &quot;\n\t\tthrow new java.time.format.DateTimeParseException(\&quot;Text is not an ISO-8601 date-time\&quot;, value, 0);&quot;
+					+ &quot;\n\t}&quot;
+					+ &quot;\n\tif (separator &lt; 0) return java.time.Year.parse(text);&quot;
+					+ &quot;\n\tif (text.indexOf('-', separator + 1) &lt; 0) return java.time.YearMonth.parse(text);&quot;
+					+ &quot;\n\treturn java.time.LocalDate.parse(text);&quot;
+					+ &quot;\n}&quot;);
+
+<span class="fc" id="L40">	static final GeneratedMember DATATYPE_FACTORY = new GeneratedMember(&quot;dateTime_datatypeFactory()&quot;, &quot;dateTime_datatypeFactory&quot;,</span>
+			&quot;// DatatypeFactory.newInstance() performs a service lookup on every call&quot;
+					+ &quot;\nprivate volatile javax.xml.datatype.DatatypeFactory dateTime_datatypeFactoryInstance;&quot;
+					+ &quot;\n&quot;
+					+ &quot;\nprotected javax.xml.datatype.DatatypeFactory dateTime_datatypeFactory() {&quot;
+					+ &quot;\n\tif (dateTime_datatypeFactoryInstance == null) {&quot;
+					+ &quot;\n\t\ttry {&quot;
+					+ &quot;\n\t\t\tdateTime_datatypeFactoryInstance = javax.xml.datatype.DatatypeFactory.newInstance();&quot;
+					+ &quot;\n\t\t} catch (javax.xml.datatype.DatatypeConfigurationException e) {&quot;
+					+ &quot;\n\t\t\tthrow new IllegalStateException(e);&quot;
+					+ &quot;\n\t\t}&quot;
+					+ &quot;\n\t}&quot;
+					+ &quot;\n\treturn dateTime_datatypeFactoryInstance;&quot;
+					+ &quot;\n}&quot;);
+
+	// Lexical XML Schema form keeps the type: xs:date, xs:time, xs:dateTime without timezone, xs:gYear, ...
+<span class="fc" id="L56">	static final GeneratedMember XML_LEXICAL = GeneratedMember.nullSafeMethod(XML, &quot;dateTime_xmlLexical&quot;, &quot;String&quot;,</span>
+			&quot;return dateTime_datatypeFactory().newXMLGregorianCalendar(value);&quot;, DATATYPE_FACTORY);
+
+<span class="fc" id="L59">	static final GeneratedMember XML_FROM_ZONED = toXml(ZONED,</span>
+			&quot;dateTime_datatypeFactory().newXMLGregorianCalendar(java.util.GregorianCalendar.from(value))&quot;, DATATYPE_FACTORY);
+
+<span class="fc" id="L62">	static final GeneratedMember TEMPORAL_TO_TEXT = toText(TEMPORAL, &quot;value.toString()&quot;);</span>
+
+	private DateTimeMembers() {
+	}
+
+	static GeneratedMember toZoned(String paramType, String expression, GeneratedMember... dependencies) {
+<span class="fc" id="L68">		return toZonedBody(paramType, &quot;return &quot; + expression + &quot;;&quot;, dependencies);</span>
+	}
+
+	static GeneratedMember toZonedBody(String paramType, String body, GeneratedMember... dependencies) {
+<span class="fc" id="L72">		return GeneratedMember.nullSafeMethod(ZONED, &quot;dateTime_toZoned&quot;, paramType, body, dependencies);</span>
+	}
+
+	static GeneratedMember fromZoned(String returnType, String name, String expression) {
+<span class="fc" id="L76">		return GeneratedMember.nullSafeMethod(returnType, name, ZONED, &quot;return &quot; + expression + &quot;;&quot;);</span>
+	}
+
+	static GeneratedMember toText(String paramType, String expression) {
+<span class="fc" id="L80">		return GeneratedMember.nullSafeMethod(&quot;String&quot;, &quot;dateTime_toText&quot;, paramType, &quot;return &quot; + expression + &quot;;&quot;);</span>
+	}
+
+	static GeneratedMember toXml(String paramType, String expression, GeneratedMember... dependencies) {
+<span class="fc" id="L84">		return toXmlBody(paramType, &quot;return &quot; + expression + &quot;;&quot;, dependencies);</span>
+	}
+
+	static GeneratedMember toXmlBody(String paramType, String body, GeneratedMember... dependencies) {
+<span class="fc" id="L88">		return GeneratedMember.nullSafeMethod(XML, &quot;dateTime_toXml&quot;, paramType, body, dependencies);</span>
+	}
+
+	static GeneratedMember toXmlLexical(String paramType, String lexicalExpression) {
+<span class="fc" id="L92">		return toXml(paramType, &quot;dateTime_xmlLexical(&quot; + lexicalExpression + &quot;)&quot;, XML_LEXICAL);</span>
+	}
+
+	static String format(String formatter, String value) {
+<span class="fc" id="L96">		return FORMATTER + &quot;.&quot; + formatter + &quot;.format(&quot; + value + &quot;)&quot;;</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

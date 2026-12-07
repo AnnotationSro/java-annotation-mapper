@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>DeclaredMethodSourceInfo.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.generator.method</a> &gt; <span class="el_source">DeclaredMethodSourceInfo.java</span></div><h1>DeclaredMethodSourceInfo.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.generator.method;
+
+import sk.annotation.library.jam.processor.Constants;
+import sk.annotation.library.jam.processor.data.MapperClassInfo;
+import sk.annotation.library.jam.processor.data.MethodCallApi;
+import sk.annotation.library.jam.processor.data.TypeWithVariableInfo;
+import sk.annotation.library.jam.processor.data.keys.MethodConfigKey;
+import sk.annotation.library.jam.processor.data.mapi.MethodApiFullSyntax;
+import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.utils.NameUtils;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+import sk.annotation.library.jam.processor.utils.annotations.AnnotationValueUtils;
+import sk.annotation.library.jam.processor.utils.annotations.data.AnnotationMapperConfig;
+import sk.annotation.library.jam.processor.utils.commons.StringUtils;
+import sk.annotation.library.jam.utils.MapperRunCtxData;
+import sk.annotation.library.jam.utils.MapperRunCtxDataHolder;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.ExecutableElement;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Objects;
+
+/*
+ Used for declaration input values, so the most important things can be wrapped
+ each input method is remaked as follows:
+
+ declared public method =&gt; mirror method, that is actually fully created
+
+ public Obj transf(Obj in);
+   =&gt; public Obj _transf(Obj in, @Return Obj ret) {....}
+   implementation is :
+
+
+ public Obj transf(Obj in, @Return Obj ret);
+   =&gt; public Obj _transf(Obj in, @Return Obj ret) {....}
+
+
+* */
+public class DeclaredMethodSourceInfo extends AbstractMethodSourceInfo {
+
+<span class="fc" id="L43">	final protected List&lt;MethodCallApi&gt; requiredMethods = new LinkedList&lt;&gt;();</span>
+
+	public List&lt;MethodCallApi&gt; getRequiredMethods() {
+<span class="fc" id="L46">		return requiredMethods;</span>
+	}
+
+	final protected ExecutableElement method;
+	final protected MethodConfigKey methodConfigKey;
+	public MethodConfigKey getMethodConfigKey() {
+<span class="fc" id="L52">		return methodConfigKey;</span>
+	}
+
+	final protected AnnotationMapperConfig customMethodConfig;
+	public AnnotationMapperConfig getCustomMethodConfig() {
+<span class="fc" id="L57">		return customMethodConfig;</span>
+	}
+
+	public DeclaredMethodSourceInfo(MapperClassInfo ownerClassInfo, MethodApiFullSyntax methodApiParams, ProcessingEnvironment processingEnv, ExecutableElement method) {
+<span class="fc" id="L61">		super(ownerClassInfo, methodApiParams);</span>
+<span class="fc" id="L62">		this.method = method;</span>
+<span class="fc" id="L63">		this.methodApiFullSyntax.getModifiers().addAll(method.getModifiers());</span>
+<span class="fc" id="L64">		super.methodApiFullSyntax.getAnnotations().getOrAddAnnotation(Constants.annotationOverride);</span>
+<span class="fc" id="L65">		this. methodConfigKey = new MethodConfigKey(ownerClassInfo.topMethodsRegistrator.registerTopMethod(method, ownerClassInfo), method, this);</span>
+
+		////////////////////////////////////////////////////////
+		// 1)  Create MethodConfigKey
+<span class="fc" id="L69">		this.customMethodConfig = AnnotationValueUtils.resolveAnnotationMapperConfig(processingEnv, method);</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">		if (customMethodConfig != null) {</span>
+<span class="fc" id="L71">			methodConfigKey.setWithCustomConfig(true);</span>
+			// if custom methods are here, we need to have MethodContextFeature
+		}
+<span class="fc" id="L74">	}</span>
+
+	@Override
+	public void registerImports(ProcessingEnvironment processingEnv, ImportsTypeDefinitions imports) {
+<span class="fc" id="L78">		super.registerImports(processingEnv, imports);</span>
+<span class="fc" id="L79">		Constants.typeMapperRunCtxDataHolder.registerImports(processingEnv, imports);</span>
+<span class="fc" id="L80">		Constants.typeMapperRunCtxData.registerImports(processingEnv, imports);</span>
+<span class="fc" id="L81">	}</span>
+
+	public void analyzeAndGenerateDependMethods(ProcessingEnvironment processingEnv) {
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">		if (!requiredMethods.isEmpty()) {</span>
+<span class="nc" id="L85">			return;</span>
+		}
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">		if (methodApiFullSyntax.getReturnType() == null) return; // body will be empty</span>
+
+		////////////////////////////////////////////////////////
+		// 2)  analyze neccessary fields + return Type
+<span class="fc" id="L91">		List&lt;TypeWithVariableInfo&gt; inputParams = methodApiFullSyntax.getRequiredParams();</span>
+<span class="fc" id="L92">		varRet = null;</span>
+<span class="fc" id="L93">		int numInputParams = inputParams.size();</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">		if (methodApiFullSyntax.isReturnLastParam()) {</span>
+<span class="fc" id="L95">			numInputParams--;</span>
+<span class="fc" id="L96">			varRet = inputParams.get(numInputParams);</span>
+		} else {
+<span class="fc" id="L98">			String variableName = NameUtils.findBestName(methodApiFullSyntax.getParams(), &quot;ret&quot;);</span>
+<span class="fc" id="L99">			TypeWithVariableInfo variable = new TypeWithVariableInfo(variableName, methodApiFullSyntax.getReturnType());</span>
+<span class="fc" id="L100">			varRet = new TypeWithVariableInfo(variable.getVariableName(), variable.getVariableType(), null, true);</span>
+		}
+
+		////////////////////////////////////////////////////////
+		// 3) Create neccessary transformation methods for analyzed input parameters
+<span class="fc bfc" id="L105" title="All 2 branches covered.">		for (int i = 0; i &lt; numInputParams; i++) {</span>
+
+			// 3a) Create methodApiKey
+<span class="fc bfc" id="L108" title="All 4 branches covered.">			MethodCallApi methodCallApi = findOrCreateOwnMethod(processingEnv, methodConfigKey, null, inputParams.get(i).getVariableType(), varRet.getVariableType(), this.methodApiFullSyntax.isReturnLastParamRequired() || i &gt; 0);</span>
+
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">			if (methodCallApi == null) {</span>
+<span class="nc" id="L111">				throw new IllegalStateException(&quot;test&quot;);</span>
+			}
+
+			// If method still doesnt exist, its wrong !!
+<span class="fc" id="L115">			requiredMethods.add(methodCallApi);</span>
+
+			// If method is generated by us, run analysis with own settings
+<span class="fc bfc" id="L118" title="All 2 branches covered.">			if (methodCallApi.getOutGeneratedMethod() != null) {</span>
+<span class="fc" id="L119">				methodCallApi.getOutGeneratedMethod().analyzeAndGenerateDependMethods(processingEnv, methodConfigKey, this);</span>
+			}
+		}
+
+
+//		// Update own body
+//		analyzeAndGenerateDependMethods(processingEnv, methodConfigKey, this);
+<span class="fc" id="L126">	}</span>
+
+	@Override
+	protected void analyzeAndGenerateDependMethods(ProcessingEnvironment processingEnv, MethodConfigKey forMethodConfig) {
+		// nothing :)
+<span class="nc" id="L131">	}</span>
+
+	protected void writeSourceCodeBodyReturn(SourceGeneratorContext ctx) {
+		// nothing :)
+<span class="fc" id="L135">	}</span>
+
+	@Override
+	public boolean canCallInterceptors() {
+<span class="nc" id="L139">		return false;</span>
+	}
+
+	@Override
+	public boolean writeSourceCode(SourceGeneratorContext ctx) {
+<span class="fc bfc" id="L144" title="All 4 branches covered.">		if (this.requiredMethods.size() == 1 &amp;&amp; this.requiredMethods.get(0).getRowFieldGenerator()!=null) {</span>
+<span class="fc" id="L145">			methodApiFullSyntax.getRequiredParams().get(0);</span>
+<span class="fc" id="L146">			SimpleMethodApi_RowTransform_SourceInfo sourceInfo = new SimpleMethodApi_RowTransform_SourceInfo(ownerClassInfo, methodApiFullSyntax, this.requiredMethods.get(0).getRowFieldGenerator());</span>
+<span class="fc" id="L147">			sourceInfo.writeSourceCode(ctx);</span>
+//			ctx.pw.print(&quot;\nreturn &quot; + this.requiredMethods.get(0).getRowFieldGenerator().generateRowTransform(ctx, sourceType, destinationType, methodApiFullSyntax.getRequiredParams().get(0).getVariableName()) + &quot;;&quot;);
+<span class="fc" id="L149">			return true;</span>
+		}
+
+<span class="fc bfc" id="L152" title="All 2 branches covered.">		if (this.unwrapModeEnabled) return false;</span>
+<span class="fc" id="L153">		return super.writeSourceCode(ctx);</span>
+	}
+
+	@Override
+	protected void writeSourceCodeBody(SourceGeneratorContext ctx) {
+
+		// Init context ...
+<span class="fc" id="L160">		List&lt;TypeWithVariableInfo&gt; bodyVariableNames = new LinkedList&lt;&gt;();</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">		for (TypeWithVariableInfo param : methodApiFullSyntax.getParams()) {</span>
+<span class="fc" id="L162">			usedNames.add(param.getVariableName());</span>
+<span class="fc" id="L163">			bodyVariableNames.add(param);</span>
+<span class="fc" id="L164">		}</span>
+
+<span class="pc bpc" id="L166" title="1 of 4 branches missed.">		if (methodConfigKey != null &amp;&amp; ownerClassInfo.getFeatures().isRequiredInputWithMethodId()) {</span>
+<span class="fc" id="L167">			bodyVariableNames.add(new TypeWithVariableInfo(methodConfigKey.getForTopMethod(), Constants.methodParamInfo_ctxForMethodId));</span>
+		}
+
+<span class="pc bpc" id="L170" title="1 of 4 branches missed.">		if (varCtxVariable == null &amp;&amp; ownerClassInfo.getFeatures().isRequiredInputWithContextData()) {</span>
+<span class="fc" id="L171">			String bestName = NameUtils.findBestNameAndUpdateSet(usedNames, Constants.methodParamInfo_ctxForRunData.getVariableName());</span>
+<span class="fc" id="L172">			varCtxVariable = new TypeWithVariableInfo(bestName, Constants.methodParamInfo_ctxForRunData);</span>
+<span class="fc" id="L173">			bodyVariableNames.add(varCtxVariable);</span>
+
+<span class="fc" id="L175">			ctx.pw.print(&quot;\n&quot;);</span>
+<span class="fc" id="L176">			varCtxVariable.writeSourceCode(ctx, true, false);</span>
+<span class="fc" id="L177">			ctx.pw.print(&quot; = &quot;);</span>
+<span class="pc bpc" id="L178" title="1 of 2 branches missed.">			if (!ownerClassInfo.getFeatures().isDisabled_SHARED_CONTEXT_DATA_IN_SUB_MAPPER()) {</span>
+<span class="fc" id="L179">				ctx.pw.print(MapperRunCtxDataHolder.class.getSimpleName());</span>
+<span class="fc" id="L180">				ctx.pw.print(&quot;.data.get();&quot;);</span>
+			} else {
+<span class="nc" id="L182">				ctx.pw.print(&quot;new &quot;);</span>
+<span class="nc" id="L183">				varCtxVariable.getVariableType().writeSourceCode(ctx);</span>
+				//ctx.pw.print(MapperRunCtxData.class.getSimpleName());
+<span class="nc" id="L185">				ctx.pw.print(&quot;();&quot;);</span>
+			}
+		}
+<span class="fc" id="L188">		String mngCtx = null;</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">		if (!ownerClassInfo.getFeatures().isDisabled_SHARED_CONTEXT_DATA_IN_SUB_MAPPER()) {</span>
+<span class="fc" id="L190">			mngCtx = NameUtils.findBestNameAndUpdateSet(this.usedNames, &quot;mng&quot; + StringUtils.capitalize(varCtxVariable.getVariableName()));</span>
+<span class="fc" id="L191">			ctx.pw.print(&quot;\nboolean &quot; + mngCtx + &quot; = &quot; + varCtxVariable.getVariableName() + &quot;==&quot;+ TypeUtils.createNullValue(varCtxVariable.getVariableType().getType(ctx.processingEnv))+&quot;;&quot;);</span>
+<span class="fc" id="L192">			ctx.pw.print(&quot;\n\ntry {&quot;);</span>
+<span class="fc" id="L193">			ctx.pw.levelSpaceUp();</span>
+<span class="fc" id="L194">			ctx.pw.print(&quot;\nif (&quot; + mngCtx + &quot;) {\n\t&quot;);</span>
+<span class="fc" id="L195">			ctx.pw.print(varCtxVariable.getVariableName());</span>
+<span class="fc" id="L196">			ctx.pw.print(&quot; = &quot;);</span>
+<span class="fc" id="L197">			ctx.pw.print(&quot;new &quot; + MapperRunCtxData.class.getSimpleName() + &quot;();&quot;);</span>
+<span class="fc" id="L198">			ctx.pw.print(&quot;\n\t&quot; + MapperRunCtxDataHolder.class.getSimpleName() + &quot;.data.set(&quot; + varCtxVariable.getVariableName() + &quot;);&quot;);</span>
+<span class="fc" id="L199">			ctx.pw.print(&quot;\n}&quot;);</span>
+		}
+
+		// register requiredContextValues
+<span class="fc bfc" id="L203" title="All 2 branches covered.">		for (TypeWithVariableInfo ctxParam : methodApiFullSyntax.getParams()) {</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">			if (ctxParam.getHasContextKey() != null) {</span>
+<span class="pc bpc" id="L205" title="1 of 2 branches missed.">				if (MethodCallApi.ctx_equals(Constants.methodParamInfo_ctxForRunData, ctxParam)) continue;</span>
+<span class="fc" id="L206">				ctx.pw.printNewLine();</span>
+<span class="fc" id="L207">				ctxParam.genSourceForPutContext(ctx, ctxParam.getVariableName(), this);</span>
+<span class="fc" id="L208">				ctx.pw.print(&quot;;&quot;);</span>
+			}
+<span class="fc" id="L210">		}</span>
+<span class="fc" id="L211">		ctx.pw.printNewLine();</span>
+
+		// Call transformation methods ...
+<span class="fc bfc" id="L214" title="All 2 branches covered.">		if (!methodApiFullSyntax.isReturnLastParam()) {</span>
+<span class="fc" id="L215">			ctx.pw.print(&quot;\n&quot;);</span>
+<span class="fc" id="L216">			varRet.writeSourceCode(ctx, true, false);</span>
+<span class="fc" id="L217">			ctx.pw.print(&quot; = &quot;+TypeUtils.createNullValue(varRet.getVariableType().getType(ctx.processingEnv))+&quot;;&quot;);</span>
+		}
+
+<span class="fc" id="L220">		int i = 0;</span>
+<span class="fc" id="L221">		List&lt;TypeWithVariableInfo&gt; inputParams = methodApiFullSyntax.getRequiredParams();</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">		for (MethodCallApi methodCallApi : requiredMethods) {</span>
+			// 3a) Create methodApiKey
+<span class="fc" id="L224">			List&lt;TypeWithVariableInfo&gt; paramsForApi = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L225">			paramsForApi.add(inputParams.get(i++));</span>
+<span class="fc" id="L226">			paramsForApi.add(varRet);</span>
+<span class="fc" id="L227">			ctx.pw.print(&quot;\n&quot;);</span>
+<span class="fc" id="L228">			ctx.pw.print(varRet.getVariableName());</span>
+<span class="fc" id="L229">			ctx.pw.print(&quot; = &quot;);</span>
+<span class="fc" id="L230">			methodCallApi.genSourceForCallWithVariableParams(ctx, paramsForApi, bodyVariableNames, this);</span>
+<span class="fc" id="L231">			ctx.pw.print(&quot;;&quot;);</span>
+<span class="fc" id="L232">		}</span>
+
+<span class="fc" id="L234">		ctx.pw.print(&quot;\nreturn &quot; + varRet.getVariableName() + &quot;;&quot;);</span>
+
+		// clear context ...
+<span class="pc bpc" id="L237" title="1 of 4 branches missed.">		if (mngCtx != null &amp;&amp; !ownerClassInfo.getFeatures().isDisabled_SHARED_CONTEXT_DATA_IN_SUB_MAPPER()) {</span>
+<span class="fc" id="L238">			ctx.pw.levelSpaceDown();</span>
+<span class="fc" id="L239">			ctx.pw.print(&quot;\n}&quot;);</span>
+<span class="fc" id="L240">			ctx.pw.print(&quot;\nfinally {&quot;);</span>
+<span class="fc" id="L241">			ctx.pw.print(&quot;\n\tif (&quot; + mngCtx + &quot;) &quot; + MapperRunCtxDataHolder.class.getSimpleName() + &quot;.data.remove();&quot;);</span>
+<span class="fc" id="L242">			ctx.pw.print(&quot;\n}\n&quot;);</span>
+		}
+<span class="fc" id="L244">	}//*/</span>
+
+
+<span class="fc" id="L247">	private boolean unwrapModeEnabled = false;</span>
+	private boolean canUnwrapMethod(ProcessingEnvironment processingEnv) {
+//	    if (true) return false;
+<span class="pc bpc" id="L250" title="1 of 2 branches missed.">		if (requiredMethods.size() != 1) return false;</span>
+
+<span class="fc" id="L252">		MethodCallApi methodCallApi = requiredMethods.get(0);</span>
+<span class="pc bpc" id="L253" title="1 of 2 branches missed.">		if (methodCallApi.getRowFieldGenerator()!=null) return false;</span>
+
+<span class="fc bfc" id="L255" title="All 2 branches covered.">		if (StringUtils.isNotEmpty(methodCallApi.getPathToSyntax())) return false;</span>
+
+		// ak Extended features are enabled !!!
+<span class="pc bpc" id="L258" title="1 of 2 branches missed.">		if (ownerClassInfo.getFeatures().isRequiredInputWithMethodId()) return false;</span>
+<span class="pc bpc" id="L259" title="1 of 2 branches missed.">		if (ownerClassInfo.getFeatures().isRequiredInputWithContextData()) return false;</span>
+<span class="pc bpc" id="L260" title="1 of 2 branches missed.">		if (!ownerClassInfo.getFeatures().isDisabled_SHARED_CONTEXT_DATA_IN_SUB_MAPPER()) return false;</span>
+<span class="pc bpc" id="L261" title="1 of 2 branches missed.">		if (!ownerClassInfo.getFeatures().isDisabled_CYCLIC_MAPPING()) return false;</span>
+<span class="fc bfc" id="L262" title="All 2 branches covered.">		if (methodCallApi.getOutGeneratedMethod()==null) return false;</span>
+
+		// ak ApiKey su rozne
+<span class="pc bpc" id="L265" title="1 of 2 branches missed.">		if (methodCallApi.getMethodSyntax() == null) return false;</span>
+<span class="fc bfc" id="L266" title="All 2 branches covered.">		if (!Objects.equals(this.methodApiFullSyntax.getApiKey(), methodCallApi.getMethodSyntax().getApiKey())) return false;</span>
+
+		// return typ settings is different
+<span class="pc bpc" id="L269" title="1 of 2 branches missed.">		if (this.methodApiFullSyntax.isReturnLastParamRequired() != methodCallApi.getMethodSyntax().isReturnLastParamRequired())</span>
+<span class="nc" id="L270">			return false;</span>
+
+		// if unwrapped methods has multiple variants or using!
+<span class="pc bpc" id="L273" title="1 of 2 branches missed.">		if (methodCallApi.getOutGeneratedMethod() == this) return false;</span>
+<span class="pc bpc" id="L274" title="1 of 2 branches missed.">		if (methodCallApi.getOutGeneratedMethod().hasMultipleVariants(processingEnv)) return false;</span>
+<span class="pc bpc" id="L275" title="1 of 2 branches missed.">		if (methodCallApi.getOutGeneratedMethod() instanceof DeclaredMethodSourceInfo) {</span>
+//			if (!((DeclaredMethodSourceInfo)methodCallApi.getOutGeneratedMethod()).canUnwrapMethod(processingEnv)) return false;
+		}
+
+		// todo: Mali by sme testovat, ci je potrebne definovat typ metody na vstupe, lebo obsahuje @MapperConfig()
+
+//        if (!Objects.equals(methodCallApi.getMethodSyntax().getApiKey(), this.methodApiFullSyntax.getApiKey()))
+//            return;//ApiKey is the same
+
+
+		// unwrap =&gt;
+<span class="fc" id="L286">		return true;</span>
+	}
+
+	public boolean tryUnwrapMethods(ProcessingEnvironment processingEnv) {
+<span class="pc bpc" id="L290" title="1 of 4 branches missed.">		if (this.requiredMethods.size() == 1 &amp;&amp; this.requiredMethods.get(0).getRowFieldGenerator()!=null) return false;</span>
+
+<span class="fc bfc" id="L292" title="All 2 branches covered.">		if (!canUnwrapMethod(processingEnv)) return false;</span>
+
+<span class="fc" id="L294">		this.unwrapModeEnabled = true;</span>
+<span class="fc" id="L295">		MethodCallApi methodCallApi = requiredMethods.get(0);</span>
+		// unwrap =&gt;
+<span class="fc" id="L297">		methodCallApi.getMethodSyntax().setName(methodApiFullSyntax.getName());</span>
+<span class="fc" id="L298">		methodCallApi.getMethodSyntax().getAnnotations().mergeValues(methodApiFullSyntax.getAnnotations());</span>
+<span class="fc" id="L299">		methodCallApi.getMethodSyntax().getModifiers().clear();</span>
+<span class="fc" id="L300">		methodCallApi.getMethodSyntax().getModifiers().addAll(methodApiFullSyntax.getModifiers());</span>
+<span class="fc" id="L301">		methodCallApi.getMethodSyntax().getParams().clear();</span>
+<span class="fc" id="L302">		methodCallApi.getMethodSyntax().getParams().addAll(methodApiFullSyntax.getParams());</span>
+//        methodCallApi.getMethodSyntax().getParams().addAll(methodCallApi.getOutGeneratedMethod().getMethodApiFullSyntax().getParams());
+//		if (methodCallApi.getMethodSyntax().isReturnLastParamRequired() != methodApiFullSyntax.isReturnLastParamRequired()) {
+//			if (!methodCallApi.getMethodSyntax().isReturnLastParamRequired()) {
+//				Iterator&lt;TypeWithVariableInfo&gt; iterator = methodCallApi.getMethodSyntax().getParams().iterator();
+//				while (iterator.hasNext()) {
+//					TypeWithVariableInfo next = iterator.next();
+//					if (next.isMarkedAsReturn()) {
+//						iterator.remove();
+//						methodCallApi.getMethodSyntax().setReturnLastParam(false);
+//						break;
+//					}
+//				}
+//			}
+//		}
+<span class="fc" id="L317">		return true;</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

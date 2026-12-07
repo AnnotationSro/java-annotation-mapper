@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>TypeInfo.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data</a> &gt; <span class="el_source">TypeInfo.java</span></div><h1>TypeInfo.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data;
+
+import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGenerator;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.sourcewriter.SourceRegisterImports;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+import sk.annotation.library.jam.processor.utils.commons.StringUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.type.NoType;
+import javax.lang.model.type.TypeMirror;
+import java.util.Objects;
+
+public class TypeInfo implements SourceRegisterImports, SourceGenerator {
+	public TypeMirror type;
+	private Class clsType;
+
+	public Class getClsType() {
+<span class="fc" id="L20">		return clsType;</span>
+	}
+
+	private String rawName;
+
+	public TypeInfo(ProcessingEnvironment processingEnv, String cls) {
+<span class="nc" id="L26">		this(TypeUtils.convertToTypeMirror(processingEnv, cls));</span>
+
+<span class="nc bnc" id="L28" title="All 4 branches missed.">		if (clsType==null &amp;&amp; type==null) {</span>
+			try {
+<span class="nc" id="L30">				Class.forName(cls);</span>
+<span class="nc" id="L31">			} catch (ClassNotFoundException e) {</span>
+<span class="nc" id="L32">				throw new IllegalStateException(e);</span>
+<span class="nc" id="L33">			}</span>
+		}
+<span class="nc" id="L35">	}</span>
+	public TypeInfo(Class cls) {
+<span class="fc" id="L37">		this(cls,null);</span>
+<span class="fc" id="L38">	}</span>
+	public TypeInfo(TypeMirror type) {
+<span class="fc" id="L40">		this(null, type);</span>
+<span class="fc" id="L41">	}</span>
+<span class="fc" id="L42">	public TypeInfo(Class cls, TypeMirror type) {</span>
+<span class="fc" id="L43">		this.clsType = cls;</span>
+<span class="fc" id="L44">		this.type = TypeUtils.unwrapWildCardType(type);</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">		if (type!=null) rawName = TypeUtils.toSourceName(type);</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">		else if (clsType != null) rawName = clsType.getCanonicalName();</span>
+<span class="fc" id="L47">	}</span>
+	static public TypeInfo analyzeReturnType(TypeMirror type) {
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">		if (type == null) return null;</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">		if (type instanceof NoType) return null;</span>
+<span class="fc" id="L51">		return new TypeInfo(type);</span>
+	}
+
+	public TypeMirror getType(ProcessingEnvironment processingEnv) {
+<span class="pc bpc" id="L55" title="1 of 4 branches missed.">		if (type == null &amp;&amp; processingEnv!=null) {</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">			if (clsType == null) return null;</span>
+<span class="fc" id="L57">			type = TypeUtils.convertToTypeMirror(processingEnv, clsType);</span>
+		}
+
+<span class="fc" id="L60">		return type;</span>
+	}
+
+<span class="fc" id="L63">	private Boolean _isArray = null;</span>
+	public boolean isArray(ProcessingEnvironment processingEnv) {
+<span class="fc bfc" id="L65" title="All 2 branches covered.">		if (_isArray == null) {</span>
+<span class="fc" id="L66">		 _isArray = TypeUtils.isArrayType(processingEnv, getType(processingEnv));</span>
+		}
+<span class="fc" id="L68">		return _isArray;</span>
+	}
+
+
+	@Override
+	public void registerImports(ProcessingEnvironment processingEnv, ImportsTypeDefinitions imports) {
+<span class="fc" id="L74">		imports.registerImports(processingEnv, getType(processingEnv));</span>
+<span class="fc" id="L75">	}</span>
+
+	public boolean writeSourceCode(SourceGeneratorContext ctx, boolean methodDeclaration) {
+<span class="fc" id="L78">		TypeMirror type = getType(ctx.processingEnv);</span>
+<span class="fc" id="L79">		String resolvedType = ctx.javaClassWriter.imports.resolveType(type);</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">		if (!methodDeclaration) {</span>
+			// Temporary workaround for generics in methods (Kotlin): remove not supported constructions &quot;? extends &quot;
+<span class="fc" id="L82">			resolvedType = StringUtils.replace(resolvedType, &quot;? extends &quot;, &quot;&quot;).trim();</span>
+		}
+<span class="fc" id="L84">		ctx.pw.print(resolvedType);</span>
+<span class="fc" id="L85">		return true;</span>
+	}
+	@Override
+	public boolean writeSourceCode(SourceGeneratorContext ctx) {
+<span class="fc" id="L89">		return writeSourceCode(ctx, false);</span>
+	}
+
+	@Override
+	public boolean equals(Object o) {
+<span class="nc bnc" id="L94" title="All 2 branches missed.">		if (this == o) return true;</span>
+<span class="nc bnc" id="L95" title="All 4 branches missed.">		if (o == null || getClass() != o.getClass()) return false;</span>
+<span class="nc" id="L96">		TypeInfo typeInfo = (TypeInfo) o;</span>
+<span class="nc" id="L97">		return Objects.equals(rawName, typeInfo.rawName);</span>
+	}
+
+	@Override
+	public int hashCode() {
+<span class="fc" id="L102">		return Objects.hash(rawName);</span>
+	}
+
+	@Deprecated
+	public String getSimpleClassName() {
+<span class="nc" id="L107">		return null;</span>
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

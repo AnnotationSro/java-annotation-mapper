@@ -1,0 +1,725 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>MapperClassInfo.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data</a> &gt; <span class="el_source">MapperClassInfo.java</span></div><h1>MapperClassInfo.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data;
+
+import sk.annotation.library.jam.annotations.InstanceFactory;
+import sk.annotation.library.jam.annotations.Mapper;
+import sk.annotation.library.jam.processor.Constants;
+import sk.annotation.library.jam.processor.data.generator.method.AbstractMethodSourceInfo;
+import sk.annotation.library.jam.processor.data.generator.method.DeclaredMethodSourceInfo;
+import sk.annotation.library.jam.processor.data.keys.MethodConfigKey;
+import sk.annotation.library.jam.processor.data.mapi.MethodApiFullSyntax;
+import sk.annotation.library.jam.processor.data.mapi.MethodApiKey;
+import sk.annotation.library.jam.processor.data.mapi.MethodInfo;
+import sk.annotation.library.jam.processor.sourcewriter.GeneratedMember;
+import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
+import sk.annotation.library.jam.processor.utils.*;
+import sk.annotation.library.jam.processor.utils.annotations.AnnotationValueUtils;
+import sk.annotation.library.jam.processor.utils.annotations.data.AnnotationMapperConfig;
+import sk.annotation.library.jam.processor.utils.commons.ExceptionUtils;
+import sk.annotation.library.jam.processor.utils.commons.StringUtils;
+import sk.annotation.library.jam.utils.MapperUtil;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.*;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.ElementFilter;
+import javax.tools.Diagnostic;
+import java.util.*;
+
+public class MapperClassInfo {
+
+<span class="fc" id="L31">    final protected Set&lt;String&gt; usedNames = new HashSet&lt;&gt;(); // in method context !!!</span>
+
+<span class="fc" id="L33">    static public Map&lt;String, Optional&lt;MapperClassInfo&gt;&gt; cache = new HashMap&lt;&gt;();</span>
+
+
+    private String fullClassName;
+    private String simpleClassName;
+    final List&lt;AnnotationMapperConfig&gt; classAndPackageConfigurations;
+
+    static public MapperClassInfo getOrCreate(ProcessingEnvironment processingEnv, TypeElement element) {
+<span class="fc" id="L41">        String fullNamePath = ElementUtils.getQualifiedName(element);</span>
+<span class="fc" id="L42">        Optional&lt;MapperClassInfo&gt; ofRet = cache.get(fullNamePath);</span>
+<span class="pc bpc" id="L43" title="1 of 2 branches missed.">        if (ofRet == null) {</span>
+            try {
+<span class="fc" id="L45">                ofRet = Optional.of(new MapperClassInfo(processingEnv, element));</span>
+<span class="nc" id="L46">            } catch (Exception e) {</span>
+<span class="nc" id="L47">                ofRet = Optional.empty();</span>
+<span class="nc" id="L48">                processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, ExceptionUtils.getStackTrace(e));</span>
+<span class="fc" id="L49">            }</span>
+        }
+
+<span class="fc" id="L52">        return ofRet.orElse(null);</span>
+    }
+
+
+    final public TypeElement parentElement;
+    final public Mapper jamMapperConfig;
+    final public boolean parentTypeAsAbstractClass;
+
+<span class="fc" id="L60">    final public List&lt;Element&gt; canUseInCustomer = new LinkedList&lt;&gt;();</span>
+
+    final public ImportsTypeDefinitions imports;
+<span class="fc" id="L63">    final private Set&lt;Modifier&gt; mapperModifiers = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc" id="L64">    final public List&lt;FieldInfo&gt; fieldsToImplement = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L65">    public ConstantsMethodGeneratorInfo topMethodsRegistrator = new ConstantsMethodGeneratorInfo();</span>
+
+
+    final public AnnotationsInfo generateAnnotations;
+
+    final protected FeatureSourceUtils features;
+
+
+<span class="fc" id="L73">    private MapperClassInfo(ProcessingEnvironment processingEnv, TypeElement element) {</span>
+<span class="fc" id="L74">        this.parentElement = element;</span>
+<span class="fc" id="L75">        this.jamMapperConfig = element.getAnnotation(Mapper.class);</span>
+<span class="fc" id="L76">        this.fullClassName = ElementUtils.getQualifiedName(this.parentElement) + MapperUtil.constPostFixClassName;</span>
+<span class="fc" id="L77">        this.simpleClassName = NameUtils.getClassSimpleName(this.fullClassName);</span>
+
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">        if (!ApiUtil.canImplementMapper(element)) {</span>
+<span class="nc" id="L80">            throw new IllegalStateException(&quot;Mapper &quot; + ElementUtils.getQualifiedName(element) + &quot; cannot implement!&quot;);</span>
+        }
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        this.parentTypeAsAbstractClass = parentElement.getKind() == ElementKind.CLASS;</span>
+
+<span class="fc" id="L84">        this.features = new FeatureSourceUtils(this);</span>
+
+        // Prepare IMPORT SCOPE !!!
+<span class="fc" id="L87">        imports = new ImportsTypeDefinitions(element);</span>
+
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">        if (parentElement.getModifiers().contains(Modifier.PUBLIC))</span>
+<span class="fc" id="L90">            mapperModifiers.add(Modifier.PUBLIC);</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">        else if (parentElement.getModifiers().contains(Modifier.PROTECTED))</span>
+<span class="nc" id="L92">            mapperModifiers.add(Modifier.PROTECTED);</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        else if (parentElement.getModifiers().contains(Modifier.DEFAULT))</span>
+<span class="nc" id="L94">            mapperModifiers.add(Modifier.DEFAULT);</span>
+
+        // Configuration ...
+<span class="fc" id="L97">        classAndPackageConfigurations = AnnotationValueUtils.resolveMapperConfigData(processingEnv, element);</span>
+
+        // Annotations ...
+<span class="fc" id="L100">        generateAnnotations = new AnnotationsInfo()</span>
+                //.withAnnotation(Constants.annotationJamMapperGenerated)
+<span class="fc" id="L102">                .mergeValues(IoCUtils.resolveMapperAnnotation(processingEnv, parentElement))</span>
+<span class="fc" id="L103">                .mergeValues(Constants.createAnnotationGenerated());</span>
+
+
+<span class="fc" id="L106">        List&lt;? extends Element&gt; allMembers = ElementUtils.findAllAcceptedMember(processingEnv, element);</span>
+<span class="fc" id="L107">        List&lt;VariableElement&gt; allFields = ElementFilter.fieldsIn(allMembers);</span>
+<span class="fc" id="L108">        List&lt;ExecutableElement&gt; allMethods = ElementFilter.methodsIn(allMembers);</span>
+
+
+        // Remember UsedNames ...
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        for (VariableElement field : allFields) {</span>
+<span class="fc" id="L113">            usedNames.add(field.getSimpleName().toString());</span>
+<span class="fc" id="L114">        }</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        for (ExecutableElement method : allMethods) {</span>
+<span class="fc" id="L116">            usedNames.add(method.getSimpleName().toString());</span>
+<span class="fc" id="L117">        }</span>
+
+        // Analyze customClass and fields
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        for (VariableElement field : allFields) {</span>
+<span class="fc" id="L121">            registerField(processingEnv, field);</span>
+<span class="fc" id="L122">        }</span>
+
+        // Analyze methods ...
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        for (ExecutableElement method : allMethods) {</span>
+<span class="fc" id="L126">            registerTopMethod(processingEnv, method);</span>
+<span class="fc" id="L127">        }</span>
+
+        // Custom fields from API
+<span class="pc bpc" id="L130" title="1 of 4 branches missed.">        if (classAndPackageConfigurations != null &amp;&amp; !classAndPackageConfigurations.isEmpty()) {</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">            for (AnnotationMapperConfig classAndPackageConfiguration : classAndPackageConfigurations) {</span>
+<span class="fc" id="L132">                registerCustomFields(processingEnv, classAndPackageConfiguration.getWithCustom());</span>
+<span class="fc" id="L133">            }</span>
+        }
+
+        // analyze classes to uses
+<span class="fc bfc" id="L137" title="All 2 branches covered.">        for (DeclaredMethodSourceInfo analyzedMethodSourceInfo : topMethods) {</span>
+<span class="fc" id="L138">            analyzedMethodSourceInfo.analyzeAndGenerateDependMethods(processingEnv);</span>
+<span class="fc" id="L139">        }</span>
+
+
+        ///////////////////////////////////////
+        // clearing unnecessary params
+        // if it is possible, delete context params from generated methods
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        if (!getFeatures().isRequiredInputWithMethodId()) {</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">            for (AbstractMethodSourceInfo value : this.methodsToImplement) {</span>
+<span class="fc" id="L147">                value.getMethodApiFullSyntax().getParams().remove(Constants.methodParamInfo_ctxForMethodId);</span>
+<span class="fc" id="L148">            }</span>
+<span class="fc" id="L149">            topMethodsRegistrator.constanctsForTopMethods.clear();</span>
+        }
+
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        if (!getFeatures().isRequiredInputWithContextData()) {</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">            for (AbstractMethodSourceInfo value : this.methodsToImplement) {</span>
+<span class="fc" id="L154">                value.getMethodApiFullSyntax().getParams().remove(Constants.methodParamInfo_ctxForRunData);</span>
+<span class="fc" id="L155">            }</span>
+        }
+
+        // analyze 2 - check delegatedTopMethods
+<span class="fc" id="L159">        tryUnwrapDeclaredMethods(processingEnv);</span>
+
+
+
+        // clear unused custom fields
+<span class="fc" id="L164">        List&lt;FieldInfo&gt; notUsedFields = new LinkedList&lt;&gt;();</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        for (FieldInfo fieldInfo : this.fieldsToImplement) {</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">            if (this.usedField.contains(fieldInfo.getName())) continue;</span>
+<span class="fc" id="L167">            notUsedFields.add(fieldInfo);</span>
+<span class="fc" id="L168">        }</span>
+<span class="fc" id="L169">        fieldsToImplement.removeAll(notUsedFields);</span>
+
+
+//		//////////////////////////////
+//		// START: testing data
+//
+//		mapperModifiers.remove(Modifier.ABSTRACT);
+//
+//		// END: testing data
+//		//////////////////////////////
+
+<span class="fc" id="L180">    }</span>
+
+    protected void tryUnwrapDeclaredMethods(ProcessingEnvironment processingEnv) {
+        // analyze 2 - check delegatedTopMethods
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        if (getFeatures().isRequiredInputWithMethodId()) return;</span>
+<span class="fc bfc" id="L185" title="All 2 branches covered.">        if (getFeatures().isRequiredInputWithContextData()) return;</span>
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">        if (!getFeatures().isDisabled_SHARED_CONTEXT_DATA_IN_SUB_MAPPER()) return;</span>
+<span class="pc bpc" id="L187" title="1 of 2 branches missed.">        if (!getFeatures().isDisabled_CYCLIC_MAPPING()) return;</span>
+
+<span class="fc" id="L189">        Map&lt;MethodApiKey, List&lt;DeclaredMethodSourceInfo&gt;&gt; findBestMethod = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">        for (DeclaredMethodSourceInfo analyzedMethodSourceInfo : topMethods) {</span>
+<span class="fc" id="L191">            MethodApiKey methodApiKey = analyzedMethodSourceInfo.getMethodApiFullSyntax().getApiKey();</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">            if (methodApiKey.isApiWithReturnType()) {</span>
+<span class="fc" id="L193">                methodApiKey = MethodApiKey.createWithoutReturnTypeInParam(methodApiKey);</span>
+            }
+<span class="fc" id="L195">            findBestMethod.computeIfAbsent(methodApiKey, (a)-&gt;new LinkedList&lt;&gt;()).add(analyzedMethodSourceInfo);</span>
+<span class="fc" id="L196">        }</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        for (List&lt;DeclaredMethodSourceInfo&gt; values : findBestMethod.values()) {</span>
+            // Hladame najskor metodu, s return type na vstupe
+<span class="fc" id="L199">            tryUnwrapDeclaredMethods(processingEnv, values);</span>
+<span class="fc" id="L200">        }</span>
+<span class="fc" id="L201">    }</span>
+    protected boolean tryUnwrapDeclaredMethods(ProcessingEnvironment processingEnv, List&lt;DeclaredMethodSourceInfo&gt; methods) {
+<span class="fc bfc" id="L203" title="All 2 branches covered.">        for (DeclaredMethodSourceInfo declaredMethodSourceInfo : methods) {</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">            if (declaredMethodSourceInfo.getMethodApiFullSyntax().isReturnLastParam()) {</span>
+<span class="pc bpc" id="L205" title="1 of 2 branches missed.">                if (declaredMethodSourceInfo.tryUnwrapMethods(processingEnv)) return true;</span>
+            }
+<span class="fc" id="L207">        }</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">        for (DeclaredMethodSourceInfo declaredMethodSourceInfo : methods) {</span>
+<span class="pc bpc" id="L209" title="1 of 2 branches missed.">            if (!declaredMethodSourceInfo.getMethodApiFullSyntax().isReturnLastParam()) {</span>
+<span class="pc bpc" id="L210" title="1 of 2 branches missed.">                if (declaredMethodSourceInfo.tryUnwrapMethods(processingEnv)) return true;</span>
+            }
+<span class="fc" id="L212">        }</span>
+<span class="fc" id="L213">        return false;</span>
+    }
+
+
+    private void registerCustomFields(ProcessingEnvironment processingEnv, List&lt;DeclaredType&gt; values) {
+<span class="fc" id="L218">        registerCustomFields(processingEnv, values, null);</span>
+<span class="fc" id="L219">    }</span>
+
+    protected boolean alreadyExistsFieldType(ProcessingEnvironment processingEnv, TypeMirror fieldType) {
+<span class="fc bfc" id="L222" title="All 2 branches covered.">        for (DeclaredType existFieldValue : allFieldsTypes.values()) {</span>
+<span class="pc bpc" id="L223" title="1 of 2 branches missed.">            if (TypeUtils.isSameType(processingEnv,existFieldValue, fieldType)) return true; // already exists</span>
+<span class="pc bpc" id="L224" title="1 of 2 branches missed.">            if (TypeUtils.isSameType(processingEnv,existFieldValue, parentElement.asType())) return true; // already exists</span>
+<span class="fc" id="L225">        }</span>
+
+<span class="fc" id="L227">        return false;</span>
+    }
+
+    private void registerCustomFields(ProcessingEnvironment processingEnv, List&lt;DeclaredType&gt; values, MethodConfigKey topMmethodConfigKey) {
+<span class="pc bpc" id="L231" title="1 of 4 branches missed.">        if (values == null || values.isEmpty()) return;</span>
+
+<span class="fc" id="L233">        AnnotationsInfo fieldInjectionAnnotations = IoCUtils.getFieldAnnotationType(processingEnv, parentElement, null);</span>
+<span class="fc bfc" id="L234" title="All 2 branches covered.">        for (DeclaredType fieldType : values) {</span>
+<span class="pc bpc" id="L235" title="1 of 2 branches missed.">            if (alreadyExistsFieldType(processingEnv, fieldType)) continue;</span>
+
+            // Try name
+<span class="fc" id="L238">            String fieldName = NameUtils.findBestName(usedNames, StringUtils.uncapitalize(NameUtils.getClassSimpleName(fieldType.toString())));</span>
+<span class="fc" id="L239">            usedNames.add(fieldName);</span>
+<span class="fc" id="L240">            allFieldsTypes.put(fieldName, fieldType);</span>
+
+<span class="fc" id="L242">            fieldsToImplement.add(new FieldInfo(fieldName, new TypeInfo(fieldType)).withInjections(fieldInjectionAnnotations));</span>
+<span class="fc" id="L243">            List&lt;ExecutableElement&gt; methods = ApiUtil.readElementApi(processingEnv, fieldType);</span>
+<span class="pc bpc" id="L244" title="2 of 4 branches missed.">            if (methods == null || methods.isEmpty()) return;</span>
+<span class="fc" id="L245">            registerApiForPath(processingEnv, fieldName, fieldType, methods, topMmethodConfigKey);</span>
+<span class="fc" id="L246">        }</span>
+<span class="fc" id="L247">    }</span>
+
+<span class="fc" id="L249">    Map&lt;String, DeclaredType&gt; allFieldsTypes = new LinkedHashMap&lt;&gt;();</span>
+
+    private void registerField(ProcessingEnvironment processingEnv, VariableElement field) {
+<span class="fc bfc" id="L252" title="All 2 branches covered.">        if (ApiUtil.ignoreUsing(true, field)) return;</span>
+<span class="fc" id="L253">        DeclaredType type = TypeUtils.findDeclaredType(processingEnv, parentElement.asType(), field);</span>
+        // Authomatically ignored same mapper
+<span class="fc bfc" id="L255" title="All 2 branches covered.">        if (TypeUtils.isSame(processingEnv, type, parentElement.asType())) return;</span>
+<span class="pc bpc" id="L256" title="1 of 2 branches missed.">        if (alreadyExistsFieldType(processingEnv, type)) return;</span>
+
+<span class="fc" id="L258">        allFieldsTypes.put(field.getSimpleName().toString(), type);</span>
+<span class="fc" id="L259">        List&lt;ExecutableElement&gt; methods = ApiUtil.readElementApi(processingEnv, type);</span>
+<span class="pc bpc" id="L260" title="2 of 4 branches missed.">        if (methods == null || methods.isEmpty()) return;</span>
+<span class="fc" id="L261">        registerApiForPath(processingEnv, field.getSimpleName().toString(), type, methods, null);</span>
+<span class="fc" id="L262">    }</span>
+
+    private void registerApiForPath(ProcessingEnvironment processingEnv, String pathApi, DeclaredType fieldType, List&lt;ExecutableElement&gt; executableElements, MethodConfigKey topMmethodConfigKey) {
+        // cannot register own paths
+<span class="pc bpc" id="L266" title="1 of 2 branches missed.">        if (TypeUtils.isSame(processingEnv, fieldType, parentElement.asType())) return;</span>
+
+        // we need to find out, what can be given field used for
+<span class="fc bfc" id="L269" title="All 2 branches covered.">        for (ExecutableElement method : executableElements) {</span>
+<span class="fc bfc" id="L270" title="All 2 branches covered.">            if (ApiUtil.ignoreUsing(false, method)) continue;</span>
+
+<span class="fc" id="L272">            MethodApiFullSyntax methodSyntax = MethodApiFullSyntax.analyze(processingEnv, fieldType, method);</span>
+<span class="pc bpc" id="L273" title="2 of 4 branches missed.">            if (methodSyntax == null || !methodSyntax.getErrorsMapping().isEmpty()) {</span>
+                // Ignore bad API
+<span class="nc" id="L275">                processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, methodSyntax.getErrorsMapping().toString(), method);</span>
+<span class="nc" id="L276">                continue;</span>
+            }
+
+<span class="fc bfc" id="L279" title="All 2 branches covered.">            if (method.getAnnotation(InstanceFactory.class) != null) {</span>
+<span class="pc bpc" id="L280" title="1 of 2 branches missed.">                if (topMmethodConfigKey == null) registerInstanceFactory(processingEnv, pathApi, methodSyntax, method);</span>
+                continue;
+            }
+
+<span class="fc" id="L284">            resolveExtUsableMethods(topMmethodConfigKey)</span>
+<span class="fc" id="L285">                    .computeIfAbsent(pathApi, a -&gt; new LinkedList&lt;&gt;()).add(methodSyntax);</span>
+<span class="fc" id="L286">        }</span>
+<span class="fc" id="L287">    }</span>
+
+    // @InstanceFactory methods provide the destination instance only, so they are never used as converters
+    private static class InstanceFactoryMethod {
+        final String fieldPath;
+        final MethodApiFullSyntax syntax;
+
+<span class="fc" id="L294">        InstanceFactoryMethod(String fieldPath, MethodApiFullSyntax syntax) {</span>
+<span class="fc" id="L295">            this.fieldPath = fieldPath;</span>
+<span class="fc" id="L296">            this.syntax = syntax;</span>
+<span class="fc" id="L297">        }</span>
+    }
+
+<span class="fc" id="L300">    private final List&lt;InstanceFactoryMethod&gt; instanceFactories = new LinkedList&lt;&gt;();</span>
+
+    private void registerInstanceFactory(ProcessingEnvironment processingEnv, String fieldPath, MethodApiFullSyntax methodSyntax, ExecutableElement method) {
+<span class="fc" id="L303">        List&lt;TypeWithVariableInfo&gt; requiredParams = methodSyntax.getRequiredParams();</span>
+<span class="pc bpc" id="L304" title="2 of 6 branches missed.">        boolean validParams = requiredParams.isEmpty() || (requiredParams.size() == 1 &amp;&amp; !requiredParams.get(0).isMarkedAsReturn());</span>
+<span class="pc bpc" id="L305" title="1 of 4 branches missed.">        if (methodSyntax.getReturnType() == null || !validParams) {</span>
+<span class="fc" id="L306">            processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, MsgConstants.errorInstanceFactorySignature, method);</span>
+<span class="fc" id="L307">            return;</span>
+        }
+<span class="fc" id="L309">        instanceFactories.add(new InstanceFactoryMethod(fieldPath, methodSyntax));</span>
+<span class="fc" id="L310">    }</span>
+
+    // Prefers a factory accepting the source over a parameterless one
+    public MethodCallApi findInstanceFactory(ProcessingEnvironment processingEnv, TypeMirror srcType, TypeMirror dstType) {
+        // T extends Dto: a factory of Dto is used, the result is cast to T
+<span class="fc bfc" id="L315" title="All 2 branches covered.">        if (TypeUtils.isTypeVariableKind(dstType)) {</span>
+<span class="fc" id="L316">            TypeElement bound = ElementUtils.findClassBound(dstType);</span>
+<span class="pc bpc" id="L317" title="1 of 2 branches missed.">            if (bound == null) return null;</span>
+<span class="fc" id="L318">            dstType = processingEnv.getTypeUtils().erasure(bound.asType());</span>
+        }
+<span class="fc" id="L320">        InstanceFactoryMethod found = null;</span>
+<span class="fc bfc" id="L321" title="All 2 branches covered.">        for (InstanceFactoryMethod factory : instanceFactories) {</span>
+<span class="fc" id="L322">            TypeMirror factoryType = factory.syntax.getReturnType().getType(processingEnv);</span>
+<span class="fc bfc" id="L323" title="All 2 branches covered.">            if (!processingEnv.getTypeUtils().isAssignable(factoryType, dstType)) continue;</span>
+
+<span class="fc" id="L325">            List&lt;TypeWithVariableInfo&gt; requiredParams = factory.syntax.getRequiredParams();</span>
+<span class="pc bpc" id="L326" title="1 of 2 branches missed.">            if (requiredParams.isEmpty()) {</span>
+<span class="nc bnc" id="L327" title="All 2 branches missed.">                if (found == null) found = factory;</span>
+                continue;
+            }
+<span class="fc" id="L330">            TypeMirror paramType = requiredParams.get(0).getVariableType().getType(processingEnv);</span>
+<span class="pc bpc" id="L331" title="2 of 4 branches missed.">            if (srcType != null &amp;&amp; processingEnv.getTypeUtils().isAssignable(srcType, paramType)) {</span>
+<span class="fc" id="L332">                found = factory;</span>
+<span class="fc" id="L333">                break;</span>
+            }
+<span class="nc" id="L335">        }</span>
+<span class="fc bfc" id="L336" title="All 2 branches covered.">        if (found == null) return null;</span>
+
+<span class="fc" id="L338">        getFeatures().checkContextValuesInMethodInputs(found.syntax.getParams());</span>
+<span class="fc bfc" id="L339" title="All 2 branches covered.">        if (StringUtils.isEmpty(found.fieldPath)) return MethodCallApi.createFrom(&quot;&quot;, found.syntax, null);</span>
+<span class="fc" id="L340">        usedField.add(found.fieldPath);</span>
+<span class="fc" id="L341">        return MethodCallApi.createFrom(found.fieldPath + &quot;.&quot;, found.syntax, null);</span>
+    }
+
+
+<span class="fc" id="L345">    private Map&lt;String, List&lt;MethodApiFullSyntax&gt;&gt; _myUsableMethods = new LinkedHashMap&lt;&gt;();</span>
+
+    public List&lt;MethodApiFullSyntax&gt; resolveMyUsableMethods(MethodConfigKey topMmethodConfigKey) {
+<span class="fc" id="L348">        return _myUsableMethods.</span>
+<span class="fc bfc" id="L349" title="All 2 branches covered.">                computeIfAbsent(topMmethodConfigKey == null ? &quot;*&quot; : topMmethodConfigKey.getForTopMethod(), a -&gt; new LinkedList&lt;&gt;());</span>
+    }
+
+    public List&lt;MethodCallApi&gt; getAllInterceptors(ProcessingEnvironment processingEnv, TypeMirror srcType, TypeMirror dstType) {
+<span class="fc" id="L353">        List&lt;MethodCallApi&gt; interceptors = new LinkedList&lt;&gt;();</span>
+<span class="fc bfc" id="L354" title="All 2 branches covered.">        for (MethodApiFullSyntax methodApiFullSyntax : resolveMyUsableMethods(null)) {</span>
+<span class="fc" id="L355">            MethodApiKey methodApiKey = methodApiFullSyntax.getApiKey();</span>
+<span class="fc bfc" id="L356" title="All 2 branches covered.">            if (methodApiKey.isApiWithReturnType()) continue;</span>
+
+<span class="fc" id="L358">            MethodInfo testMethodType = methodApiKey.createMethodExecutableType(processingEnv, this.parentElement);</span>
+<span class="fc bfc" id="L359" title="All 2 branches covered.">            if (TypeMethodUtils.isMethodCallableForInterceptor(processingEnv, srcType, dstType, testMethodType)) {</span>
+                // Function is OK, thay can be call
+<span class="fc" id="L361">                interceptors.add(MethodCallApi.createFrom(&quot;&quot;, methodApiFullSyntax, null));</span>
+<span class="fc" id="L362">                continue;</span>
+            }
+<span class="fc" id="L364">        }</span>
+<span class="fc" id="L365">        Map&lt;String, List&lt;MethodApiFullSyntax&gt;&gt; extUsableMethods = resolveExtUsableMethods(null);</span>
+<span class="fc bfc" id="L366" title="All 2 branches covered.">        for (Map.Entry&lt;String, List&lt;MethodApiFullSyntax&gt;&gt; e : extUsableMethods.entrySet()) {</span>
+<span class="fc bfc" id="L367" title="All 2 branches covered.">            for (MethodApiFullSyntax methodApiFullSyntax : e.getValue()) {</span>
+<span class="fc" id="L368">                MethodApiKey methodApiKey = methodApiFullSyntax.getApiKey();</span>
+<span class="fc bfc" id="L369" title="All 2 branches covered.">                if (methodApiKey.isApiWithReturnType()) continue;</span>
+
+<span class="fc" id="L371">                MethodInfo testMethodType = methodApiKey.createMethodExecutableType(processingEnv, this.parentElement);</span>
+<span class="pc bpc" id="L372" title="1 of 2 branches missed.">                if (TypeMethodUtils.isMethodCallableForInterceptor(processingEnv, srcType, dstType, testMethodType)) {</span>
+                    // Function is OK, thay can be call
+<span class="nc" id="L374">                    interceptors.add(MethodCallApi.createFrom(e.getKey()+&quot;.&quot;, methodApiFullSyntax, null));</span>
+<span class="nc" id="L375">                    usedField.add(e.getKey()); // mark field as used</span>
+<span class="nc" id="L376">                    continue;</span>
+                }
+<span class="fc" id="L378">            }</span>
+<span class="fc" id="L379">        }</span>
+
+<span class="fc" id="L381">        return interceptors;</span>
+    }
+
+<span class="fc" id="L384">    private Map&lt;String, Map&lt;String, List&lt;MethodApiFullSyntax&gt;&gt;&gt; _extUsableMethods = new LinkedHashMap&lt;&gt;();</span>
+
+    private Map&lt;String, List&lt;MethodApiFullSyntax&gt;&gt; resolveExtUsableMethods(MethodConfigKey topMmethodConfigKey) {
+<span class="fc" id="L387">        return _extUsableMethods</span>
+<span class="fc bfc" id="L388" title="All 2 branches covered.">                .computeIfAbsent(topMmethodConfigKey == null ? &quot;*&quot; : topMmethodConfigKey.getForTopMethod(), a -&gt; new HashMap&lt;&gt;());</span>
+    }
+
+<span class="fc" id="L391">    private List&lt;AbstractMethodSourceInfo&gt; methodsToImplement = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L392">    private List&lt;DeclaredMethodSourceInfo&gt; topMethods = new LinkedList&lt;&gt;();</span>
+
+    public String findBestNewMethodName_transformFromTo(ProcessingEnvironment processingEnv, MethodApiKey transformApiKey) {
+<span class="fc" id="L395">        StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L396">        sb.append(&quot;transf&quot;);</span>
+
+<span class="fc" id="L398">        TypeMirror visibleType = transformApiKey.getVisibleTypes()[0];</span>
+<span class="pc bpc" id="L399" title="1 of 2 branches missed.">        if (visibleType != null) {</span>
+<span class="fc" id="L400">            String strType = TypeUtils.getClassSimpleName(visibleType);</span>
+<span class="fc bfc" id="L401" title="All 2 branches covered.">            if (StringUtils.isNotEmpty(strType)) {</span>
+<span class="fc" id="L402">                sb.append(&quot;_to&quot;).append(strType);</span>
+            }
+
+
+            // parameters
+<span class="fc bfc" id="L407" title="All 2 branches covered.">            if (TypeUtils.isDeclaredKind(visibleType)) {</span>
+<span class="fc" id="L408">                DeclaredType tp = (DeclaredType) visibleType;</span>
+<span class="pc bpc" id="L409" title="1 of 2 branches missed.">                if (tp.getTypeArguments()!=null) {</span>
+<span class="fc bfc" id="L410" title="All 2 branches covered.">                    for (TypeMirror allparam : tp.getTypeArguments()) {</span>
+<span class="fc" id="L411">                        String miniNameType = TypeUtils.getClassSimpleName(allparam);</span>
+<span class="pc bpc" id="L412" title="1 of 2 branches missed.">                        if (StringUtils.isNotEmpty(miniNameType)) {</span>
+<span class="fc" id="L413">                            sb.append(&quot;_with&quot;).append(miniNameType);</span>
+                        }
+<span class="fc" id="L415">                    }</span>
+                }
+            }
+//            if (visibleType instanceof Type.ClassType) {
+//                Type.ClassType tp = (Type.ClassType) visibleType;
+//                if (tp.allparams() != null &amp;&amp; !tp.allparams().isEmpty()) {
+//                    for (Type allparam : tp.allparams()) {
+//                        String miniNameType = TypeUtils.getClassSimpleName(allparam);
+//                        if (StringUtils.isNotEmpty(miniNameType)) {
+//                            sb.append(&quot;_with&quot;).append(miniNameType);
+//                        }
+//                    }
+//                }
+//            }
+        }
+<span class="fc" id="L430">        return NameUtils.findBestName(usedNames, sb.toString());</span>
+    }
+
+<span class="fc" id="L433">    private Set&lt;String&gt; usedField = new HashSet&lt;&gt;();</span>
+
+    public boolean isGeneratedMethod(MethodApiFullSyntax syntax) {
+<span class="fc bfc" id="L436" title="All 2 branches covered.">        for (AbstractMethodSourceInfo method : methodsToImplement) {</span>
+<span class="pc bpc" id="L437" title="1 of 4 branches missed.">            if (method.getMethodApiFullSyntax() == syntax) return !(method instanceof DeclaredMethodSourceInfo);</span>
+<span class="fc" id="L438">        }</span>
+<span class="fc" id="L439">        return false;</span>
+    }
+
+    public MethodCallApi findMethodApiToCall(ProcessingEnvironment processingEnv, MethodApiKey _apiKey, MethodConfigKey topMethodConfigKey) {
+        // only visible method can by called !!!
+
+<span class="fc" id="L445">        List&lt;MethodApiKey&gt; tryFindApiKeys = new ArrayList&lt;&gt;(2);</span>
+<span class="fc" id="L446">        tryFindApiKeys.add(_apiKey);</span>
+<span class="fc bfc" id="L447" title="All 2 branches covered.">        if (_apiKey.isApiWithReturnType()) {</span>
+<span class="fc" id="L448">            tryFindApiKeys.add(MethodApiKey.createWithoutReturnTypeInParam(_apiKey));</span>
+        }
+
+<span class="fc" id="L451">        List&lt;MethodConfigKey&gt; methodConfigKeyList = new ArrayList&lt;&gt;(2);</span>
+<span class="fc" id="L452">        methodConfigKeyList.add(topMethodConfigKey);</span>
+<span class="fc bfc" id="L453" title="All 2 branches covered.">        if (topMethodConfigKey != null) methodConfigKeyList.add(null);</span>
+
+<span class="fc" id="L455">        MethodApiFullSyntax myMethod = null;</span>
+<span class="fc bfc" id="L456" title="All 2 branches covered.">        for (MethodConfigKey methodConfigKey : methodConfigKeyList) {</span>
+<span class="fc" id="L457">            List&lt;MethodApiFullSyntax&gt; myUsableMethods = resolveMyUsableMethods(methodConfigKey);</span>
+
+<span class="fc bfc" id="L459" title="All 2 branches covered.">            for (MethodApiKey apiKey : tryFindApiKeys) {</span>
+<span class="fc" id="L460">                myMethod = findBestMatchMethodApiFullSyntax(processingEnv, myUsableMethods, apiKey);</span>
+<span class="fc bfc" id="L461" title="All 2 branches covered.">                if (myMethod != null) {</span>
+<span class="fc bfc" id="L462" title="All 2 branches covered.">                    for (AbstractMethodSourceInfo abstractMethodSourceInfo : methodsToImplement) {</span>
+<span class="fc bfc" id="L463" title="All 2 branches covered.">                        if (abstractMethodSourceInfo instanceof DeclaredMethodSourceInfo) {</span>
+<span class="fc" id="L464">                            continue; // cannot find own direct declared method</span>
+                        }
+<span class="fc bfc" id="L466" title="All 2 branches covered.">                        if (Objects.equals(abstractMethodSourceInfo.getMethodApiFullSyntax().getApiKey(), apiKey)) {</span>
+<span class="fc" id="L467">                            return MethodCallApi.createFrom(&quot;&quot;, myMethod, abstractMethodSourceInfo);</span>
+                        }
+<span class="fc" id="L469">                    }</span>
+
+                    // Generated method is not found
+<span class="fc" id="L472">                    return MethodCallApi.createFrom(&quot;&quot;, myMethod, null);</span>
+                }
+<span class="fc" id="L474">            }</span>
+
+<span class="fc" id="L476">            Map&lt;String, List&lt;MethodApiFullSyntax&gt;&gt; extUsableMethods = resolveExtUsableMethods(methodConfigKey);</span>
+<span class="fc bfc" id="L477" title="All 2 branches covered.">            for (Map.Entry&lt;String, List&lt;MethodApiFullSyntax&gt;&gt; e : extUsableMethods.entrySet()) {</span>
+<span class="fc bfc" id="L478" title="All 2 branches covered.">                for (MethodApiKey apiKey : tryFindApiKeys) {</span>
+<span class="fc" id="L479">                    myMethod = findBestMatchMethodApiFullSyntax(processingEnv, e.getValue(), apiKey);</span>
+<span class="fc bfc" id="L480" title="All 2 branches covered.">                    if (myMethod != null) {</span>
+<span class="fc" id="L481">                        usedField.add(e.getKey());</span>
+<span class="fc" id="L482">                        return MethodCallApi.createFrom(e.getKey() + &quot;.&quot;, myMethod, null);</span>
+                    }
+<span class="fc" id="L484">                }</span>
+<span class="fc" id="L485">            }</span>
+<span class="fc" id="L486">        }</span>
+//        if (myMethod == null) return null;
+//        return MethodCallApi.createFrom(path, myMethod, methodsToImplement.get(myMethod));
+<span class="fc" id="L489">        return null;</span>
+    }
+
+    private MethodApiFullSyntax findBestMatchMethodApiFullSyntax(ProcessingEnvironment processingEnv, List&lt;MethodApiFullSyntax&gt; allMethods, MethodApiKey apiKey) {
+<span class="fc" id="L493">        MethodInfo requiredMethodType = apiKey.createMethodExecutableType(processingEnv, this.parentElement);</span>
+
+<span class="fc bfc" id="L495" title="All 2 branches covered.">        for (MethodApiFullSyntax method : allMethods) {</span>
+<span class="fc" id="L496">            MethodInfo testedMethodType = method.getApiKey().createMethodExecutableType(processingEnv, this.parentElement);</span>
+
+<span class="fc bfc" id="L498" title="All 2 branches covered.">            if (TypeMethodUtils.isMethodCallableForMapper(processingEnv, requiredMethodType, testedMethodType)) {</span>
+<span class="fc" id="L499">                return method;</span>
+            }
+<span class="fc" id="L501">        }</span>
+
+<span class="fc" id="L503">        return null;</span>
+    }
+
+    public MethodCallApi registerNewGeneratedMethod(AbstractMethodSourceInfo methodSourceInfo) {
+<span class="fc" id="L507">        MethodApiFullSyntax syntax = methodSourceInfo.getMethodApiFullSyntax();</span>
+<span class="fc" id="L508">        methodsToImplement.add(methodSourceInfo);</span>
+<span class="fc" id="L509">        resolveMyUsableMethods(null).add(syntax);</span>
+<span class="fc" id="L510">        usedNames.add(syntax.getName());</span>
+
+<span class="fc" id="L512">        return MethodCallApi.createFrom(methodSourceInfo);</span>
+    }
+
+
+    private void registerTopMethod(ProcessingEnvironment processingEnv, ExecutableElement method) {
+<span class="fc" id="L517">        MethodApiFullSyntax methodSyntax = MethodApiFullSyntax.analyze(processingEnv, (DeclaredType) parentElement.asType(), method);</span>
+<span class="pc bpc" id="L518" title="2 of 4 branches missed.">        if (methodSyntax == null || !methodSyntax.getErrorsMapping().isEmpty()) {</span>
+            // Ignore bad API
+<span class="nc" id="L520">            processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, methodSyntax.getErrorsMapping().toString(), method);</span>
+<span class="nc" id="L521">            return;</span>
+        }
+
+<span class="fc bfc" id="L524" title="All 2 branches covered.">        if (method.getAnnotation(InstanceFactory.class) != null) {</span>
+<span class="fc" id="L525">            Set&lt;Modifier&gt; modifiers = method.getModifiers();</span>
+<span class="pc bpc" id="L526" title="3 of 6 branches missed.">            if (modifiers.contains(Modifier.ABSTRACT) || modifiers.contains(Modifier.PRIVATE) || modifiers.contains(Modifier.STATIC)) {</span>
+<span class="nc" id="L527">                processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, MsgConstants.errorInstanceFactoryNotCallable, method);</span>
+<span class="nc" id="L528">                return;</span>
+            }
+<span class="fc" id="L530">            registerInstanceFactory(processingEnv, &quot;&quot;, methodSyntax, method);</span>
+<span class="fc" id="L531">            return;</span>
+        }
+
+<span class="fc bfc" id="L534" title="All 2 branches covered.">        if (ApiUtil.canImplementMethod(this.parentTypeAsAbstractClass, method)) {</span>
+            // register implementation
+<span class="fc" id="L536">            DeclaredMethodSourceInfo methodSourceInfo = new DeclaredMethodSourceInfo(this, methodSyntax, processingEnv, method);</span>
+<span class="fc" id="L537">            methodsToImplement.add(methodSourceInfo);</span>
+<span class="fc" id="L538">            topMethods.add(methodSourceInfo);</span>
+
+            // Register all custom types for this method
+<span class="fc bfc" id="L541" title="All 4 branches covered.">            if (methodSourceInfo.getCustomMethodConfig() != null &amp;&amp; !methodSourceInfo.getCustomMethodConfig().getWithCustom().isEmpty()) {</span>
+<span class="fc" id="L542">                registerCustomFields(processingEnv, methodSourceInfo.getCustomMethodConfig().getWithCustom(), methodSourceInfo.getMethodConfigKey());</span>
+            }
+<span class="fc" id="L544">        }</span>
+        // only not implemented method can be used (implemented method is wrapped and always allowed for use)
+<span class="pc bpc" id="L546" title="1 of 2 branches missed.">        else if (!ApiUtil.ignoreUsing(true, method)) {</span>
+            // register possible using
+<span class="fc" id="L548">            resolveMyUsableMethods(null).add(methodSyntax);</span>
+        }
+
+<span class="fc" id="L551">    }</span>
+
+
+//
+//	private void generateSubMethods(ProcessingEnvironment processingEnv, AbstractMethodSourceInfo generateMethod, String syntaxMethodName) {
+//		MethodApiKey requiredApiKey = generateMethod.getMethodApiFullSyntax().getApiKey();
+//		generateMethod.getUsedByMethods().add(syntaxMethodName);
+//
+//		// ObjRet transf(Obj1 o1, Obj2 o2, Obj3 o3)  =&gt;
+//		// ObjRet transf(Obj1 o1, Obj2 o2, Obj3 o3, @Return Obj2 o);
+//		if (!requiredApiKey.isApiWithReturnType()) {
+//			if (requiredApiKey.getVisibleTypes().length&lt;2 || requiredApiKey.getVisibleTypes()[0]==null) {
+//				//TODO // empty implementation with warning
+//				return;
+//			}
+//
+//			// We will analyze inputs step by step and create response according to it ...
+//			MethodApiKey newMethodApiKey = new MethodApiKey(true, requiredApiKey.getVisibleTypes());
+//			MethodApiFullSyntax method = findMethodApiOrCreate(newMethodApiKey);
+//
+//			generateMethod.getLines().
+//
+//			// If methodgenerator exists ....
+//
+//			return;
+//		}
+//
+//		AbstractMethodSourceInfo newMethodRequired = new AbstractMethodSourceInfo(null);
+//		;
+//	}
+//
+//	private void generateTransformBody(ProcessingEnvironment processingEnv, AbstractMethodSourceInfo generateMethod, String syntaxMethodName) {
+//		MethodApiKey requiredApiKey = generateMethod.getMethodApiFullSyntax().getApiKey();
+//	}
+
+
+    @Override
+    public String toString() {
+<span class="nc" id="L589">        return &quot;MapperClassInfo{&quot; +</span>
+                &quot;parentElement=&quot; + parentElement +
+                &quot;, methodsToImplement=&quot; + methodsToImplement +
+                &quot;, canUseInCustomer=&quot; + canUseInCustomer +
+                '}';
+    }
+
+
+    public Set&lt;String&gt; getUsedNames() {
+<span class="fc" id="L598">        return usedNames;</span>
+    }
+
+    public static Map&lt;String, Optional&lt;MapperClassInfo&gt;&gt; getCache() {
+<span class="nc" id="L602">        return cache;</span>
+    }
+
+    public String getFullClassName() {
+<span class="fc" id="L606">        return fullClassName;</span>
+    }
+
+    public String getSimpleClassName() {
+<span class="fc" id="L610">        return simpleClassName;</span>
+    }
+
+    public List&lt;AnnotationMapperConfig&gt; getClassAndPackageConfigurations() {
+<span class="nc" id="L614">        return classAndPackageConfigurations;</span>
+    }
+
+    public TypeElement getParentElement() {
+<span class="fc" id="L618">        return parentElement;</span>
+    }
+
+    /**
+     * Type variable T of a declared method {@code &lt;T extends Dst&gt; T m(Src in, ...)}. A shared Src -&gt; Dst method is then
+     * generated generic, so plain and generic methods use the same one regardless of declaration order.
+     */
+    public TypeMirror findGenericDestination(ProcessingEnvironment processingEnv, TypeMirror srcType, TypeMirror dstType) {
+<span class="fc" id="L626">        srcType = TypeUtils.unwrapWildCardType(srcType);</span>
+<span class="fc" id="L627">        dstType = TypeUtils.unwrapWildCardType(dstType);</span>
+<span class="pc bpc" id="L628" title="1 of 4 branches missed.">        if (srcType == null || !TypeUtils.isDeclaredKind(dstType)) return null;</span>
+<span class="fc" id="L629">        Element dstElement = ((DeclaredType) processingEnv.getTypeUtils().erasure(dstType)).asElement();</span>
+<span class="fc bfc" id="L630" title="All 2 branches covered.">        for (DeclaredMethodSourceInfo topMethod : topMethods) {</span>
+<span class="fc" id="L631">            MethodApiFullSyntax syntax = topMethod.getMethodApiFullSyntax();</span>
+<span class="pc bpc" id="L632" title="1 of 2 branches missed.">            if (syntax.getReturnType() == null) continue;</span>
+<span class="fc" id="L633">            TypeMirror genericDst = syntax.getReturnType().getType(processingEnv);</span>
+<span class="fc bfc" id="L634" title="All 2 branches covered.">            if (!TypeUtils.isTypeVariableKind(genericDst)) continue;</span>
+<span class="fc" id="L635">            TypeElement bound = ElementUtils.findClassBound(genericDst);</span>
+<span class="pc bpc" id="L636" title="1 of 4 branches missed.">            if (bound == null || !bound.equals(dstElement)) continue;</span>
+
+<span class="fc" id="L638">            List&lt;TypeWithVariableInfo&gt; inputs = syntax.getRequiredParams();</span>
+<span class="pc bpc" id="L639" title="1 of 2 branches missed.">            int numInputs = syntax.isReturnLastParam() ? inputs.size() - 1 : inputs.size();</span>
+<span class="pc bpc" id="L640" title="1 of 2 branches missed.">            for (int i = 0; i &lt; numInputs; i++) {</span>
+<span class="pc bpc" id="L641" title="1 of 2 branches missed.">                if (TypeUtils.isSameType(processingEnv, inputs.get(i).getVariableType().getType(processingEnv), srcType)) return genericDst;</span>
+            }
+<span class="nc" id="L643">        }</span>
+<span class="fc" id="L644">        return null;</span>
+    }
+
+<span class="fc" id="L647">    private final Map&lt;String, GeneratedMember&gt; missingConstructors = new HashMap&lt;&gt;();</span>
+
+    /** Method which throws instead of creating an instance, reported once per type as a warning on the mapper. */
+    public GeneratedMember getMissingConstructorMember(ProcessingEnvironment processingEnv, TypeElement type) {
+<span class="pc bpc" id="L651" title="1 of 2 branches missed.">        String typeName = type == null ? Object.class.getCanonicalName() : type.getQualifiedName().toString();</span>
+<span class="fc" id="L652">        return missingConstructors.computeIfAbsent(typeName, key -&gt; {</span>
+<span class="pc bpc" id="L653" title="1 of 2 branches missed.">            String simpleName = type == null ? Object.class.getSimpleName() : type.getSimpleName().toString();</span>
+<span class="fc" id="L654">            String name = NameUtils.findBestNameAndUpdateSet(usedNames, &quot;createInstance_&quot; + simpleName);</span>
+<span class="fc" id="L655">            String source = &quot;protected &quot; + typeName + &quot; &quot; + name + &quot;() {&quot;</span>
+                    + &quot;\n\tthrow new IllegalStateException(\&quot;Missing constructor: &quot; + typeName + &quot;\&quot;);&quot;
+                    + &quot;\n}&quot;;
+<span class="fc" id="L658">            processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, &quot;JAM cannot create an instance of '&quot; + typeName</span>
+                    + &quot;' (abstract, interface or without a public no-arg constructor): generated method '&quot; + name
+                    + &quot;()' throws IllegalStateException; declare a method '&quot; + simpleName + &quot; create()' in the mapper to provide the instance&quot;, parentElement);
+<span class="fc" id="L661">            return new GeneratedMember(name + &quot;()&quot;, name, source);</span>
+        });
+    }
+
+    public Mapper getJamMapperConfig() {
+<span class="fc" id="L666">        return jamMapperConfig;</span>
+    }
+
+    public boolean isParentTypeAsAbstractClass() {
+<span class="nc" id="L670">        return parentTypeAsAbstractClass;</span>
+    }
+
+    public List&lt;Element&gt; getCanUseInCustomer() {
+<span class="nc" id="L674">        return canUseInCustomer;</span>
+    }
+
+    public ImportsTypeDefinitions getImports() {
+<span class="nc" id="L678">        return imports;</span>
+    }
+
+    public Set&lt;Modifier&gt; getMapperModifiers() {
+<span class="nc" id="L682">        return mapperModifiers;</span>
+    }
+
+    public List&lt;FieldInfo&gt; getFieldsToImplement() {
+<span class="nc" id="L686">        return fieldsToImplement;</span>
+    }
+
+    public ConstantsMethodGeneratorInfo getTopMethodsRegistrator() {
+<span class="nc" id="L690">        return topMethodsRegistrator;</span>
+    }
+
+    public AnnotationsInfo getGenerateAnnotations() {
+<span class="nc" id="L694">        return generateAnnotations;</span>
+    }
+
+    public FeatureSourceUtils getFeatures() {
+<span class="fc" id="L698">        return features;</span>
+    }
+
+    public Map&lt;String, DeclaredType&gt; getAllFieldsTypes() {
+<span class="nc" id="L702">        return allFieldsTypes;</span>
+    }
+
+    public Map&lt;String, List&lt;MethodApiFullSyntax&gt;&gt; get_myUsableMethods() {
+<span class="nc" id="L706">        return _myUsableMethods;</span>
+    }
+
+    public Map&lt;String, Map&lt;String, List&lt;MethodApiFullSyntax&gt;&gt;&gt; get_extUsableMethods() {
+<span class="nc" id="L710">        return _extUsableMethods;</span>
+    }
+
+    public List&lt;AbstractMethodSourceInfo&gt; getMethodsToImplement() {
+<span class="fc" id="L714">        return methodsToImplement;</span>
+    }
+
+    public List&lt;DeclaredMethodSourceInfo&gt; getTopMethods() {
+<span class="fc" id="L718">        return topMethods;</span>
+    }
+
+    public Set&lt;String&gt; getUsedField() {
+<span class="nc" id="L722">        return usedField;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

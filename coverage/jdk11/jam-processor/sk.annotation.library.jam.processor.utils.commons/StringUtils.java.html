@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>StringUtils.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils.commons</a> &gt; <span class="el_source">StringUtils.java</span></div><h1>StringUtils.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils.commons;
+
+// Copies from org.apache.commons.lang3.StringUtil
+abstract public class StringUtils {
+    public static final String EMPTY = &quot;&quot;;
+    public static final int INDEX_NOT_FOUND = -1;
+    private static final int PAD_LIMIT = 8192;
+
+    private StringUtils() {}
+
+    public static String capitalize(final String str) {
+        int strLen;
+<span class="pc bpc" id="L13" title="2 of 4 branches missed.">        if (str == null || (strLen = str.length()) == 0) {</span>
+<span class="nc" id="L14">            return str;</span>
+        }
+
+<span class="fc" id="L17">        final int firstCodepoint = str.codePointAt(0);</span>
+<span class="fc" id="L18">        final int newCodePoint = Character.toTitleCase(firstCodepoint);</span>
+<span class="fc bfc" id="L19" title="All 2 branches covered.">        if (firstCodepoint == newCodePoint) {</span>
+            // already capitalized
+<span class="fc" id="L21">            return str;</span>
+        }
+
+<span class="fc" id="L24">        final int newCodePoints[] = new int[strLen]; // cannot be longer than the char array</span>
+<span class="fc" id="L25">        int outOffset = 0;</span>
+<span class="fc" id="L26">        newCodePoints[outOffset++] = newCodePoint; // copy the first codepoint</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        for (int inOffset = Character.charCount(firstCodepoint); inOffset &lt; strLen; ) {</span>
+<span class="fc" id="L28">            final int codepoint = str.codePointAt(inOffset);</span>
+<span class="fc" id="L29">            newCodePoints[outOffset++] = codepoint; // copy the remaining ones</span>
+<span class="fc" id="L30">            inOffset += Character.charCount(codepoint);</span>
+<span class="fc" id="L31">        }</span>
+<span class="fc" id="L32">        return new String(newCodePoints, 0, outOffset);</span>
+    }
+
+
+    public static String uncapitalize(final String str) {
+        int strLen;
+<span class="pc bpc" id="L38" title="2 of 4 branches missed.">        if (str == null || (strLen = str.length()) == 0) {</span>
+<span class="nc" id="L39">            return str;</span>
+        }
+
+<span class="fc" id="L42">        final int firstCodepoint = str.codePointAt(0);</span>
+<span class="fc" id="L43">        final int newCodePoint = Character.toLowerCase(firstCodepoint);</span>
+<span class="pc bpc" id="L44" title="1 of 2 branches missed.">        if (firstCodepoint == newCodePoint) {</span>
+            // already capitalized
+<span class="nc" id="L46">            return str;</span>
+        }
+
+<span class="fc" id="L49">        final int newCodePoints[] = new int[strLen]; // cannot be longer than the char array</span>
+<span class="fc" id="L50">        int outOffset = 0;</span>
+<span class="fc" id="L51">        newCodePoints[outOffset++] = newCodePoint; // copy the first codepoint</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        for (int inOffset = Character.charCount(firstCodepoint); inOffset &lt; strLen; ) {</span>
+<span class="fc" id="L53">            final int codepoint = str.codePointAt(inOffset);</span>
+<span class="fc" id="L54">            newCodePoints[outOffset++] = codepoint; // copy the remaining ones</span>
+<span class="fc" id="L55">            inOffset += Character.charCount(codepoint);</span>
+<span class="fc" id="L56">        }</span>
+<span class="fc" id="L57">        return new String(newCodePoints, 0, outOffset);</span>
+    }
+    public static String trimToNull(String value) {
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (value == null) return null;</span>
+<span class="fc" id="L61">        value = value.trim();</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (value.isEmpty()) return null;</span>
+<span class="fc" id="L63">        return value;</span>
+    }
+
+    // Empty checks
+    //-----------------------------------------------------------------------
+    /**
+     * &lt;p&gt;Checks if a CharSequence is empty (&quot;&quot;) or null.&lt;/p&gt;
+     *
+     * &lt;pre&gt;
+     * StringUtils.isEmpty(null)      = true
+     * StringUtils.isEmpty(&quot;&quot;)        = true
+     * StringUtils.isEmpty(&quot; &quot;)       = false
+     * StringUtils.isEmpty(&quot;bob&quot;)     = false
+     * StringUtils.isEmpty(&quot;  bob  &quot;) = false
+     * &lt;/pre&gt;
+     *
+     * &lt;p&gt;NOTE: This method changed in Lang version 2.0.
+     * It no longer trims the CharSequence.
+     * That functionality is available in isBlank().&lt;/p&gt;
+     *
+     * @param cs  the CharSequence to check, may be null
+     * @return {@code true} if the CharSequence is empty or null
+     * @since 3.0 Changed signature from isEmpty(String) to isEmpty(CharSequence)
+     */
+    public static boolean isEmpty(final CharSequence cs) {
+<span class="fc bfc" id="L88" title="All 4 branches covered.">        return cs == null || cs.length() == 0;</span>
+    }
+
+    /**
+     * &lt;p&gt;Checks if a CharSequence is not empty (&quot;&quot;) and not null.&lt;/p&gt;
+     *
+     * &lt;pre&gt;
+     * StringUtils.isNotEmpty(null)      = false
+     * StringUtils.isNotEmpty(&quot;&quot;)        = false
+     * StringUtils.isNotEmpty(&quot; &quot;)       = true
+     * StringUtils.isNotEmpty(&quot;bob&quot;)     = true
+     * StringUtils.isNotEmpty(&quot;  bob  &quot;) = true
+     * &lt;/pre&gt;
+     *
+     * @param cs  the CharSequence to check, may be null
+     * @return {@code true} if the CharSequence is not empty and not null
+     * @since 3.0 Changed signature from isNotEmpty(String) to isNotEmpty(CharSequence)
+     */
+    public static boolean isNotEmpty(final CharSequence cs) {
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        return !isEmpty(cs);</span>
+    }
+
+    public static String substring(final String str, int start) {
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">        if (str == null) {</span>
+<span class="nc" id="L112">            return null;</span>
+        }
+
+        // handle negatives, which means last n characters
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">        if (start &lt; 0) {</span>
+<span class="nc" id="L117">            start = str.length() + start; // remember start is negative</span>
+        }
+
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        if (start &lt; 0) {</span>
+<span class="nc" id="L121">            start = 0;</span>
+        }
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">        if (start &gt; str.length()) {</span>
+<span class="nc" id="L124">            return EMPTY;</span>
+        }
+
+<span class="fc" id="L127">        return str.substring(start);</span>
+    }
+    public static String substring(final String str, int start, int end) {
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">        if (str == null) {</span>
+<span class="nc" id="L131">            return null;</span>
+        }
+
+        // handle negatives
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">        if (end &lt; 0) {</span>
+<span class="nc" id="L136">            end = str.length() + end; // remember end is negative</span>
+        }
+<span class="pc bpc" id="L138" title="1 of 2 branches missed.">        if (start &lt; 0) {</span>
+<span class="nc" id="L139">            start = str.length() + start; // remember start is negative</span>
+        }
+
+        // check length next
+<span class="pc bpc" id="L143" title="1 of 2 branches missed.">        if (end &gt; str.length()) {</span>
+<span class="nc" id="L144">            end = str.length();</span>
+        }
+
+        // if start is greater than end, return &quot;&quot;
+<span class="pc bpc" id="L148" title="1 of 2 branches missed.">        if (start &gt; end) {</span>
+<span class="nc" id="L149">            return EMPTY;</span>
+        }
+
+<span class="pc bpc" id="L152" title="1 of 2 branches missed.">        if (start &lt; 0) {</span>
+<span class="nc" id="L153">            start = 0;</span>
+        }
+<span class="pc bpc" id="L155" title="1 of 2 branches missed.">        if (end &lt; 0) {</span>
+<span class="nc" id="L156">            end = 0;</span>
+        }
+
+<span class="fc" id="L159">        return str.substring(start, end);</span>
+    }
+
+    public static boolean equals(String o1, String o2) {
+<span class="pc bpc" id="L163" title="3 of 4 branches missed.">        if (o1 == null &amp;&amp; o2 == null) return true;</span>
+<span class="pc bpc" id="L164" title="2 of 4 branches missed.">        if (o1 == null || o2 == null) return false;</span>
+<span class="fc" id="L165">        return o1.equals(o2);</span>
+    }
+
+    public static boolean startsWith(final CharSequence str, final CharSequence prefix) {
+<span class="fc" id="L169">        return startsWith(str, prefix, false);</span>
+    }
+    private static boolean startsWith(final CharSequence str, final CharSequence prefix, final boolean ignoreCase) {
+<span class="pc bpc" id="L172" title="2 of 4 branches missed.">        if (str == null || prefix == null) {</span>
+<span class="nc bnc" id="L173" title="All 4 branches missed.">            return str == null &amp;&amp; prefix == null;</span>
+        }
+<span class="fc bfc" id="L175" title="All 2 branches covered.">        if (prefix.length() &gt; str.length()) {</span>
+<span class="fc" id="L176">            return false;</span>
+        }
+<span class="fc" id="L178">        return regionMatches(str, ignoreCase, 0, prefix, 0, prefix.length());</span>
+    }
+
+    private static boolean regionMatches(final CharSequence cs, final boolean ignoreCase, final int thisStart,
+                                 final CharSequence substring, final int start, final int length)    {
+<span class="pc bpc" id="L183" title="2 of 4 branches missed.">        if (cs instanceof String &amp;&amp; substring instanceof String) {</span>
+<span class="fc" id="L184">            return ((String) cs).regionMatches(ignoreCase, thisStart, (String) substring, start, length);</span>
+        }
+<span class="nc" id="L186">        int index1 = thisStart;</span>
+<span class="nc" id="L187">        int index2 = start;</span>
+<span class="nc" id="L188">        int tmpLen = length;</span>
+
+        // Extract these first so we detect NPEs the same as the java.lang.String version
+<span class="nc" id="L191">        final int srcLen = cs.length() - thisStart;</span>
+<span class="nc" id="L192">        final int otherLen = substring.length() - start;</span>
+
+        // Check for invalid parameters
+<span class="nc bnc" id="L195" title="All 6 branches missed.">        if (thisStart &lt; 0 || start &lt; 0 || length &lt; 0) {</span>
+<span class="nc" id="L196">            return false;</span>
+        }
+
+        // Check that the regions are long enough
+<span class="nc bnc" id="L200" title="All 4 branches missed.">        if (srcLen &lt; length || otherLen &lt; length) {</span>
+<span class="nc" id="L201">            return false;</span>
+        }
+
+<span class="nc bnc" id="L204" title="All 2 branches missed.">        while (tmpLen-- &gt; 0) {</span>
+<span class="nc" id="L205">            final char c1 = cs.charAt(index1++);</span>
+<span class="nc" id="L206">            final char c2 = substring.charAt(index2++);</span>
+
+<span class="nc bnc" id="L208" title="All 2 branches missed.">            if (c1 == c2) {</span>
+<span class="nc" id="L209">                continue;</span>
+            }
+
+<span class="nc bnc" id="L212" title="All 2 branches missed.">            if (!ignoreCase) {</span>
+<span class="nc" id="L213">                return false;</span>
+            }
+
+            // The same check as in String.regionMatches():
+<span class="nc bnc" id="L217" title="All 2 branches missed.">            if (Character.toUpperCase(c1) != Character.toUpperCase(c2)</span>
+<span class="nc bnc" id="L218" title="All 2 branches missed.">                    &amp;&amp; Character.toLowerCase(c1) != Character.toLowerCase(c2)) {</span>
+<span class="nc" id="L219">                return false;</span>
+            }
+<span class="nc" id="L221">        }</span>
+
+<span class="nc" id="L223">        return true;</span>
+    }
+
+    public static String repeat(final String str, final int repeat) {
+        // Performance tuned for 2.0 (JDK1.4)
+
+<span class="pc bpc" id="L229" title="1 of 2 branches missed.">        if (str == null) {</span>
+<span class="nc" id="L230">            return null;</span>
+        }
+<span class="fc bfc" id="L232" title="All 2 branches covered.">        if (repeat &lt;= 0) {</span>
+<span class="fc" id="L233">            return EMPTY;</span>
+        }
+<span class="fc" id="L235">        final int inputLength = str.length();</span>
+<span class="pc bpc" id="L236" title="1 of 4 branches missed.">        if (repeat == 1 || inputLength == 0) {</span>
+<span class="fc" id="L237">            return str;</span>
+        }
+<span class="pc bpc" id="L239" title="2 of 4 branches missed.">        if (inputLength == 1 &amp;&amp; repeat &lt;= PAD_LIMIT) {</span>
+<span class="fc" id="L240">            return repeat(str.charAt(0), repeat);</span>
+        }
+
+<span class="nc" id="L243">        final int outputLength = inputLength * repeat;</span>
+<span class="nc bnc" id="L244" title="All 3 branches missed.">        switch (inputLength) {</span>
+            case 1 :
+<span class="nc" id="L246">                return repeat(str.charAt(0), repeat);</span>
+            case 2 :
+<span class="nc" id="L248">                final char ch0 = str.charAt(0);</span>
+<span class="nc" id="L249">                final char ch1 = str.charAt(1);</span>
+<span class="nc" id="L250">                final char[] output2 = new char[outputLength];</span>
+<span class="nc bnc" id="L251" title="All 2 branches missed.">                for (int i = repeat * 2 - 2; i &gt;= 0; i--, i--) {</span>
+<span class="nc" id="L252">                    output2[i] = ch0;</span>
+<span class="nc" id="L253">                    output2[i + 1] = ch1;</span>
+                }
+<span class="nc" id="L255">                return new String(output2);</span>
+            default :
+<span class="nc" id="L257">                final StringBuilder buf = new StringBuilder(outputLength);</span>
+<span class="nc bnc" id="L258" title="All 2 branches missed.">                for (int i = 0; i &lt; repeat; i++) {</span>
+<span class="nc" id="L259">                    buf.append(str);</span>
+                }
+<span class="nc" id="L261">                return buf.toString();</span>
+        }
+    }
+    public static String repeat(final char ch, final int repeat) {
+<span class="pc bpc" id="L265" title="1 of 2 branches missed.">        if (repeat &lt;= 0) {</span>
+<span class="nc" id="L266">            return EMPTY;</span>
+        }
+<span class="fc" id="L268">        final char[] buf = new char[repeat];</span>
+<span class="fc bfc" id="L269" title="All 2 branches covered.">        for (int i = repeat - 1; i &gt;= 0; i--) {</span>
+<span class="fc" id="L270">            buf[i] = ch;</span>
+        }
+<span class="fc" id="L272">        return new String(buf);</span>
+    }
+
+    public static boolean endsWith(final CharSequence str, final CharSequence suffix) {
+<span class="fc" id="L276">        return endsWith(str, suffix, false);</span>
+    }
+    private static boolean endsWith(final CharSequence str, final CharSequence suffix, final boolean ignoreCase) {
+<span class="pc bpc" id="L279" title="2 of 4 branches missed.">        if (str == null || suffix == null) {</span>
+<span class="nc bnc" id="L280" title="All 4 branches missed.">            return str == null &amp;&amp; suffix == null;</span>
+        }
+<span class="pc bpc" id="L282" title="1 of 2 branches missed.">        if (suffix.length() &gt; str.length()) {</span>
+<span class="nc" id="L283">            return false;</span>
+        }
+<span class="fc" id="L285">        final int strOffset = str.length() - suffix.length();</span>
+<span class="fc" id="L286">        return regionMatches(str, ignoreCase, strOffset, suffix, 0, suffix.length());</span>
+    }
+
+    public static String replace(final String text, final String searchString, final String replacement) {
+<span class="fc" id="L290">        return replace(text, searchString, replacement, -1);</span>
+    }
+    public static String replace(final String text, final String searchString, final String replacement, final int max) {
+<span class="fc" id="L293">        return replace(text, searchString, replacement, max, false);</span>
+    }
+    private static String replace(final String text, String searchString, final String replacement, int max, final boolean ignoreCase) {
+<span class="pc bpc" id="L296" title="3 of 8 branches missed.">        if (isEmpty(text) || isEmpty(searchString) || replacement == null || max == 0) {</span>
+<span class="fc" id="L297">            return text;</span>
+        }
+<span class="fc" id="L299">        String searchText = text;</span>
+<span class="pc bpc" id="L300" title="1 of 2 branches missed.">        if (ignoreCase) {</span>
+<span class="nc" id="L301">            searchText = text.toLowerCase();</span>
+<span class="nc" id="L302">            searchString = searchString.toLowerCase();</span>
+        }
+<span class="fc" id="L304">        int start = 0;</span>
+<span class="fc" id="L305">        int end = searchText.indexOf(searchString, start);</span>
+<span class="fc bfc" id="L306" title="All 2 branches covered.">        if (end == INDEX_NOT_FOUND) {</span>
+<span class="fc" id="L307">            return text;</span>
+        }
+<span class="fc" id="L309">        final int replLength = searchString.length();</span>
+<span class="fc" id="L310">        int increase = replacement.length() - replLength;</span>
+<span class="fc bfc" id="L311" title="All 2 branches covered.">        increase = increase &lt; 0 ? 0 : increase;</span>
+<span class="pc bpc" id="L312" title="3 of 4 branches missed.">        increase *= max &lt; 0 ? 16 : max &gt; 64 ? 64 : max;</span>
+<span class="fc" id="L313">        final StringBuilder buf = new StringBuilder(text.length() + increase);</span>
+<span class="fc bfc" id="L314" title="All 2 branches covered.">        while (end != INDEX_NOT_FOUND) {</span>
+<span class="fc" id="L315">            buf.append(text, start, end).append(replacement);</span>
+<span class="fc" id="L316">            start = end + replLength;</span>
+<span class="pc bpc" id="L317" title="1 of 2 branches missed.">            if (--max == 0) {</span>
+<span class="nc" id="L318">                break;</span>
+            }
+<span class="fc" id="L320">            end = searchText.indexOf(searchString, start);</span>
+        }
+<span class="fc" id="L322">        buf.append(text, start, text.length());</span>
+<span class="fc" id="L323">        return buf.toString();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

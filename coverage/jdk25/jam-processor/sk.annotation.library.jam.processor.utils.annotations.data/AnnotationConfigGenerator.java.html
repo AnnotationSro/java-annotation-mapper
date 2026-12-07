@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>AnnotationConfigGenerator.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils.annotations.data</a> &gt; <span class="el_source">AnnotationConfigGenerator.java</span></div><h1>AnnotationConfigGenerator.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils.annotations.data;
+
+import sk.annotation.library.jam.annotations.enums.ConfigErrorReporting;
+import sk.annotation.library.jam.processor.utils.annotations.data.fields.AnnotationFieldId;
+
+<span class="nc" id="L6">public class AnnotationConfigGenerator {</span>
+	private AnnotationFieldId fieldId;
+	private ConfigErrorReporting missingAsSource;
+	private ConfigErrorReporting missingAsDestination;
+
+	public AnnotationFieldId getFieldId() {
+<span class="nc" id="L12">		return fieldId;</span>
+	}
+
+	public void setFieldId(AnnotationFieldId fieldId) {
+<span class="nc" id="L16">		this.fieldId = fieldId;</span>
+<span class="nc" id="L17">	}</span>
+
+	public ConfigErrorReporting getMissingAsSource() {
+<span class="nc" id="L20">		return missingAsSource;</span>
+	}
+
+	public void setMissingAsSource(ConfigErrorReporting missingAsSource) {
+<span class="nc" id="L24">		this.missingAsSource = missingAsSource;</span>
+<span class="nc" id="L25">	}</span>
+
+	public ConfigErrorReporting getMissingAsDestination() {
+<span class="nc" id="L28">		return missingAsDestination;</span>
+	}
+
+	public void setMissingAsDestination(ConfigErrorReporting missingAsDestination) {
+<span class="nc" id="L32">		this.missingAsDestination = missingAsDestination;</span>
+<span class="nc" id="L33">	}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

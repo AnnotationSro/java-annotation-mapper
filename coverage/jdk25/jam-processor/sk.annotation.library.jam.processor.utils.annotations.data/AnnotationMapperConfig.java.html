@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>AnnotationMapperConfig.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils.annotations.data</a> &gt; <span class="el_source">AnnotationMapperConfig.java</span></div><h1>AnnotationMapperConfig.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils.annotations.data;
+
+import sk.annotation.library.jam.annotations.enums.ApplyFieldStrategy;
+import sk.annotation.library.jam.processor.utils.annotations.data.fields.AnnotationFieldIgnore;
+import sk.annotation.library.jam.processor.utils.annotations.data.fields.AnnotationFieldMapping;
+
+import javax.lang.model.type.DeclaredType;
+import java.util.LinkedList;
+import java.util.List;
+
+<span class="fc" id="L11">public class AnnotationMapperConfig {</span>
+	public TypeConfig type;
+
+<span class="fc" id="L14">	final private List&lt;AnnotationFieldMapping&gt; fieldMapping = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L15">	final private List&lt;AnnotationFieldIgnore&gt; fieldIgnore = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L16">	final private List&lt;AnnotationConfigGenerator&gt; config = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L17">	final private List&lt;DeclaredType&gt; immutable = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L18">	final private List&lt;DeclaredType&gt; withCustom = new LinkedList&lt;&gt;();</span>
+
+<span class="fc" id="L20">	final private List&lt;ApplyFieldStrategy&gt; applyWhen = new LinkedList&lt;&gt;();</span>
+
+	public TypeConfig getType() {
+<span class="nc" id="L23">		return type;</span>
+	}
+
+	public void setType(TypeConfig type) {
+<span class="fc" id="L27">		this.type = type;</span>
+<span class="fc" id="L28">	}</span>
+
+	public List&lt;AnnotationFieldMapping&gt; getFieldMapping() {
+<span class="fc" id="L31">		return fieldMapping;</span>
+	}
+
+	public List&lt;AnnotationFieldIgnore&gt; getFieldIgnore() {
+<span class="fc" id="L35">		return fieldIgnore;</span>
+	}
+
+	public List&lt;AnnotationConfigGenerator&gt; getConfig() {
+<span class="fc" id="L39">		return config;</span>
+	}
+
+	public List&lt;DeclaredType&gt; getImmutable() {
+<span class="fc" id="L43">		return immutable;</span>
+	}
+
+	public List&lt;DeclaredType&gt; getWithCustom() {
+<span class="fc" id="L47">		return withCustom;</span>
+	}
+
+	public List&lt;ApplyFieldStrategy&gt; getApplyWhen() {
+<span class="fc" id="L51">		return applyWhen;</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

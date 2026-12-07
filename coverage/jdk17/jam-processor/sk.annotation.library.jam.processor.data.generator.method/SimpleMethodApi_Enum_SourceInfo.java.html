@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>SimpleMethodApi_Enum_SourceInfo.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.generator.method</a> &gt; <span class="el_source">SimpleMethodApi_Enum_SourceInfo.java</span></div><h1>SimpleMethodApi_Enum_SourceInfo.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.generator.method;
+
+import sk.annotation.library.jam.processor.data.MapperClassInfo;
+import sk.annotation.library.jam.processor.data.TypeInfo;
+import sk.annotation.library.jam.processor.data.TypeWithVariableInfo;
+import sk.annotation.library.jam.processor.data.keys.MethodConfigKey;
+import sk.annotation.library.jam.processor.data.mapi.MethodApiFullSyntax;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+
+public class SimpleMethodApi_Enum_SourceInfo extends EmptyMethodSourceInfo {
+
+    public SimpleMethodApi_Enum_SourceInfo(MapperClassInfo ownerClassInfo, MethodApiFullSyntax methodApiParams) {
+<span class="fc" id="L19">        super(ownerClassInfo, methodApiParams);</span>
+<span class="fc" id="L20">    }</span>
+
+    @Override
+    protected void analyzeAndGenerateDependMethods(ProcessingEnvironment processingEnv, MethodConfigKey forMethodConfig) {
+<span class="fc" id="L24">    }</span>
+
+    @Override
+    protected void writeSourceCodeBodyReturn(SourceGeneratorContext ctx) {
+        // nothing :)
+<span class="fc" id="L29">    }</span>
+
+    @Override
+    protected boolean canCallInterceptors() {
+<span class="fc" id="L33">        return false;</span>
+    }
+
+
+    @Override
+    protected void writeSourceCodeBody(SourceGeneratorContext ctx) {
+<span class="fc" id="L39">        List&lt;TypeWithVariableInfo&gt; requiredParams = methodApiFullSyntax.getRequiredParams();</span>
+<span class="fc" id="L40">        TypeWithVariableInfo varSrc = requiredParams.get(0);</span>
+//        TypeWithVariableInfo varDst = requiredParams.get(1);
+<span class="fc" id="L42">        String inputVarSrcName = varSrc.getVariableName();</span>
+<span class="fc" id="L43">        String inputVarDstName = varRet.getVariableName();</span>
+<span class="fc" id="L44">        this.usedNames.add(inputVarDstName);</span>
+
+
+        // remember Source / Destination
+<span class="fc" id="L48">        TypeInfo typeSrc = varSrc.getVariableType();</span>
+<span class="fc" id="L49">        TypeInfo typeRet = varRet.getVariableType();</span>
+
+<span class="fc" id="L51">        List&lt;String&gt; enumSrc = TypeUtils.getEnumValues(ctx.processingEnv, typeSrc);</span>
+<span class="fc" id="L52">        List&lt;String&gt; enumDst = TypeUtils.getEnumValues(ctx.processingEnv, typeRet);</span>
+
+<span class="fc" id="L54">        ctx.pw.print(&quot;\nswitch(&quot;);</span>
+<span class="fc" id="L55">        ctx.pw.print(inputVarSrcName);</span>
+<span class="fc" id="L56">        ctx.pw.print(&quot;) {&quot;);</span>
+
+<span class="fc" id="L58">        Set&lt;String&gt; allConstants = new TreeSet&lt;&gt;();</span>
+<span class="fc" id="L59">        allConstants.addAll(enumSrc);</span>
+<span class="fc" id="L60">        allConstants.addAll(enumDst);</span>
+
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        for (String constantName : allConstants) {</span>
+<span class="fc" id="L63">            String error = null;</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">            if (!enumDst.contains(constantName)) {</span>
+<span class="fc" id="L65">                error = &quot;Missing in DESTINATION&quot;;</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">            } else if (!enumSrc.contains(constantName)) {</span>
+<span class="fc" id="L67">                error = &quot;Missing in SOURCE&quot;;</span>
+            }
+<span class="fc" id="L69">            writeOneEnumValues(ctx, typeRet, constantName, error);</span>
+<span class="fc" id="L70">        }</span>
+<span class="fc" id="L71">        ctx.pw.print(&quot;\n}&quot;);</span>
+<span class="fc" id="L72">        ctx.pw.print(&quot;\nreturn null;&quot;);</span>
+<span class="fc" id="L73">    }</span>
+
+
+    protected static void writeOneEnumValues(SourceGeneratorContext ctx, TypeInfo typeRet, String src, String errorText) {
+<span class="fc" id="L77">        ctx.pw.print(&quot;\n\t&quot;);</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (errorText != null) {</span>
+<span class="fc" id="L79">            ctx.pw.print(&quot;//todo: &quot;);</span>
+
+<span class="fc" id="L81">            ctx.pw.print(errorText);</span>
+<span class="fc" id="L82">            ctx.pw.print(&quot;: &quot;);</span>
+        }
+<span class="fc" id="L84">        ctx.pw.print(&quot;case &quot;);</span>
+<span class="fc" id="L85">        ctx.pw.print(src);</span>
+<span class="fc" id="L86">        ctx.pw.print(&quot;: return &quot;);</span>
+<span class="fc" id="L87">        typeRet.writeSourceCode(ctx);</span>
+<span class="fc" id="L88">        ctx.pw.print(&quot;.&quot;);</span>
+<span class="fc" id="L89">        ctx.pw.print(src);</span>
+<span class="fc" id="L90">        ctx.pw.print(&quot;;&quot;);</span>
+<span class="fc" id="L91">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

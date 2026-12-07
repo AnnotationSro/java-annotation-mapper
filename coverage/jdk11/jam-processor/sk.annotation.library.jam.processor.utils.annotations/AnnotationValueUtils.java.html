@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>AnnotationValueUtils.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils.annotations</a> &gt; <span class="el_source">AnnotationValueUtils.java</span></div><h1>AnnotationValueUtils.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils.annotations;
+
+import sk.annotation.library.jam.annotations.JamPackageConfig;
+import sk.annotation.library.jam.annotations.MapperConfig;
+import sk.annotation.library.jam.annotations.enums.ApplyFieldStrategy;
+import sk.annotation.library.jam.annotations.enums.IgnoreType;
+import sk.annotation.library.jam.processor.data.MapperClassInfo;
+import sk.annotation.library.jam.processor.utils.ElementUtils;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+import sk.annotation.library.jam.processor.utils.annotations.data.AnnotationConfigGenerator;
+import sk.annotation.library.jam.processor.utils.annotations.data.AnnotationMapperConfig;
+import sk.annotation.library.jam.processor.utils.annotations.data.TypeConfig;
+import sk.annotation.library.jam.processor.utils.annotations.data.fields.AnnotationFieldId;
+import sk.annotation.library.jam.processor.utils.annotations.data.fields.AnnotationFieldIgnore;
+import sk.annotation.library.jam.processor.utils.annotations.data.fields.AnnotationFieldMapping;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.*;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.ElementFilter;
+import javax.tools.Diagnostic;
+import java.util.*;
+
+import static sk.annotation.library.jam.processor.utils.annotations.AnnotationValueExtractUtil.*;
+
+
+<span class="nc" id="L28">abstract public class AnnotationValueUtils {</span>
+    public static List&lt;AnnotationMapperConfig&gt; resolveMapperConfigData(ProcessingEnvironment processingEnv, Element method) {
+<span class="fc" id="L30">        List&lt;AnnotationMapperConfig&gt; ret = new LinkedList&lt;&gt;();</span>
+
+<span class="fc" id="L32">        ElementUtils.findAllElementsWithAnnotationsInStructure(processingEnv, method, e -&gt; {</span>
+            // @JamPackageConfig classes override the package annotation (package-info.java)
+<span class="fc bfc" id="L34" title="All 2 branches covered.">            if (e instanceof PackageElement) ret.addAll(resolvePackageConfigClasses(processingEnv, (PackageElement) e));</span>
+<span class="fc" id="L35">            AnnotationMapperConfig annotationMapperConfig = resolveAnnotationMapperConfig(processingEnv, e);</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">            if (annotationMapperConfig != null) ret.add(annotationMapperConfig);</span>
+<span class="fc" id="L37">            return false;</span>
+        });
+
+<span class="fc" id="L40">        return ret;</span>
+    }
+
+    // @JamPackageConfig classes stand in for package-info.java (Kotlin cannot annotate packages)
+    private static List&lt;AnnotationMapperConfig&gt; resolvePackageConfigClasses(ProcessingEnvironment processingEnv, PackageElement packageElement) {
+<span class="fc" id="L45">        List&lt;TypeElement&gt; configClasses = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        for (TypeElement type : ElementFilter.typesIn(packageElement.getEnclosedElements())) {</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">            if (findAnnotationMirror(processingEnv, type, JamPackageConfig.class) != null) configClasses.add(type);</span>
+<span class="fc" id="L48">        }</span>
+<span class="pc" id="L49">        configClasses.sort(Comparator.comparing(type -&gt; type.getQualifiedName().toString()));</span>
+
+<span class="fc" id="L51">        List&lt;AnnotationMapperConfig&gt; ret = new LinkedList&lt;&gt;();</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        for (TypeElement configClass : configClasses) {</span>
+<span class="fc" id="L53">            AnnotationMapperConfig config = resolveAnnotationMapperConfig(processingEnv, configClass);</span>
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">            if (config == null) continue;</span>
+<span class="fc" id="L55">            config.setType(TypeConfig.PACKAGE);</span>
+<span class="fc" id="L56">            ret.add(config);</span>
+<span class="fc" id="L57">        }</span>
+<span class="fc" id="L58">        return ret;</span>
+    }
+
+    static public AnnotationMapperConfig resolveAnnotationMapperConfig(ProcessingEnvironment processingEnv, Element element) {
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (element == null) return null;</span>
+
+<span class="fc" id="L64">        AnnotationMirror annotationMirror = findAnnotationMirror(processingEnv, element, MapperConfig.class);</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (annotationMirror == null) return null;</span>
+
+<span class="fc" id="L67">        Map&lt;String, AnnotationValue&gt; valuesWithDefaults = getAnnotationValuesMapFromAnnotationMirror(processingEnv, annotationMirror);</span>
+<span class="pc bpc" id="L68" title="2 of 4 branches missed.">        if (valuesWithDefaults == null || valuesWithDefaults.isEmpty()) return null;</span>
+
+<span class="fc" id="L70">        AnnotationMapperConfig annotationMapperConfig = new AnnotationMapperConfig();</span>
+
+<span class="fc" id="L72">        annotationMapperConfig.setType(TypeConfig.findTypeOrException(element));</span>
+
+<span class="fc" id="L74">        annotationMapperConfig.getImmutable().addAll(getAnnotationValue_ClassList(processingEnv, valuesWithDefaults.get(&quot;immutable&quot;)));</span>
+<span class="fc" id="L75">        annotationMapperConfig.getWithCustom().addAll(getAnnotationValue_ClassList(processingEnv, valuesWithDefaults.get(&quot;withCustom&quot;)));</span>
+<span class="fc" id="L76">        annotationMapperConfig.getApplyWhen().addAll(AnnotationValueExtractUtil.getAnnotationValue_enumList(processingEnv, valuesWithDefaults.get(&quot;applyWhen&quot;), ApplyFieldStrategy.class));</span>
+
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">        for (Map&lt;String, AnnotationValue&gt; configMap : AnnotationValueExtractUtil.getAnnotationValue_innerValueMapList(processingEnv, valuesWithDefaults.get(&quot;config&quot;))) {</span>
+
+<span class="nc" id="L80">            List&lt;String&gt; fields = AnnotationValueExtractUtil.getAnnotationValue_constantList(processingEnv, configMap.get(&quot;field&quot;));</span>
+<span class="nc bnc" id="L81" title="All 4 branches missed.">            if (fields == null || fields.isEmpty()) continue;</span>
+
+<span class="nc bnc" id="L83" title="All 2 branches missed.">            for (String field : fields) {</span>
+<span class="nc" id="L84">                AnnotationConfigGenerator config = new AnnotationConfigGenerator();</span>
+<span class="nc" id="L85">                annotationMapperConfig.getConfig().add(config);</span>
+
+<span class="nc" id="L87">                AnnotationFieldId fieldId = new AnnotationFieldId();</span>
+<span class="nc" id="L88">                config.setFieldId(fieldId);</span>
+
+<span class="nc" id="L90">                fieldId.setPackages(getAnnotationValue_constantList(processingEnv, configMap.get(&quot;fieldPackages&quot;)));</span>
+<span class="nc" id="L91">                fieldId.setTypes(getAnnotationValue_ClassList(processingEnv, configMap.get(&quot;fieldTypes&quot;)));</span>
+<span class="nc" id="L92">                fieldId.setValue(field);</span>
+<span class="nc" id="L93">                config.setMissingAsSource(AnnotationValueExtractUtil.getAnnotationValue_constant(processingEnv, configMap.get(&quot;missingAsSource&quot;)));</span>
+<span class="nc" id="L94">                config.setMissingAsDestination(AnnotationValueExtractUtil.getAnnotationValue_constant(processingEnv, configMap.get(&quot;missingAsDestination&quot;)));</span>
+<span class="nc" id="L95">            }</span>
+<span class="nc" id="L96">        }</span>
+
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        for (Map&lt;String, AnnotationValue&gt; fieldMappingMap : AnnotationValueExtractUtil.getAnnotationValue_innerValueMapList(processingEnv, valuesWithDefaults.get(&quot;fieldMapping&quot;))) {</span>
+<span class="fc" id="L99">            resolveFieldMapping(annotationMapperConfig.getFieldMapping(), processingEnv, fieldMappingMap, annotationMirror, element);</span>
+<span class="fc" id="L100">        }</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        for (Map&lt;String, AnnotationValue&gt; fieldIgnoreMap : AnnotationValueExtractUtil.getAnnotationValue_innerValueMapList(processingEnv, valuesWithDefaults.get(&quot;fieldIgnore&quot;))) {</span>
+<span class="fc" id="L102">            resolveFieldIgnore(annotationMapperConfig.getFieldIgnore(), processingEnv, fieldIgnoreMap);</span>
+<span class="fc" id="L103">        }</span>
+<span class="fc" id="L104">        return annotationMapperConfig;</span>
+    }
+
+    private static void resolveFieldIgnore(List&lt;AnnotationFieldIgnore&gt; ret, ProcessingEnvironment processingEnv, Map&lt;String, AnnotationValue&gt; fieldIgnoreMap) {
+<span class="fc" id="L108">        List&lt;String&gt; ignores = AnnotationValueExtractUtil.getAnnotationValue_constantList(processingEnv, fieldIgnoreMap.get(&quot;value&quot;));</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        if (ignores != null) {</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">            for (String ignore : ignores) {</span>
+<span class="fc" id="L111">                AnnotationFieldIgnore fieldIgnoreData = new AnnotationFieldIgnore();</span>
+<span class="fc" id="L112">                fieldIgnoreData.setPackages(getAnnotationValue_constantList(processingEnv, fieldIgnoreMap.get(&quot;packages&quot;)));</span>
+<span class="fc" id="L113">                fieldIgnoreData.setTypes(getAnnotationValue_ClassList(processingEnv, fieldIgnoreMap.get(&quot;types&quot;)));</span>
+<span class="fc" id="L114">                fieldIgnoreData.setIgnored(AnnotationValueExtractUtil.getAnnotationValue_enum(processingEnv, fieldIgnoreMap.get(&quot;ignored&quot;), IgnoreType.class));</span>
+<span class="fc" id="L115">                fieldIgnoreData.setValue(ignore);</span>
+<span class="fc" id="L116">                ret.add(fieldIgnoreData);</span>
+<span class="fc" id="L117">            }</span>
+        }
+<span class="fc" id="L119">    }</span>
+
+    private static void resolveFieldMapping(List&lt;AnnotationFieldMapping&gt; ret, ProcessingEnvironment processingEnv, Map&lt;String, AnnotationValue&gt; fieldMappingMap, AnnotationMirror annotationMirror, Element element) {
+
+<span class="fc" id="L123">        List&lt;String&gt; sValues = AnnotationValueExtractUtil.getAnnotationValue_constantList(processingEnv, fieldMappingMap.get(&quot;s&quot;));</span>
+<span class="fc" id="L124">        List&lt;String&gt; dValues = AnnotationValueExtractUtil.getAnnotationValue_constantList(processingEnv, fieldMappingMap.get(&quot;d&quot;));</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">        if (sValues == null) sValues = Collections.emptyList();</span>
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        if (dValues == null) dValues = Collections.emptyList();</span>
+
+<span class="fc" id="L128">        int size = Math.min(sValues.size(), dValues.size());</span>
+<span class="pc bpc" id="L129" title="1 of 2 branches missed.">        if (sValues.size() != dValues.size()) {</span>
+<span class="nc" id="L130">            processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, &quot;Bad @FieldConfiguration(s=&quot;+sValues+&quot;.length=&quot;+sValues.size()+&quot;, d=&quot;+dValues+&quot;.length=&quot;+dValues.size()+&quot;) - where s and d are different sizes&quot;, element, annotationMirror, fieldMappingMap.get(&quot;s&quot;));</span>
+        }
+
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        for (int i=0; i&lt;size; i++) {</span>
+<span class="fc" id="L134">            AnnotationFieldMapping fieldMappingData = new AnnotationFieldMapping();</span>
+
+<span class="fc" id="L136">            AnnotationFieldId s = new AnnotationFieldId();</span>
+<span class="fc" id="L137">            s.setPackages(getAnnotationValue_constantList(processingEnv, fieldMappingMap.get(&quot;sPackages&quot;)));</span>
+<span class="fc" id="L138">            s.setTypes(getAnnotationValue_ClassList(processingEnv, fieldMappingMap.get(&quot;sTypes&quot;)));</span>
+<span class="fc" id="L139">            s.setValue(sValues.get(i));</span>
+<span class="fc" id="L140">            fieldMappingData.setS(s);</span>
+
+<span class="fc" id="L142">            AnnotationFieldId d = new AnnotationFieldId();</span>
+<span class="fc" id="L143">            d.setPackages(getAnnotationValue_constantList(processingEnv, fieldMappingMap.get(&quot;dPackages&quot;)));</span>
+<span class="fc" id="L144">            d.setTypes(getAnnotationValue_ClassList(processingEnv, fieldMappingMap.get(&quot;dTypes&quot;)));</span>
+<span class="fc" id="L145">            d.setValue(dValues.get(i));</span>
+<span class="fc" id="L146">            fieldMappingData.setD(d);</span>
+
+<span class="fc" id="L148">            fieldMappingData.setMethodNameS2D(AnnotationValueExtractUtil.getAnnotationValue_constant(processingEnv, fieldMappingMap.get(&quot;methodNameS2D&quot;)));</span>
+<span class="fc" id="L149">            fieldMappingData.setMethodNameD2S(AnnotationValueExtractUtil.getAnnotationValue_constant(processingEnv, fieldMappingMap.get(&quot;methodNameD2S&quot;)));</span>
+<span class="fc" id="L150">            fieldMappingData.setIgnoreDirectionS2D(AnnotationValueExtractUtil.getAnnotationValue_constant(processingEnv, fieldMappingMap.get(&quot;ignoreDirectionS2D&quot;)));</span>
+<span class="fc" id="L151">            fieldMappingData.setIgnoreDirectionD2S(AnnotationValueExtractUtil.getAnnotationValue_constant(processingEnv, fieldMappingMap.get(&quot;ignoreDirectionD2S&quot;)));</span>
+
+<span class="fc" id="L153">            fieldMappingData.getApplyWhenS2D().addAll(AnnotationValueExtractUtil.getAnnotationValue_enumList(processingEnv, fieldMappingMap.get(&quot;applyWhenS2D&quot;), ApplyFieldStrategy.class));</span>
+<span class="fc" id="L154">            fieldMappingData.getApplyWhenD2S().addAll(AnnotationValueExtractUtil.getAnnotationValue_enumList(processingEnv, fieldMappingMap.get(&quot;applyWhenD2S&quot;), ApplyFieldStrategy.class));</span>
+
+<span class="fc" id="L156">            ret.add(fieldMappingData);</span>
+        }
+<span class="fc" id="L158">    }</span>
+
+
+    public static boolean isConfiguredAsImmutableType(ProcessingEnvironment processingEnv, MapperClassInfo ownerClassInfo, TypeMirror type) {
+<span class="fc bfc" id="L162" title="All 2 branches covered.">        for (AnnotationMapperConfig annotationMapperConfig : resolveMapperConfigData(processingEnv, ownerClassInfo.parentElement)) {</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">            for (DeclaredType anotationTypeValue : annotationMapperConfig.getImmutable()) {</span>
+<span class="fc bfc" id="L164" title="All 2 branches covered.">                if (TypeUtils.isSame(processingEnv, type, anotationTypeValue)) return true;</span>
+<span class="fc" id="L165">            }</span>
+<span class="fc" id="L166">        }</span>
+
+<span class="fc" id="L168">        return false;</span>
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

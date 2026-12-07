@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>NameUtils.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils</a> &gt; <span class="el_source">NameUtils.java</span></div><h1>NameUtils.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils;
+
+import sk.annotation.library.jam.processor.data.TypeWithVariableInfo;
+import sk.annotation.library.jam.processor.utils.commons.StringUtils;
+
+import javax.lang.model.type.TypeMirror;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+<span class="nc" id="L11">abstract public class NameUtils {</span>
+	static public String getClassSimpleName(TypeMirror type) {
+		//TODO: fix later
+<span class="nc" id="L14">		return type.toString().replaceAll(&quot;[^a-zA-Z0-9_]&quot;, &quot;&quot;);</span>
+	}
+	static public String getClassSimpleName(String fullPath) {
+<span class="pc bpc" id="L17" title="1 of 2 branches missed.">		if (fullPath == null) return null;</span>
+<span class="fc" id="L18">		int lastDot = fullPath.lastIndexOf('.');</span>
+<span class="pc bpc" id="L19" title="1 of 2 branches missed.">		if (lastDot &lt; 0) return fullPath;</span>
+
+<span class="fc" id="L21">		return fullPath.substring(lastDot+1);</span>
+	}
+	static public String getUpperPackage(String fullPath) {
+<span class="pc bpc" id="L24" title="1 of 2 branches missed.">		if (fullPath == null) return null;</span>
+<span class="fc" id="L25">		int lastDot = fullPath.lastIndexOf('.');</span>
+<span class="pc bpc" id="L26" title="1 of 2 branches missed.">		if (lastDot &lt; 0) return null;</span>
+
+<span class="fc" id="L28">		return fullPath.substring(0, lastDot);</span>
+	}
+
+	static public String resolveRelativePath(String fullClassName, String importedName) {
+<span class="nc bnc" id="L32" title="All 2 branches missed.">		if (StringUtils.isEmpty(importedName)) return fullClassName;</span>
+<span class="nc bnc" id="L33" title="All 2 branches missed.">		if (StringUtils.isEmpty(fullClassName)) return fullClassName;</span>
+
+<span class="nc bnc" id="L35" title="All 2 branches missed.">		if (fullClassName.length()&lt; importedName.length() + 1) return fullClassName;</span>
+
+<span class="nc" id="L37">		return fullClassName.substring(importedName.length()+1);</span>
+	}
+
+
+	static public String findBestName(List&lt;TypeWithVariableInfo&gt; params, String expectedName) {
+<span class="pc bpc" id="L42" title="2 of 4 branches missed.">		if (params == null || params.isEmpty()) return expectedName;</span>
+<span class="fc" id="L43">		Set&lt;String&gt; knownNames = params.stream().map(methodParamInfo -&gt; methodParamInfo.getVariableName()).collect(Collectors.toSet());</span>
+<span class="fc" id="L44">		return findBestName(knownNames, expectedName);</span>
+	}
+	static public String findBestName(Set&lt;String&gt; knownNames, String expectedName) {
+<span class="pc bpc" id="L47" title="1 of 4 branches missed.">		if (knownNames == null || knownNames.isEmpty()) return expectedName;</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">		if (!knownNames.contains(expectedName)) return expectedName;</span>
+
+<span class="fc" id="L50">		int i=2;</span>
+<span class="fc" id="L51">		String newName = expectedName;</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">		while (knownNames.contains(newName)) {</span>
+<span class="fc" id="L53">			newName = expectedName + (i++);</span>
+		}
+
+<span class="fc" id="L56">		return newName;</span>
+	}
+	static public String findBestNameAndUpdateSet(Set&lt;String&gt; knownNames, String expectedName) {
+<span class="fc" id="L59">		String name = findBestName(knownNames, expectedName);</span>
+<span class="fc" id="L60">		knownNames.add(name);</span>
+<span class="fc" id="L61">		return name;</span>
+	}
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

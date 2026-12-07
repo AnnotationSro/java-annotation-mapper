@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>DefaultInstanceCache.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-common</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.utils.cache</a> &gt; <span class="el_source">DefaultInstanceCache.java</span></div><h1>DefaultInstanceCache.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.utils.cache;
+
+import java.util.HashMap;
+import java.util.LinkedList;
+import java.util.List;
+
+<span class="fc" id="L7">public class DefaultInstanceCache extends HashMap&lt;Object, InstanceKeyValueResolver&gt; implements InstanceCache {</span>
+
+    @SuppressWarnings(&quot;unchecked&quot;)
+    @Override
+    public &lt;T&gt; InstanceCacheValue&lt;T&gt; getCacheValues(int key, Object in) {
+        InstanceKeyValueResolver v;
+<span class="fc bfc" id="L13" title="All 2 branches covered.">        if ((v = this.get(in)) == null) {</span>
+<span class="fc" id="L14">            v = new InstanceKeyValueResolver(key, in);</span>
+<span class="fc" id="L15">            super.put(in, v);</span>
+<span class="fc" id="L16">            return v;</span>
+        }
+<span class="fc" id="L18">        return v.find(key, in);</span>
+    }
+}
+
+class DefaultInstanceCacheValue&lt;T&gt; implements InstanceCacheValue&lt;T&gt; {
+    final protected int key;
+    final protected Object in;
+
+    private T value;
+<span class="fc" id="L27">    private boolean registered = false;</span>
+<span class="fc" id="L28">    private List&lt;T&gt; otherValues = null;</span>
+
+<span class="fc" id="L30">    public DefaultInstanceCacheValue(int key, Object in) {</span>
+<span class="fc" id="L31">        this.in = in;</span>
+<span class="fc" id="L32">        this.key = key;</span>
+<span class="fc" id="L33">    }</span>
+
+    @Override
+    public T getValue() {
+<span class="fc" id="L37">        return value;</span>
+    }
+
+    @Override
+    public boolean isRegisteredAnyValue() {
+<span class="fc" id="L42">        return registered;</span>
+    }
+
+    @Override
+    public boolean isRegistered(T value) {
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (!registered) return false;</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (this.value == value) return true;</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (otherValues!=null) {</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">            for (T otherValue : otherValues) {</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">                if (otherValue == value) return true;</span>
+<span class="nc" id="L52">            }</span>
+        }
+<span class="fc" id="L54">        return false;</span>
+    }
+
+    @Override
+    public void registerValue(T value) {
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (this.registered) {</span>
+<span class="pc bpc" id="L60" title="1 of 2 branches missed.">            if (isRegistered(value)) return;</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">            if (otherValues==null) otherValues = new LinkedList&lt;&gt;();</span>
+<span class="fc" id="L62">            otherValues.add(value);</span>
+<span class="fc" id="L63">            return;</span>
+        }
+<span class="fc" id="L65">        this.registered = true;</span>
+<span class="fc" id="L66">        this.value = value;</span>
+<span class="fc" id="L67">    }</span>
+}
+
+class InstanceKeyValueResolver extends DefaultInstanceCacheValue {
+    public InstanceKeyValueResolver(int key, Object in) {
+<span class="fc" id="L72">        super(key, in);</span>
+<span class="fc" id="L73">    }</span>
+
+<span class="fc" id="L75">    List&lt;DefaultInstanceCacheValue&gt; otherInstances = null;</span>
+    DefaultInstanceCacheValue find(int key, Object in) {
+<span class="fc bfc" id="L77" title="All 4 branches covered.">        if (this.in == in &amp;&amp; this.key == key) return this;</span>
+
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (otherInstances == null) otherInstances = new LinkedList&lt;&gt;();</span>
+        // find good instances
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        for (DefaultInstanceCacheValue vv : otherInstances) {</span>
+<span class="fc bfc" id="L82" title="All 4 branches covered.">            if (vv.in == in &amp;&amp; vv.key == key) return vv;</span>
+<span class="fc" id="L83">        }</span>
+
+<span class="fc" id="L85">        DefaultInstanceCacheValue ret = new DefaultInstanceCacheValue(key, in);</span>
+<span class="fc" id="L86">        otherInstances.add(ret);</span>
+<span class="fc" id="L87">        return ret;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

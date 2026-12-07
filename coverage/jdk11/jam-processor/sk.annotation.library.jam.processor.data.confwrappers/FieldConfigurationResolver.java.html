@@ -1,0 +1,587 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>FieldConfigurationResolver.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.confwrappers</a> &gt; <span class="el_source">FieldConfigurationResolver.java</span></div><h1>FieldConfigurationResolver.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.confwrappers;
+
+import sk.annotation.library.jam.annotations.Mapper;
+import sk.annotation.library.jam.annotations.enums.ApplyFieldStrategy;
+import sk.annotation.library.jam.annotations.enums.ConfigErrorReporting;
+import sk.annotation.library.jam.annotations.enums.IgnoreType;
+import sk.annotation.library.jam.processor.data.MapperClassInfo;
+import sk.annotation.library.jam.processor.data.keys.MethodConfigKey;
+import sk.annotation.library.jam.processor.utils.ElementUtils;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+import sk.annotation.library.jam.processor.utils.annotations.AnnotationValueUtils;
+import sk.annotation.library.jam.processor.utils.annotations.data.AnnotationConfigGenerator;
+import sk.annotation.library.jam.processor.utils.annotations.data.AnnotationMapperConfig;
+import sk.annotation.library.jam.processor.utils.annotations.data.fields.AnnotationFieldId;
+import sk.annotation.library.jam.processor.utils.annotations.data.fields.AnnotationFieldIgnore;
+import sk.annotation.library.jam.processor.utils.annotations.data.fields.AnnotationFieldMapping;
+import sk.annotation.library.jam.processor.utils.commons.ObjectUtils;
+import sk.annotation.library.jam.processor.utils.commons.StringUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeMirror;
+import java.util.*;
+import java.util.regex.Pattern;
+
+public class FieldConfigurationResolver {
+    static public class FieldMapperWrapper {
+        public final AnnotationFieldId a;
+        public final AnnotationFieldId b;
+        public final MapperConfWrapper fieldConfWrapper;
+        public final boolean ignoreDirection;
+        public final boolean directionSToD;
+        public final String methodNameRequired;
+
+<span class="fc" id="L35">        public FieldMapperWrapper(MapperConfWrapper fieldConfWrapper, AnnotationFieldId a, AnnotationFieldId b, boolean ignoreDirection, String methodDirection, boolean directionSToD) {</span>
+<span class="fc" id="L36">            this.a = a;</span>
+<span class="fc" id="L37">            this.b = b;</span>
+<span class="fc" id="L38">            this.fieldConfWrapper = fieldConfWrapper;</span>
+<span class="fc" id="L39">            this.ignoreDirection = ignoreDirection;</span>
+<span class="fc" id="L40">            this.methodNameRequired = methodDirection;</span>
+<span class="fc" id="L41">            this.directionSToD = directionSToD;</span>
+<span class="fc" id="L42">        }</span>
+    }
+
+    static public class MapperConfWrapper {
+        public final AnnotationFieldMapping fieldConf;
+        public final FieldMapperWrapper directionFromSToD;
+        public final FieldMapperWrapper directionFromDToS;
+
+<span class="fc" id="L50">        public MapperConfWrapper(AnnotationFieldMapping fieldConf) {</span>
+<span class="fc" id="L51">            this.fieldConf = fieldConf;</span>
+
+<span class="fc" id="L53">            this.directionFromSToD = new FieldMapperWrapper(this, fieldConf.getS(), fieldConf.getD(), fieldConf.isIgnoreDirectionS2D(), fieldConf.getMethodNameS2D(), true);</span>
+<span class="fc" id="L54">            this.directionFromDToS = new FieldMapperWrapper(this, fieldConf.getD(), fieldConf.getS(), fieldConf.isIgnoreDirectionD2S(), fieldConf.getMethodNameD2S(), false);</span>
+<span class="fc" id="L55">        }</span>
+    }
+
+    final private MapperClassInfo ownerClassInfo;
+    final private MethodConfigKey forMethodConfig;
+<span class="fc" id="L60">    final private List&lt;FieldMapperWrapper&gt; customFieldMapping = new LinkedList&lt;&gt;();</span>
+    // Index of the source config in mapperConfigs (lower = stronger)
+<span class="fc" id="L62">    final private Map&lt;FieldMapperWrapper, Integer&gt; customFieldMappingPriority = new IdentityHashMap&lt;&gt;();</span>
+    final private Mapper jamMapper;
+
+    final private List&lt;AnnotationMapperConfig&gt; mapperConfigs;
+
+<span class="fc" id="L67">    public FieldConfigurationResolver(ProcessingEnvironment processingEnv, MapperClassInfo ownerClassInfo, MethodConfigKey forMethodConfig) {</span>
+<span class="pc bpc" id="L68" title="2 of 4 branches missed.">        if (ownerClassInfo == null || forMethodConfig == null) throw new IllegalStateException();</span>
+<span class="fc" id="L69">        this.forMethodConfig = forMethodConfig;</span>
+<span class="fc" id="L70">        this.ownerClassInfo = ownerClassInfo;</span>
+<span class="fc" id="L71">        this.jamMapper = ownerClassInfo.getJamMapperConfig();</span>
+
+<span class="fc" id="L73">        mapperConfigs = AnnotationValueUtils.resolveMapperConfigData(processingEnv, forMethodConfig.getMethod());</span>
+
+<span class="fc" id="L75">        int priority = 0;</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        for (AnnotationMapperConfig mapperConf : mapperConfigs) {</span>
+<span class="fc" id="L77">            priority++;</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">            if (mapperConf == null) continue;</span>
+
+            // 1) Custom Fields !!!
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            for (AnnotationFieldMapping fieldMappingData : mapperConf.getFieldMapping()) {</span>
+<span class="fc" id="L82">                MapperConfWrapper mapperConfWrapper = new MapperConfWrapper(fieldMappingData);</span>
+<span class="fc" id="L83">                registerFieldMapperWrapper(mapperConfWrapper.directionFromSToD, priority);</span>
+<span class="fc" id="L84">                registerFieldMapperWrapper(mapperConfWrapper.directionFromDToS, priority);</span>
+<span class="fc" id="L85">            }</span>
+<span class="fc" id="L86">        }</span>
+<span class="fc" id="L87">    }</span>
+
+    protected void registerFieldMapperWrapper(FieldMapperWrapper field, int priority) {
+<span class="pc bpc" id="L90" title="1 of 2 branches missed.">        if (field == null) return;</span>
+
+<span class="fc" id="L92">        customFieldMapping.add(field);</span>
+<span class="fc" id="L93">        customFieldMappingPriority.put(field, priority);</span>
+<span class="fc" id="L94">    }</span>
+
+    static public class ResolvedTransformation {
+        final private String key;
+
+<span class="fc" id="L99">        public ResolvedTransformation(String key) {</span>
+<span class="fc" id="L100">            this.key = key;</span>
+<span class="fc" id="L101">        }</span>
+
+        List&lt;FieldValueAccessData&gt; pathFrom;
+        List&lt;FieldValueAccessData&gt; pathTo;
+
+<span class="fc" id="L106">        public List&lt;FieldMappingData&gt; fieldMappingData = new LinkedList&lt;&gt;();</span>
+
+        @Override
+        public boolean equals(Object o) {
+<span class="nc bnc" id="L110" title="All 2 branches missed.">            if (this == o) return true;</span>
+<span class="nc bnc" id="L111" title="All 4 branches missed.">            if (o == null || getClass() != o.getClass()) return false;</span>
+<span class="nc" id="L112">            ResolvedTransformation that = (ResolvedTransformation) o;</span>
+<span class="nc bnc" id="L113" title="All 8 branches missed.">            return Objects.equals(key, that.key) &amp;&amp; Objects.equals(pathFrom, that.pathFrom) &amp;&amp; Objects.equals(pathTo, that.pathTo) &amp;&amp; Objects.equals(fieldMappingData, that.fieldMappingData);</span>
+        }
+
+        @Override
+        public int hashCode() {
+<span class="nc" id="L118">            return Objects.hash(key, pathFrom, pathTo, fieldMappingData);</span>
+        }
+
+        public String getKey() {
+<span class="nc" id="L122">            return key;</span>
+        }
+
+        public List&lt;FieldValueAccessData&gt; getPathFrom() {
+<span class="fc" id="L126">            return pathFrom;</span>
+        }
+
+        public void setPathFrom(List&lt;FieldValueAccessData&gt; pathFrom) {
+<span class="nc" id="L130">            this.pathFrom = pathFrom;</span>
+<span class="nc" id="L131">        }</span>
+
+        public List&lt;FieldValueAccessData&gt; getPathTo() {
+<span class="fc" id="L134">            return pathTo;</span>
+        }
+
+        public void setPathTo(List&lt;FieldValueAccessData&gt; pathTo) {
+<span class="nc" id="L138">            this.pathTo = pathTo;</span>
+<span class="nc" id="L139">        }</span>
+
+        public List&lt;FieldMappingData&gt; getFieldMappingData() {
+<span class="nc" id="L142">            return fieldMappingData;</span>
+        }
+
+        public void setFieldMappingData(List&lt;FieldMappingData&gt; fieldMappingData) {
+<span class="nc" id="L146">            this.fieldMappingData = fieldMappingData;</span>
+<span class="nc" id="L147">        }</span>
+    }
+	/*
+	Obj1.d = Obj2.d
+	Obj1.s = Obj2.s
+	Obj1.firstname = Obj2.user.firstname
+	Obj1.surname = Obj2.user.surname
+	Obj1.position = Obj2.lastWork.position
+
+
+	=&gt; for method Obj1=&gt;Obj2 are detected followed ResolvedTransformation-s:
+	1. ResolvedTransformation (typeFrom=Obj1.class, typeTo=Obj2.class, pathFrom=null, pathTo=null,
+		fieldMappingData=[d=d, s=s, *=*]}
+	2. ResolvedTransformation (typeFrom=Obj1.class, typeTo=Obj2.User.class, pathFrom=null, pathTo=FieldValueAccessData(getUser(), setUser()),
+		fieldMappingData=[firstname=firstname, surname=surname, *=*]}
+	3. ResolvedTransformation (typeFrom=Obj1.class, typeTo=Obj2.Position.class, pathFrom=null, pathTo=FieldValueAccessData(getLastWork(), setLastWork()),
+		fieldMappingData=[position=position, *=*]}
+	*/
+
+    public List&lt;ResolvedTransformation&gt; findTransformationGroups(ProcessingEnvironment processingEnv, TypeMirror typeFrom, TypeMirror typeTo) {
+<span class="fc" id="L167">        List&lt;ResolvedTransformation&gt; retValues = new LinkedList&lt;&gt;();</span>
+
+<span class="fc" id="L169">        Set&lt;String&gt; resolvedCustomFields = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L170">        Map&lt;String, Integer&gt; claimedDestinations = new HashMap&lt;&gt;();</span>
+
+<span class="fc" id="L172">        Map&lt;String, FieldValueAccessData&gt; srcFields = ElementUtils.findAllAccesableFields(processingEnv, typeFrom);</span>
+<span class="fc" id="L173">        Map&lt;String, FieldValueAccessData&gt; dstFields = ElementUtils.findAllAccesableFields(processingEnv, typeTo);</span>
+<span class="fc" id="L174">        boolean sameTypes = TypeUtils.isSameType(processingEnv, typeFrom, typeTo);</span>
+<span class="fc" id="L175">        Set&lt;String&gt; unusedSourceFields = new HashSet&lt;&gt;(srcFields.keySet());</span>
+<span class="fc" id="L176">        Set&lt;String&gt; unusedDestinationFields = new HashSet&lt;&gt;(dstFields.keySet());</span>
+
+        // Find custom fields
+<span class="fc bfc" id="L179" title="All 2 branches covered.">        for (FieldMapperWrapper customField : customFieldMapping) {</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">            if (!customField.a.isTypeAcceptable(processingEnv, typeFrom)) continue; // ignore not appliable customFieldMapping</span>
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">            if (!customField.b.isTypeAcceptable(processingEnv, typeTo)) continue; // ignore not appliable customFieldMapping</span>
+
+<span class="pc bpc" id="L183" title="3 of 4 branches missed.">            if (sameTypes &amp;&amp; !customField.directionSToD) continue;</span>
+
+            // try find
+<span class="fc" id="L186">            List&lt;FieldValueAccessData&gt; srcFieldPathList = findFieldPath(processingEnv, typeFrom, srcFields, customField.a);</span>
+<span class="fc" id="L187">            String srcPathKey = createKeyForFieldPath(srcFieldPathList);</span>
+<span class="pc bpc" id="L188" title="2 of 6 branches missed.">            if (srcFieldPathList == null || srcFieldPathList.isEmpty() || StringUtils.isEmpty(srcPathKey)) continue;</span>
+<span class="fc" id="L189">            String srcName = srcFieldPathList.get(0).getFieldName();</span>
+<span class="fc" id="L190">            unusedSourceFields.remove(srcName);</span>
+
+<span class="fc" id="L192">            List&lt;FieldValueAccessData&gt; dstFieldPathList = findFieldPath(processingEnv, typeTo, dstFields, customField.b);</span>
+<span class="fc" id="L193">            String dstPathKey = createKeyForFieldPath(dstFieldPathList);</span>
+<span class="pc bpc" id="L194" title="3 of 6 branches missed.">            if (dstFieldPathList == null || dstFieldPathList.isEmpty() || StringUtils.isEmpty(dstPathKey)) continue;</span>
+<span class="fc" id="L195">            String dstName = dstFieldPathList.get(0).getFieldName();</span>
+<span class="fc" id="L196">            unusedDestinationFields.remove(dstName);</span>
+
+            // A destination mapped by a stronger config (method &gt; class &gt; @JamPackageConfig &gt; package-info &gt; parent package) is not overwritten
+<span class="fc" id="L199">            int priority = customFieldMappingPriority.get(customField);</span>
+<span class="fc" id="L200">            Integer claimedBy = claimedDestinations.get(dstPathKey);</span>
+<span class="fc bfc" id="L201" title="All 4 branches covered.">            if (claimedBy != null &amp;&amp; claimedBy &lt; priority) continue;</span>
+
+<span class="fc" id="L203">            String key = createKeyConfig(srcFieldPathList, dstFieldPathList, true);</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">            if (resolvedCustomFields.contains(key)) continue;</span>
+<span class="fc" id="L205">            resolvedCustomFields.add(key);</span>
+
+            // if it should be ignored, it needs to be checked
+<span class="fc bfc" id="L208" title="All 2 branches covered.">            if (customField.ignoreDirection) continue;</span>
+<span class="fc bfc" id="L209" title="All 2 branches covered.">            if (isIgnoredPath(processingEnv, typeFrom, srcFieldPathList, false)) continue;</span>
+<span class="pc bpc" id="L210" title="1 of 2 branches missed.">            if (isIgnoredPath(processingEnv, typeTo, dstFieldPathList, true)) continue;</span>
+//            if (isIgnoredKey(srcFieldConfigMap, srcPathKey)) continue;
+//            if (isIgnoredKey(dstFieldConfigMap, dstPathKey)) continue;
+
+            // Removing from unused properties
+<span class="pc bpc" id="L215" title="3 of 4 branches missed.">            if (sameTypes &amp;&amp; !StringUtils.equals(srcName, dstName)) {</span>
+<span class="nc" id="L216">                unusedSourceFields.remove(dstName);</span>
+            }
+
+<span class="fc" id="L219">            claimedDestinations.putIfAbsent(dstPathKey, priority);</span>
+<span class="fc" id="L220">            ResolvedTransformation group = findResolvedTransformation(retValues, srcFieldPathList, dstFieldPathList);</span>
+
+<span class="fc" id="L222">            FieldMappingData mappingData = new FieldMappingData();</span>
+<span class="fc" id="L223">            mappingData.setSrc(srcFieldPathList.get(srcFieldPathList.size() - 1));</span>
+<span class="fc" id="L224">            mappingData.setDst(dstFieldPathList.get(dstFieldPathList.size() - 1));</span>
+<span class="fc" id="L225">            mappingData.setMethodNameRequired(customField.methodNameRequired);</span>
+<span class="pc bpc" id="L226" title="1 of 2 branches missed.">            if (!mappingData.isWithoutProblemOrNotIgnored()) {</span>
+<span class="nc" id="L227">                mappingData.setSrcConfigErrorReportingLevel(resolveReportPriority(processingEnv, typeFrom, srcName, true));</span>
+<span class="nc" id="L228">                mappingData.setDstConfigErrorReportingLevel(resolveReportPriority(processingEnv, typeTo, dstName, false));</span>
+            }
+<span class="fc" id="L230">            mappingData.setFieldStrategy(findFieldStrategyForMapping(processingEnv, typeFrom, srcFieldPathList, typeTo, dstFieldPathList));</span>
+<span class="fc" id="L231">            group.fieldMappingData.add(mappingData);</span>
+<span class="fc" id="L232">        }</span>
+
+        // nakonci uz iba default values
+<span class="fc" id="L235">        TreeSet&lt;String&gt; orderedUnusedKeys = new TreeSet&lt;&gt;();</span>
+<span class="fc" id="L236">        orderedUnusedKeys.addAll(unusedSourceFields);</span>
+<span class="fc" id="L237">        orderedUnusedKeys.addAll(unusedDestinationFields);</span>
+<span class="fc bfc" id="L238" title="All 2 branches covered.">        if (!orderedUnusedKeys.isEmpty()) {</span>
+<span class="fc" id="L239">            ResolvedTransformation group = findResolvedTransformation(retValues, Collections.singletonList(null), Collections.singletonList(null));</span>
+<span class="fc bfc" id="L240" title="All 2 branches covered.">            for (String orderedUnusedKey : orderedUnusedKeys) {</span>
+                // add to fieldMappingData
+<span class="fc" id="L242">                FieldMappingData mappingData = new FieldMappingData();</span>
+//                mappingData.setSrcIgnored(isIgnoredKey(srcFieldConfigMap, orderedUnusedKey));
+//                mappingData.setDstIgnored(isIgnoredKey(dstFieldConfigMap, orderedUnusedKey));
+<span class="fc" id="L245">                mappingData.setSrc(srcFields.get(orderedUnusedKey));</span>
+<span class="fc" id="L246">                mappingData.setDst(dstFields.get(orderedUnusedKey));</span>
+
+<span class="fc" id="L248">                List&lt;FieldValueAccessData&gt; srcFieldPathList = Collections.singletonList(mappingData.getSrc());</span>
+<span class="fc" id="L249">                List&lt;FieldValueAccessData&gt; dstFieldPathList = Collections.singletonList(mappingData.getDst());</span>
+<span class="fc" id="L250">                mappingData.setSrcIgnored(isIgnoredPath(processingEnv, typeFrom, srcFieldPathList, false));</span>
+<span class="fc" id="L251">                mappingData.setDstIgnored(isIgnoredPath(processingEnv, typeTo, dstFieldPathList, true));</span>
+<span class="fc bfc" id="L252" title="All 2 branches covered.">                if (!mappingData.isWithoutProblemOrNotIgnored()) {</span>
+<span class="fc" id="L253">                    mappingData.setSrcConfigErrorReportingLevel(resolveReportPriority(processingEnv, typeFrom, orderedUnusedKey, true));</span>
+<span class="fc" id="L254">                    mappingData.setDstConfigErrorReportingLevel(resolveReportPriority(processingEnv, typeTo, orderedUnusedKey, false));</span>
+                }
+<span class="fc" id="L256">                mappingData.setFieldStrategy(findFieldStrategyForMapping(processingEnv, typeFrom, srcFieldPathList, typeTo, dstFieldPathList));</span>
+<span class="fc" id="L257">                group.fieldMappingData.add(mappingData);</span>
+<span class="fc" id="L258">            }</span>
+        }
+
+
+        // Sort configuration ...
+<span class="fc" id="L263">        Collections.sort(retValues, resolvedTransformationComparator);</span>
+<span class="fc bfc" id="L264" title="All 2 branches covered.">        for (ResolvedTransformation retValue : retValues) {</span>
+<span class="fc" id="L265">            Collections.sort(retValue.fieldMappingData, fieldMappingDataComparator);</span>
+<span class="fc" id="L266">        }</span>
+
+
+<span class="fc" id="L269">        return retValues;</span>
+    }
+
+<span class="fc" id="L272">    private static Comparator&lt;ResolvedTransformation&gt; resolvedTransformationComparator = new Comparator&lt;ResolvedTransformation&gt;() {</span>
+        private String getCmpKey(ResolvedTransformation o1) {
+<span class="fc" id="L274">            return o1.key + &quot; &quot;;</span>
+        }
+
+        @Override
+        public int compare(ResolvedTransformation o1, ResolvedTransformation o2) {
+<span class="fc" id="L279">            return getCmpKey(o1).compareTo(getCmpKey(o2));</span>
+        }
+    };
+<span class="fc" id="L282">    private static Comparator&lt;FieldMappingData&gt; fieldMappingDataComparator = new Comparator&lt;FieldMappingData&gt;() {</span>
+        private void update(StringBuilder sb, FieldValueAccessData o1) {
+<span class="pc bpc" id="L284" title="1 of 2 branches missed.">            if (o1 == null) sb.append(&quot;???&quot;);</span>
+<span class="fc" id="L285">            else sb.append(o1.getFieldName());</span>
+<span class="fc" id="L286">        }</span>
+
+        private String getKey(FieldMappingData o1) {
+<span class="fc" id="L289">            StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L290">            update(sb, ObjectUtils.firstNonNull(o1.getDst(), o1.getSrc()));</span>
+<span class="fc" id="L291">            sb.append(&quot; = &quot;);</span>
+<span class="fc" id="L292">            update(sb, ObjectUtils.firstNonNull(o1.getSrc(), o1.getDst()));</span>
+<span class="fc" id="L293">            return sb.toString();</span>
+        }
+
+        @Override
+        public int compare(FieldMappingData o1, FieldMappingData o2) {
+<span class="fc" id="L298">            return getKey(o1).compareTo(getKey(o2));</span>
+        }
+    };
+
+
+    private AnnotationConfigGenerator findConfigGenerator(ProcessingEnvironment processingEnv, TypeMirror type, String key) {
+<span class="pc bpc" id="L304" title="2 of 4 branches missed.">        if (type == null || key == null) return null;</span>
+<span class="fc" id="L305">        Map&lt;String, FieldValueAccessData&gt; fields = ElementUtils.findAllAccesableFields(processingEnv, type);</span>
+
+        // 1) Try find Fields or ClassName
+<span class="fc bfc" id="L308" title="All 2 branches covered.">        for (AnnotationMapperConfig mapperConf : mapperConfigs) {</span>
+<span class="pc bpc" id="L309" title="1 of 2 branches missed.">            if (mapperConf == null) continue;</span>
+
+<span class="pc bpc" id="L311" title="1 of 2 branches missed.">            for (AnnotationConfigGenerator confGenerator : mapperConf.getConfig()) {</span>
+                // Field configuration
+<span class="nc" id="L313">                List&lt;FieldValueAccessData&gt; fieldPath = findFieldPath(processingEnv, type, fields, confGenerator.getFieldId(), false);</span>
+<span class="nc bnc" id="L314" title="All 4 branches missed.">                if (fieldPath != null &amp;&amp; !fieldPath.isEmpty()) {</span>
+<span class="nc bnc" id="L315" title="All 2 branches missed.">                    if (fieldPath.size() != 1) continue;</span>
+
+                    // ClassName or FullCannonicalName matches
+<span class="nc bnc" id="L318" title="All 2 branches missed.">                    if (fieldPath.get(0) == null) return confGenerator;</span>
+
+                    // If field matches too
+<span class="nc bnc" id="L321" title="All 2 branches missed.">                    if (StringUtils.equals(key, fieldPath.get(0).getFieldName())) return confGenerator;</span>
+
+                    continue;
+                }
+<span class="nc" id="L325">            }</span>
+<span class="fc" id="L326">        }</span>
+
+//        // 1) Try starts with package
+//        String fullName = ElementUtils.getQualifiedName(type.asElement());
+//        AnnotationConfigGenerator bestMatch = null;
+//        for (AnnotationMapperConfig mapperConf : mapperConfigs) {
+//            if (mapperConf == null) continue;
+//
+//            for (AnnotationConfigGenerator confGenerator : mapperConf.getConfig()) {
+//                // Default - ignore in first time
+//                if (!StringUtils.isEmpty(confGenerator.getFieldId().getValue()) &amp;&amp; !StringUtils.startsWith(fullName, confGenerator.getFieldId().getValue()))
+//                    continue;
+//
+//                if (bestMatch == null || bestMatch.getFieldId().getValue().length() &lt; confGenerator.getFieldId().getValue().length()) {
+//                    bestMatch = confGenerator;
+//                }
+//            }
+//        }
+<span class="fc" id="L344">        return null;</span>
+    }
+
+    private ConfigErrorReporting resolveReportPriority(ProcessingEnvironment processingEnv, TypeMirror type, String key, boolean asSrc) {
+<span class="pc bpc" id="L348" title="2 of 4 branches missed.">        if (type == null || key == null) return findDefautlReport();</span>
+
+<span class="fc" id="L350">        AnnotationConfigGenerator confGenerator = findConfigGenerator(processingEnv, type, key);</span>
+<span class="pc bpc" id="L351" title="1 of 2 branches missed.">        if (confGenerator != null) {</span>
+<span class="nc bnc" id="L352" title="All 4 branches missed.">            if (asSrc &amp;&amp; confGenerator.getMissingAsSource() != null) return confGenerator.getMissingAsSource();</span>
+<span class="nc bnc" id="L353" title="All 4 branches missed.">            if (!asSrc &amp;&amp; confGenerator.getMissingAsDestination() != null) return confGenerator.getMissingAsDestination();</span>
+<span class="nc" id="L354">            return findDefautlReport();</span>
+        }
+
+
+<span class="fc" id="L358">        return findDefautlReport();</span>
+    }
+
+    private ConfigErrorReporting findDefautlReport() {
+<span class="pc bpc" id="L362" title="2 of 4 branches missed.">        if (jamMapper != null &amp;&amp; jamMapper.defaultErrorConfig() != null) return jamMapper.defaultErrorConfig();</span>
+<span class="nc" id="L363">        return ConfigErrorReporting.WARNINGS_ONLY;</span>
+    }
+
+    private boolean isIgnoredPath(ProcessingEnvironment processingEnv, TypeMirror type, List&lt;FieldValueAccessData&gt; srcFieldPathList, boolean forUpdate) {
+<span class="pc bpc" id="L367" title="2 of 6 branches missed.">        if (srcFieldPathList == null || srcFieldPathList.isEmpty() || srcFieldPathList.get(0) == null) return true;</span>
+
+<span class="fc bfc" id="L369" title="All 2 branches covered.">        for (AnnotationMapperConfig fieldConfig : mapperConfigs) {</span>
+<span class="fc bfc" id="L370" title="All 2 branches covered.">            for (AnnotationFieldIgnore fieldIgnore : fieldConfig.getFieldIgnore()) {</span>
+<span class="fc bfc" id="L371" title="All 2 branches covered.">                if (!fieldIgnore.isTypeAcceptable(processingEnv, type)) continue;</span>
+<span class="fc bfc" id="L372" title="All 2 branches covered.">                if (!StringUtils.equals(fieldIgnore.getValue(), srcFieldPathList.get(0).getFieldName())) continue;</span>
+
+<span class="fc bfc" id="L374" title="All 2 branches covered.">                if (fieldIgnore.getIgnored() == IgnoreType.IGNORE_ALL) return true;</span>
+<span class="fc bfc" id="L375" title="All 4 branches covered.">                if (forUpdate) return fieldIgnore.getIgnored() == IgnoreType.IGNORE_WRITE;</span>
+<span class="fc bfc" id="L376" title="All 2 branches covered.">                return fieldIgnore.getIgnored() == IgnoreType.IGNORE_READ;</span>
+            }
+<span class="fc" id="L378">        }</span>
+
+<span class="fc" id="L380">        return false;</span>
+    }
+
+    private ApplyFieldStrategy findFieldStrategyForMapping(ProcessingEnvironment processingEnv, TypeMirror srcType, List&lt;FieldValueAccessData&gt; srcFieldPathList, TypeMirror dstType, List&lt;FieldValueAccessData&gt; dstFieldPathList) {
+<span class="pc bpc" id="L384" title="2 of 6 branches missed.">        if (srcFieldPathList == null || srcFieldPathList.isEmpty() || srcFieldPathList.get(0) == null) return ApplyFieldStrategy.ALWAYS;</span>
+<span class="pc bpc" id="L385" title="2 of 6 branches missed.">        if (dstFieldPathList == null || dstFieldPathList.isEmpty() || dstFieldPathList.get(0) == null) return ApplyFieldStrategy.ALWAYS;</span>
+
+<span class="fc" id="L387">        List&lt;ApplyFieldStrategy&gt; values = null;</span>
+<span class="fc bfc" id="L388" title="All 2 branches covered.">        for (AnnotationMapperConfig fieldConfig : mapperConfigs) {</span>
+
+            // Finding from field mapping
+<span class="fc bfc" id="L391" title="All 2 branches covered.">            for (AnnotationFieldMapping fieldMapping : fieldConfig.getFieldMapping()) {</span>
+<span class="fc bfc" id="L392" title="All 4 branches covered.">                if (!fieldMapping.isIgnoreDirectionS2D() &amp;&amp; fieldMapping.getS().isAcceptableTypeAndName(processingEnv, srcType, srcFieldPathList)</span>
+<span class="pc bpc" id="L393" title="1 of 2 branches missed.">                        &amp;&amp; fieldMapping.getD().isAcceptableTypeAndName(processingEnv, dstType, dstFieldPathList)) {</span>
+<span class="fc" id="L394">                    values = fieldMapping.getApplyWhenS2D();</span>
+<span class="pc bpc" id="L395" title="2 of 4 branches missed.">                    if (values != null &amp;&amp; !values.isEmpty()) break;</span>
+<span class="fc bfc" id="L396" title="All 4 branches covered.">                } else if (!fieldMapping.isIgnoreDirectionD2S() &amp;&amp; fieldMapping.getD().isAcceptableTypeAndName(processingEnv, srcType, srcFieldPathList)</span>
+<span class="fc bfc" id="L397" title="All 2 branches covered.">                        &amp;&amp; fieldMapping.getS().isAcceptableTypeAndName(processingEnv, dstType, dstFieldPathList)) {</span>
+<span class="fc" id="L398">                    values = fieldMapping.getApplyWhenD2S();</span>
+<span class="pc bpc" id="L399" title="2 of 4 branches missed.">                    if (values != null &amp;&amp; !values.isEmpty()) break;</span>
+                }
+<span class="fc" id="L401">            }</span>
+
+<span class="pc bpc" id="L403" title="1 of 4 branches missed.">            if (values != null &amp;&amp; !values.isEmpty()) break;</span>
+
+            // Mapping from methodOrMapperConfig
+<span class="pc bpc" id="L406" title="1 of 4 branches missed.">            if (fieldConfig.getApplyWhen() != null &amp;&amp; !fieldConfig.getApplyWhen().isEmpty()) {</span>
+<span class="fc" id="L407">                values = fieldConfig.getApplyWhen();</span>
+<span class="fc" id="L408">                break;</span>
+            }
+<span class="fc" id="L410">        }</span>
+
+<span class="fc bfc" id="L412" title="All 4 branches covered.">        if (values != null &amp;&amp; !values.isEmpty()) {</span>
+<span class="fc bfc" id="L413" title="All 2 branches covered.">            if (values.contains(ApplyFieldStrategy.ALWAYS)) return ApplyFieldStrategy.ALWAYS;</span>
+<span class="fc bfc" id="L414" title="All 2 branches covered.">            if (values.contains(ApplyFieldStrategy.OLDVALUE_IS_NULL)) return ApplyFieldStrategy.OLDVALUE_IS_NULL;</span>
+<span class="pc bpc" id="L415" title="1 of 2 branches missed.">            if (values.contains(ApplyFieldStrategy.NEWVALUE_IS_NOT_NULL)) return ApplyFieldStrategy.NEWVALUE_IS_NOT_NULL;</span>
+        }
+
+<span class="fc" id="L418">        return ApplyFieldStrategy.ALWAYS;</span>
+    }
+
+
+    static private String createKeyForFieldPath(List&lt;FieldValueAccessData&gt; fields) {
+<span class="pc bpc" id="L423" title="1 of 4 branches missed.">        if (fields == null || fields.isEmpty()) return &quot;&quot;;</span>
+<span class="fc" id="L424">        StringBuilder sb = new StringBuilder();</span>
+<span class="fc bfc" id="L425" title="All 2 branches covered.">        for (FieldValueAccessData field : fields) {</span>
+<span class="fc bfc" id="L426" title="All 2 branches covered.">            if (sb.length() &gt; 0) sb.append(&quot;.&quot;);</span>
+<span class="pc bpc" id="L427" title="1 of 2 branches missed.">            if (field != null) {</span>
+<span class="fc" id="L428">                sb.append(field.getFieldName());</span>
+            }
+<span class="fc" id="L430">        }</span>
+<span class="fc" id="L431">        return sb.toString();</span>
+    }
+
+
+    static private ResolvedTransformation findResolvedTransformation(List&lt;ResolvedTransformation&gt; retValues, List&lt;FieldValueAccessData&gt; fieldPathListA, List&lt;FieldValueAccessData&gt; fieldPathListB) {
+<span class="fc" id="L436">        String keyOfResolvedTransformation = createKeyConfig(fieldPathListA, fieldPathListB, false);</span>
+
+<span class="fc bfc" id="L438" title="All 2 branches covered.">        for (ResolvedTransformation retValue : retValues) {</span>
+<span class="fc bfc" id="L439" title="All 2 branches covered.">            if (StringUtils.equals(retValue.key, keyOfResolvedTransformation)) return retValue;</span>
+<span class="fc" id="L440">        }</span>
+
+        // Create new type
+<span class="fc" id="L443">        ResolvedTransformation ret = new ResolvedTransformation(keyOfResolvedTransformation);</span>
+<span class="fc" id="L444">        ret.pathFrom = copyParentPathList(fieldPathListA);</span>
+<span class="fc" id="L445">        ret.pathTo = copyParentPathList(fieldPathListB);</span>
+<span class="fc" id="L446">        retValues.add(ret);</span>
+<span class="fc" id="L447">        return ret;</span>
+    }
+
+
+    /*
+    Value variants for fieldNameInConfiguration:
+      &quot;fieldName&quot;;										// Example of simple common fieldName
+      &quot;Object1.fieldName&quot;;								// fieldName with ObjectOwner (without full path)
+      &quot;Object1.NestedObject.fieldName&quot;;					// fieldName with ObjectOwner for nestedObject (without full path)
+      &quot;org.data.Object1.fieldName&quot;;						// fieldName with ObjectOwner (with package)
+      &quot;org.data.Object1.NestedObject.fieldName&quot;;		// fieldName with ObjectOwner for nestedObject (with package)
+
+      &quot;fieldName.subObject&quot;;										// Example of composite fieldName
+      &quot;Object1.fieldName.subObject&quot;;								// composite fieldName with ObjectOwner (without full path)
+      &quot;Object1.NestedObject.fieldName.subObject&quot;;					// composite fieldName with ObjectOwner for nestedObject (without full path)
+      &quot;org.data.Object1.fieldName.subObject&quot;;						// composite fieldName with ObjectOwner (with package)
+      &quot;org.data.Object1.NestedObject.fieldName.subObject&quot;;			// composite fieldName with ObjectOwner for nestedObject (with package)
+
+    */
+    static List&lt;FieldValueAccessData&gt; findFieldPath(ProcessingEnvironment processingEnv, TypeMirror type, Map&lt;String, FieldValueAccessData&gt; fieldsMap, AnnotationFieldId fieldNameInConfiguration) {
+<span class="fc" id="L467">        return findFieldPath(processingEnv, type, fieldsMap, fieldNameInConfiguration, true);</span>
+    }
+
+    static List&lt;FieldValueAccessData&gt; findFieldPath(ProcessingEnvironment processingEnv, TypeMirror type, Map&lt;String, FieldValueAccessData&gt; fieldsMap, AnnotationFieldId fieldId, boolean fieldNameRequired) {
+        // check type is accepatble
+<span class="pc bpc" id="L472" title="1 of 2 branches missed.">        if (!fieldId.isTypeAcceptable(processingEnv, type)) return null;</span>
+
+        // Try Prefix for fullClassName
+<span class="fc" id="L475">        String fieldNameInConfiguration = fieldId.getValue();</span>
+<span class="pc bpc" id="L476" title="1 of 2 branches missed.">        if (fieldNameInConfiguration == null) return null;</span>
+<span class="pc bpc" id="L477" title="2 of 4 branches missed.">        if (fieldNameRequired &amp;&amp; StringUtils.isEmpty(fieldNameInConfiguration)) return null;</span>
+
+<span class="fc bfc" id="L479" title="All 2 branches covered.">        if (fieldsMap.containsKey(fieldNameInConfiguration))</span>
+<span class="fc" id="L480">            return Collections.singletonList(fieldsMap.get(fieldNameInConfiguration));</span>
+
+<span class="fc" id="L482">        String[] splitedFieldName = fieldNameInConfiguration.split(Pattern.quote(&quot;.&quot;));</span>
+
+<span class="fc" id="L484">        List&lt;FieldValueAccessData&gt; ret = new ArrayList&lt;&gt;(splitedFieldName.length);</span>
+<span class="fc bfc" id="L485" title="All 2 branches covered.">        for (int i = 0; i &lt; splitedFieldName.length; i++) {</span>
+<span class="fc" id="L486">            String simpleFieldName = splitedFieldName[i];</span>
+<span class="pc bpc" id="L487" title="2 of 4 branches missed.">            if (fieldNameRequired &amp;&amp; StringUtils.isEmpty(simpleFieldName)) return null;</span>
+
+<span class="fc" id="L489">            FieldValueAccessData fieldValueAccessData = fieldsMap.get(simpleFieldName);</span>
+<span class="pc bpc" id="L490" title="1 of 4 branches missed.">            if (fieldNameRequired &amp;&amp; fieldValueAccessData == null) return null;</span>
+<span class="fc" id="L491">            ret.add(fieldValueAccessData);</span>
+
+<span class="pc bpc" id="L493" title="1 of 4 branches missed.">            if (fieldValueAccessData != null &amp;&amp; i &lt; splitedFieldName.length - 1) {</span>
+<span class="pc bpc" id="L494" title="1 of 2 branches missed.">                if (TypeUtils.isDeclaredKind(fieldValueAccessData.getTypeOfGetter())) {</span>
+<span class="fc" id="L495">                    type = (DeclaredType) fieldValueAccessData.getTypeOfGetter();</span>
+<span class="fc" id="L496">                    fieldsMap = ElementUtils.findAllAccesableFields(processingEnv, type);</span>
+<span class="fc" id="L497">                    continue;</span>
+                }
+<span class="nc bnc" id="L499" title="All 2 branches missed.">                if (TypeUtils.isDeclaredKind(fieldValueAccessData.getTypeOfSetter())) {</span>
+<span class="nc" id="L500">                    type = (DeclaredType) fieldValueAccessData.getTypeOfSetter();</span>
+<span class="nc" id="L501">                    fieldsMap = ElementUtils.findAllAccesableFields(processingEnv, type);</span>
+<span class="nc" id="L502">                    continue;</span>
+                }
+<span class="nc" id="L504">                return null;</span>
+            }
+        }
+<span class="fc" id="L507">        return ret;</span>
+    }
+
+//    static String removeTypeFromFieldConfiguration(Type type, String fieldNameInConfiguration) {
+//        // 1) Try to remove type.getCannonicalName() from fieldDefinitionName
+//        String fullClassName = ElementUtils.getQualifiedName(type.asElement());
+//        if (StringUtils.startsWith(fieldNameInConfiguration, fullClassName)) {
+//            return StringUtils.substring(fieldNameInConfiguration, fullClassName.length() + 1);
+//        }
+//
+//        // 2) Try to remove ObjectName (without packageName)
+//        String packageName = TypeUtils.findPackageName(type);
+//        if (StringUtils.isNotEmpty(packageName)) {
+//            String fieldNameInConfigurationWithPackageName = packageName + &quot;.&quot; + fieldNameInConfiguration;
+//            if (StringUtils.startsWith(fieldNameInConfigurationWithPackageName, fullClassName)) {
+//                return StringUtils.substring(fieldNameInConfigurationWithPackageName, fullClassName.length() + 1);
+//            }
+//        }
+//
+//        return fieldNameInConfiguration;
+//    }
+
+    static String createKeyConfig(List&lt;FieldValueAccessData&gt; src, List&lt;FieldValueAccessData&gt; dst, boolean addLastFieldName) {
+<span class="fc" id="L530">        StringBuilder sb = new StringBuilder();</span>
+<span class="fc" id="L531">        appendKeyConfig(sb, src, addLastFieldName, &quot;&quot;);</span>
+<span class="fc" id="L532">        appendKeyConfig(sb, dst, addLastFieldName, &quot;=&quot;);</span>
+<span class="fc" id="L533">        return sb.toString();</span>
+    }
+
+    static void appendKeyConfig(StringBuilder sb, List&lt;FieldValueAccessData&gt; src, boolean addLastFieldName, String separator) {
+<span class="pc bpc" id="L537" title="2 of 4 branches missed.">        if (src != null &amp;&amp; !src.isEmpty()) {</span>
+<span class="fc" id="L538">            int maxSize = src.size();</span>
+<span class="fc bfc" id="L539" title="All 2 branches covered.">            if (!addLastFieldName) maxSize--;</span>
+<span class="fc bfc" id="L540" title="All 2 branches covered.">            for (int i = 0; i &lt; maxSize; i++) {</span>
+<span class="fc" id="L541">                FieldValueAccessData fieldValueAccessData = src.get(i);</span>
+<span class="fc" id="L542">                sb.append(separator);</span>
+<span class="pc bpc" id="L543" title="1 of 2 branches missed.">                if (fieldValueAccessData != null) sb.append(fieldValueAccessData.getField());</span>
+<span class="fc" id="L544">                separator = &quot;.&quot;;</span>
+            }
+        }
+<span class="fc bfc" id="L547" title="All 2 branches covered.">        if (!addLastFieldName) sb.append(separator).append(&quot;*&quot;);</span>
+
+<span class="fc" id="L549">    }</span>
+
+    static List&lt;FieldValueAccessData&gt; copyParentPathList(List&lt;FieldValueAccessData&gt; vals) {
+<span class="pc bpc" id="L552" title="1 of 4 branches missed.">        if (vals == null || vals.size() &lt; 2) return null;</span>
+<span class="fc" id="L553">        List&lt;FieldValueAccessData&gt; ret = new ArrayList&lt;&gt;(vals.size() - 1);</span>
+<span class="fc bfc" id="L554" title="All 2 branches covered.">        for (int i = 0; i &lt; vals.size() - 1; i++) {</span>
+<span class="fc" id="L555">            ret.add(vals.get(i));</span>
+        }
+<span class="fc" id="L557">        return ret;</span>
+    }
+}
+
+
+//	public MapperConfWrapper findFieldConfiguration(FieldValueAccessData sourceField) {
+//
+//	}
+
+//	private void registerNewMapperConfWrapper(FieldMapping[] fields, int level) {
+//		if (fields==null) return;
+//	}
+//	private void registerConfWrapper(FieldMapperWrapper fieldMapperWrapper) {
+//		if (fieldMapperWrapper == null) return;
+//
+//		// find exists direction (the same d,s)
+//
+//		for (FieldMapperWrapper customField : customFieldMapping) {
+//
+//			// check type
+//			if (!StringUtils.equals(customField.d, fieldMapperWrapper.d)) continue;
+//			if (!StringUtils.equals(customField.s, fieldMapperWrapper.s)) continue;
+//
+//			// if found =&gt; cannot add next fieldConfiguration (this configuration has worst priority)
+//			return;
+//		}
+//
+//		customFieldMapping.add(fieldMapperWrapper);
+//	}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

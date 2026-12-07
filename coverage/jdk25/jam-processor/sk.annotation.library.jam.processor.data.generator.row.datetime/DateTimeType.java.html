@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>DateTimeType.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.generator.row.datetime</a> &gt; <span class="el_source">DateTimeType.java</span></div><h1>DateTimeType.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.generator.row.datetime;
+
+import sk.annotation.library.jam.processor.sourcewriter.GeneratedMember;
+import sk.annotation.library.jam.processor.sourcewriter.JavaClassWriter;
+
+/**
+ * Code generator for one date-time type. Conversions between two types go through {@code ZonedDateTime};
+ * text and {@code XMLGregorianCalendar} are produced directly, so that a value keeps its own ISO / XML form.
+ * Each conversion is a null-safe protected method generated into the mapper (see {@link DateTimeMembers}).
+ */
+public class DateTimeType {
+	private final String className;
+	private GeneratedMember toZoned;
+	private GeneratedMember fromZoned;  // null: the value is already a ZonedDateTime
+	private GeneratedMember toText;
+	private GeneratedMember toXml;
+<span class="fc" id="L17">	private boolean subtypesAsSource = false;</span>
+<span class="fc" id="L18">	private boolean mutable = false;</span>
+<span class="fc" id="L19">	private boolean utilDate = false;</span>
+
+<span class="fc" id="L21">	DateTimeType(String className) {</span>
+<span class="fc" id="L22">		this.className = className;</span>
+<span class="fc" id="L23">	}</span>
+
+	DateTimeType toZoned(GeneratedMember member) {
+<span class="fc" id="L26">		this.toZoned = member;</span>
+<span class="fc" id="L27">		return this;</span>
+	}
+
+	DateTimeType fromZoned(GeneratedMember member) {
+<span class="fc" id="L31">		this.fromZoned = member;</span>
+<span class="fc" id="L32">		return this;</span>
+	}
+
+	DateTimeType toText(GeneratedMember member) {
+<span class="fc" id="L36">		this.toText = member;</span>
+<span class="fc" id="L37">		return this;</span>
+	}
+
+	DateTimeType toXml(GeneratedMember member) {
+<span class="fc" id="L41">		this.toXml = member;</span>
+<span class="fc" id="L42">		return this;</span>
+	}
+
+	DateTimeType subtypesAsSource() {
+<span class="fc" id="L46">		this.subtypesAsSource = true;</span>
+<span class="fc" id="L47">		return this;</span>
+	}
+
+	DateTimeType mutable() {
+<span class="fc" id="L51">		this.mutable = true;</span>
+<span class="fc" id="L52">		return this;</span>
+	}
+
+	DateTimeType utilDate() {
+<span class="fc" id="L56">		this.utilDate = true;</span>
+<span class="fc" id="L57">		return this;</span>
+	}
+
+	GeneratedMember getToZoned() {
+<span class="fc" id="L61">		return toZoned;</span>
+	}
+
+	public String getClassName() {
+<span class="fc" id="L65">		return className;</span>
+	}
+
+	public boolean isSubtypesAsSource() {
+<span class="fc" id="L69">		return subtypesAsSource;</span>
+	}
+
+	/** Same-type mapping has to create a copy. */
+	public boolean isMutable() {
+<span class="fc" id="L74">		return mutable;</span>
+	}
+
+	/** {@code java.util.Date} or its {@code java.sql} subtype. */
+	public boolean isUtilDate() {
+<span class="fc" id="L79">		return utilDate;</span>
+	}
+
+	public String generateToZoned(JavaClassWriter writer, String value) {
+<span class="fc" id="L83">		return call(writer, toZoned, value);</span>
+	}
+
+	public String generateFromZoned(JavaClassWriter writer, String zonedValue) {
+<span class="fc bfc" id="L87" title="All 2 branches covered.">		return fromZoned == null ? zonedValue : call(writer, fromZoned, zonedValue);</span>
+	}
+
+	public String generateToText(JavaClassWriter writer, String value) {
+<span class="fc" id="L91">		return call(writer, toText, value);</span>
+	}
+
+	public String generateToXml(JavaClassWriter writer, String value) {
+<span class="fc" id="L95">		return call(writer, toXml, value);</span>
+	}
+
+	private String call(JavaClassWriter writer, GeneratedMember member, String value) {
+<span class="pc bpc" id="L99" title="1 of 2 branches missed.">		if (member == null) throw new IllegalStateException(&quot;Unsupported date-time conversion for &quot; + className);</span>
+<span class="fc" id="L100">		writer.requireMember(member);</span>
+<span class="fc" id="L101">		return member.call(value);</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

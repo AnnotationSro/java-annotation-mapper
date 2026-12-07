@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>AnnotationJamMapperProcessor.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor</a> &gt; <span class="el_source">AnnotationJamMapperProcessor.java</span></div><h1>AnnotationJamMapperProcessor.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor;
+
+import sk.annotation.library.jam.annotations.Mapper;
+import sk.annotation.library.jam.processor.data.MapperClassInfo;
+import sk.annotation.library.jam.processor.sourcewriter.JavaClassWriter;
+import sk.annotation.library.jam.processor.utils.ElementUtils;
+
+import javax.annotation.processing.AbstractProcessor;
+import javax.annotation.processing.RoundEnvironment;
+import javax.lang.model.SourceVersion;
+import javax.lang.model.element.Element;
+import javax.lang.model.element.TypeElement;
+import javax.tools.Diagnostic;
+import java.io.InputStream;
+import java.util.*;
+
+
+//@AutoService(Processor.class)
+<span class="fc" id="L19">public class AnnotationJamMapperProcessor extends AbstractProcessor {</span>
+
+<span class="fc" id="L21">    private Set&lt;String&gt; supportedAnnotationTypes = null;</span>
+
+    @Override
+    public SourceVersion getSupportedSourceVersion() {
+<span class="fc" id="L25">        return SourceVersion.latestSupported();</span>
+    }
+
+    @Override
+    public Set&lt;String&gt; getSupportedAnnotationTypes() {
+<span class="pc bpc" id="L30" title="1 of 2 branches missed.">        if (supportedAnnotationTypes == null) {</span>
+<span class="fc" id="L31">            Set&lt;String&gt; set = new LinkedHashSet&lt;&gt;();</span>
+<span class="fc" id="L32">            set.add(Mapper.class.getCanonicalName());</span>
+//            set.add(JamGenerated.class.getCanonicalName());
+<span class="fc" id="L34">            supportedAnnotationTypes = Collections.unmodifiableSet(set);</span>
+        }
+<span class="fc" id="L36">        return supportedAnnotationTypes;</span>
+    }
+
+<span class="fc" id="L39">    private Map&lt;String, Boolean&gt; foundMappersPerGeneratedState = new LinkedHashMap&lt;&gt;();</span>
+
+<span class="fc" id="L41">    private boolean firstRun = true;</span>
+
+<span class="fc" id="L43">    protected static final String version = getVersion();</span>
+
+    protected static String getVersion() {
+        try {
+<span class="fc" id="L47">            InputStream is = AnnotationJamMapperProcessor.class.getResourceAsStream(&quot;/META-INF/maven/sk.annotation.library.jam/jam-processor/pom.properties&quot;);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">            if (is != null) {</span>
+<span class="fc" id="L49">                Properties p = new Properties();</span>
+<span class="fc" id="L50">                p.load(is);</span>
+<span class="fc" id="L51">                String version = p.getProperty(&quot;version&quot;);</span>
+<span class="pc bpc" id="L52" title="2 of 4 branches missed.">                if (version != null &amp;&amp; version.trim().length() &gt; 0) {</span>
+<span class="fc" id="L53">                    return &quot; (version= &quot; + version + &quot;)&quot;;</span>
+                }
+            }
+<span class="nc" id="L56">        } catch (Exception e) {</span>
+            // ignore error
+<span class="fc" id="L58">        }</span>
+<span class="fc" id="L59">        return &quot;&quot;;</span>
+    }
+
+    @Override
+    public boolean process(Set&lt;? extends TypeElement&gt; annotations, RoundEnvironment roundEnv) {
+
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (firstRun) {</span>
+<span class="fc" id="L66">            firstRun = false;</span>
+<span class="fc" id="L67">            processingEnv.getMessager().printMessage(Diagnostic.Kind.NOTE, &quot;Annotation processor &quot; + this.getClass().getCanonicalName() + version + &quot; - started!&quot;);</span>
+        }
+
+<span class="fc" id="L70">        Set&lt;String&gt; newValues = new HashSet&lt;&gt;();</span>
+
+        // 1) Find All Mappers
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        for (Element element : roundEnv.getElementsAnnotatedWith(Mapper.class)) {</span>
+<span class="pc bpc" id="L74" title="1 of 2 branches missed.">            if (element instanceof TypeElement) {</span>
+<span class="fc" id="L75">                String key = ElementUtils.getQualifiedName(element);</span>
+<span class="fc" id="L76">                newValues.add(key);</span>
+<span class="fc" id="L77">                this.foundMappersPerGeneratedState.putIfAbsent(key, false);</span>
+<span class="fc" id="L78">                continue;</span>
+            }
+
+//            if (element instanceof Symbol.MethodSymbol) {
+//                Symbol owner = ((Symbol.MethodSymbol) element).owner;
+//                DeclaredType topElementType = TypeUtils.findTopElementType(element.asType());
+//                String key = ElementUtils.getQualifiedName(owner);
+//                newValues.add(key);
+//                this.foundMappersPerGeneratedState.putIfAbsent(key, false);
+//                continue;
+//            }
+
+<span class="nc" id="L90">            processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, &quot;Annotation processor &quot; + this.getClass().getCanonicalName() + version + &quot; - found unsupported element type &quot; + element);</span>
+<span class="nc" id="L91">        }</span>
+
+        // 2) generate mappers:
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        for (Map.Entry&lt;String, Boolean&gt; e : foundMappersPerGeneratedState.entrySet()) {</span>
+            // ignore generated ...
+<span class="fc bfc" id="L96" title="All 2 branches covered.">            if (e.getValue()) {</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">                if (newValues.contains(e.getKey())) {</span>
+<span class="nc" id="L98">                    processingEnv.getMessager().printMessage(Diagnostic.Kind.MANDATORY_WARNING, &quot;Was generated : &quot; + e.getKey());</span>
+                }
+                continue;
+            }
+
+<span class="fc" id="L103">            Element rootElement = ElementUtils.findRootElementByQualifiedName(roundEnv, e.getKey());</span>
+<span class="pc bpc" id="L104" title="1 of 2 branches missed.">            if (rootElement != null) {</span>
+
+<span class="fc" id="L106">                TypeElement typeElementMapper = processingEnv.getElementUtils().getTypeElement(e.getKey());</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">                if (typeElementMapper != null) {</span>
+<span class="fc" id="L108">                    generateMapper(typeElementMapper);</span>
+<span class="fc" id="L109">                    e.setValue(true);</span>
+<span class="fc" id="L110">                    continue;</span>
+                }
+
+            }
+<span class="nc" id="L114">            processingEnv.getMessager().printMessage(Diagnostic.Kind.MANDATORY_WARNING, &quot;Cannot generate : &quot; + e.getKey());</span>
+<span class="nc" id="L115">        }</span>
+
+
+        // Claiming that annotations have been processed by this processor
+<span class="fc" id="L119">        return true;</span>
+    }
+
+    protected void generateMapper(TypeElement element) {
+<span class="fc" id="L123">        MapperClassInfo mapperInfo = MapperClassInfo.getOrCreate(processingEnv, element);</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">        if (mapperInfo == null) {</span>
+<span class="nc" id="L125">            processingEnv.getMessager().printMessage(Diagnostic.Kind.MANDATORY_WARNING, &quot;Cannot create MapperClassInfo : &quot; + ElementUtils.getQualifiedName(element));</span>
+<span class="nc" id="L126">            return;</span>
+        }
+
+<span class="fc" id="L129">        JavaClassWriter javaClassWriter = new JavaClassWriter(mapperInfo);</span>
+<span class="fc" id="L130">        javaClassWriter.writeSourceCode(processingEnv);</span>
+<span class="fc" id="L131">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

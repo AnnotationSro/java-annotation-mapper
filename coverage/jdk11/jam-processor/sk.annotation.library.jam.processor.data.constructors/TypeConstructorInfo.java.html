@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>TypeConstructorInfo.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.constructors</a> &gt; <span class="el_source">TypeConstructorInfo.java</span></div><h1>TypeConstructorInfo.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.constructors;
+
+import sk.annotation.library.jam.processor.data.TypeInfo;
+import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGenerator;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.sourcewriter.SourceRegisterImports;
+import sk.annotation.library.jam.processor.utils.ElementUtils;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+
+public class TypeConstructorInfo implements SourceGenerator, SourceRegisterImports {
+	final private TypeInfo typeOriginal;
+<span class="fc" id="L15">	private TypeInfo typeConstructor = null;</span>
+	private boolean constructorReference;
+
+<span class="fc" id="L18">	public TypeConstructorInfo(TypeInfo type, boolean constructorReference) {</span>
+<span class="fc" id="L19">		this.typeOriginal = type;</span>
+<span class="fc" id="L20">		this.constructorReference = constructorReference;</span>
+
+<span class="fc" id="L22">	}</span>
+
+	protected TypeInfo getTypeConstructor(ProcessingEnvironment processingEnv) {
+<span class="fc bfc" id="L25" title="All 2 branches covered.">		if (typeConstructor == null) {</span>
+<span class="fc" id="L26">			this.typeConstructor = TypeUtils.resolveConstructorType(processingEnv, typeOriginal);</span>
+		}
+<span class="fc" id="L28">		return typeConstructor;</span>
+	}
+
+	@Override
+	public boolean writeSourceCode(SourceGeneratorContext ctx) {
+<span class="fc" id="L33">		writeSourceCodeWithParams(ctx);</span>
+<span class="fc" id="L34">		return true;</span>
+	}
+	public void writeSourceCodeWithParams(SourceGeneratorContext ctx, String... sourceAsParams) {
+<span class="fc" id="L37">		TypeInfo typeConstructor = getTypeConstructor(ctx.processingEnv);</span>
+
+		// Todo - check Collections &amp; Interfaces &amp; Default Public Constructors !!!
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">		if (!ElementUtils.hasDefaultConstructor(ctx.processingEnv, typeOriginal.getType(ctx.processingEnv))) {</span>
+<span class="nc" id="L41">			ctx.pw.print(&quot;null /*NO DEFAULT CONSTRUCTOR*/&quot;);</span>
+<span class="nc" id="L42">			return;</span>
+		}
+
+
+<span class="pc bpc" id="L46" title="1 of 4 branches missed.">		boolean withParams = sourceAsParams!=null &amp;&amp; sourceAsParams.length&gt;0;</span>
+<span class="fc" id="L47">		boolean isArray = typeOriginal.isArray(ctx.processingEnv);</span>
+
+<span class="pc bpc" id="L49" title="5 of 6 branches missed.">		if (constructorReference &amp;&amp; !withParams &amp;&amp; !isArray) {</span>
+<span class="nc" id="L50">			typeConstructor.writeSourceCode(ctx);</span>
+<span class="nc" id="L51">			ctx.pw.print(&quot;::new&quot;);</span>
+<span class="nc" id="L52">			return;</span>
+		}
+
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">		if (constructorReference) {</span>
+<span class="nc" id="L56">			ctx.pw.print(&quot;() -&gt; &quot;);</span>
+		}
+
+<span class="fc" id="L59">		ctx.pw.print(&quot;new &quot;);</span>
+//		if (typeOriginal.isArray(ctx.processingEnv)) {
+//
+//		} else {
+<span class="fc" id="L63">			typeConstructor.writeSourceCode(ctx);</span>
+//		}
+<span class="fc bfc" id="L65" title="All 2 branches covered.">		ctx.pw.print(isArray ? &quot;[&quot; : &quot;(&quot;);</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">		if (withParams) {</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">			for (int i = 0; i &lt; sourceAsParams.length; i++) {</span>
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">				if (i&gt;0) ctx.pw.print(&quot;,&quot;);</span>
+<span class="fc" id="L69">				ctx.pw.print(sourceAsParams[i]);</span>
+			}
+		}
+<span class="fc bfc" id="L72" title="All 2 branches covered.">		ctx.pw.print(isArray ? &quot;]&quot; : &quot;)&quot;);</span>
+<span class="fc" id="L73">	}</span>
+
+	@Override
+	public void registerImports(ProcessingEnvironment processingEnv, ImportsTypeDefinitions imports) {
+<span class="fc" id="L77">		getTypeConstructor(processingEnv).registerImports(processingEnv, imports);</span>
+<span class="fc" id="L78">	}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>TypeMethodUtils.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils</a> &gt; <span class="el_source">TypeMethodUtils.java</span></div><h1>TypeMethodUtils.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils;
+
+import sk.annotation.library.jam.processor.data.TypeInfo;
+import sk.annotation.library.jam.processor.data.mapi.MethodInfo;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.type.TypeVariable;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class TypeMethodUtils {
+    final ProcessingEnvironment processingEnv;
+<span class="fc" id="L16">    final Map&lt;String, TypeMirror&gt; resolvedParametrizedTypes = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L17">    private TypeMethodUtils(ProcessingEnvironment processingEnv) {</span>
+<span class="fc" id="L18">        this.processingEnv = processingEnv;</span>
+<span class="fc" id="L19">    }</span>
+
+<span class="fc" id="L21">    private static enum TypCompareValue {SAME, REQUIRED_VALUE_AS_PARENT, REQUIRED_VALUE_AS_CHILD}</span>
+
+    static public boolean isMethodCallableForMapper(ProcessingEnvironment processingEnv, MethodInfo requiredMethodType, MethodInfo testedMethodType) {
+<span class="pc bpc" id="L24" title="2 of 4 branches missed.">        if (testedMethodType == null || requiredMethodType==null) {</span>
+<span class="nc" id="L25">            return false;</span>
+        }
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        if (testedMethodType.getParameterTypes().size() != requiredMethodType.getParameterTypes().size()) return false;</span>
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (TypeInfo.analyzeReturnType(testedMethodType.getReturnType()) == null) return false;</span>
+
+<span class="fc" id="L30">        TypeMethodUtils typeMethodUtils = new TypeMethodUtils(processingEnv);</span>
+
+//        if (typeUtils.isSubsignature(requiredMethodType, testedMethodType)) {
+//            return true; // OK
+//        }
+
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        for (int iParam = 0; iParam &lt; testedMethodType.getParameterTypes().size(); iParam++) {</span>
+<span class="fc" id="L37">            TypeMirror requiredParamType = requiredMethodType.getParameterTypes().get(iParam);</span>
+<span class="fc" id="L38">            TypeMirror testParamType = testedMethodType.getParameterTypes().get(iParam);</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">            if (!typeMethodUtils.testRequiredType(testParamType, requiredParamType, TypCompareValue.SAME)) {</span>
+<span class="fc" id="L40">                return false;</span>
+            }
+        }
+
+<span class="fc" id="L44">        return typeMethodUtils.testRequiredType(testedMethodType.getReturnType(), requiredMethodType.getReturnType(), TypCompareValue.SAME);</span>
+    }
+
+    static public boolean isMethodCallableForInterceptor(ProcessingEnvironment processingEnv, TypeMirror requiredSrcType, TypeMirror requiredDstType, MethodInfo testedMethodType) {
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (testedMethodType.getParameterTypes().size() != 2) return false;</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (TypeInfo.analyzeReturnType(testedMethodType.getReturnType()) != null) return false;</span>
+
+<span class="fc" id="L51">        TypeMethodUtils typeMethodUtils = new TypeMethodUtils(processingEnv);</span>
+
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (!typeMethodUtils.testRequiredType(testedMethodType.getParameterTypes().get(0), requiredSrcType, TypCompareValue.REQUIRED_VALUE_AS_PARENT)) {</span>
+<span class="fc" id="L54">            return false;</span>
+        }
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (!typeMethodUtils.testRequiredType(testedMethodType.getParameterTypes().get(1), requiredDstType, TypCompareValue.REQUIRED_VALUE_AS_PARENT)) {</span>
+<span class="fc" id="L57">            return false;</span>
+        }
+
+<span class="fc" id="L60">        return true;</span>
+    }
+
+    private static boolean hasTypeArguments(TypeMirror type) {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (TypeUtils.isDeclaredKind(type)) {</span>
+<span class="fc" id="L65">            List&lt;? extends TypeMirror&gt; typeArguments = ((DeclaredType) type).getTypeArguments();</span>
+<span class="pc bpc" id="L66" title="1 of 4 branches missed.">            if (typeArguments == null || typeArguments.isEmpty()) return false;</span>
+<span class="fc" id="L67">            return true;</span>
+        }
+<span class="fc" id="L69">        return false;</span>
+    }
+
+    private boolean testRequiredType(TypeMirror testParamType, TypeMirror requiredParamType, TypCompareValue mode) {
+<span class="pc bpc" id="L73" title="2 of 4 branches missed.">        if (testParamType == null || requiredParamType == null) {</span>
+<span class="nc" id="L74">            return false;</span>
+        }
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (TypeUtils.isTypeVariableKind(testParamType)) {</span>
+<span class="fc" id="L77">            TypeVariable tstType = (TypeVariable) testParamType;</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">            if (!testRequiredType(tstType.getUpperBound(), requiredParamType, TypCompareValue.REQUIRED_VALUE_AS_PARENT)) return false;</span>
+
+<span class="fc" id="L80">            String typeVarName = tstType.asElement().toString();</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            if (!resolvedParametrizedTypes.containsKey(typeVarName)) {</span>
+<span class="fc" id="L82">                resolvedParametrizedTypes.put(typeVarName, requiredParamType);</span>
+<span class="fc" id="L83">                return true;</span>
+            }
+
+            // resolved parametrized types has to be same
+<span class="fc" id="L87">            return TypeUtils.isSameType(processingEnv, requiredParamType, resolvedParametrizedTypes.get(typeVarName));</span>
+        }
+
+<span class="fc bfc" id="L90" title="All 4 branches covered.">        if (hasTypeArguments(testParamType) &amp;&amp; hasTypeArguments(requiredParamType)) {</span>
+<span class="fc" id="L91">            List&lt;? extends TypeMirror&gt; reqTypeArguments = ((DeclaredType) requiredParamType).getTypeArguments();</span>
+<span class="fc" id="L92">            List&lt;? extends TypeMirror&gt; testTypeArguments = ((DeclaredType) testParamType).getTypeArguments();</span>
+
+<span class="fc bfc" id="L94" title="All 2 branches covered.">            if (reqTypeArguments.size() != testTypeArguments.size()) return false;</span>
+
+<span class="fc bfc" id="L96" title="All 2 branches covered.">            for (int i = 0; i &lt; reqTypeArguments.size(); i++) {</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">                if (!testRequiredType(testTypeArguments.get(i), reqTypeArguments.get(i), TypCompareValue.SAME)) {</span>
+<span class="fc" id="L98">                    return false;</span>
+                }
+            }
+        }
+
+<span class="pc bpc" id="L103" title="2 of 4 branches missed.">        switch (mode) {</span>
+            case SAME:
+<span class="fc" id="L105">                return TypeUtils.isSameType(processingEnv, processingEnv.getTypeUtils().erasure(testParamType), processingEnv.getTypeUtils().erasure(requiredParamType));</span>
+
+            case REQUIRED_VALUE_AS_PARENT:
+<span class="fc" id="L108">                return TypeUtils.isAssignable(processingEnv, processingEnv.getTypeUtils().erasure(requiredParamType), processingEnv.getTypeUtils().erasure(testParamType));</span>
+
+            case REQUIRED_VALUE_AS_CHILD:
+<span class="nc" id="L111">                return TypeUtils.isAssignable(processingEnv, processingEnv.getTypeUtils().erasure(testParamType), processingEnv.getTypeUtils().erasure(requiredParamType));</span>
+        }
+
+<span class="nc" id="L114">        throw new IllegalStateException(&quot;Unknown TYPE&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>CharSequenceTranslator.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils.commons.translate</a> &gt; <span class="el_source">CharSequenceTranslator.java</span></div><h1>CharSequenceTranslator.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils.commons.translate;
+
+import java.io.IOException;
+import java.io.StringWriter;
+import java.io.Writer;
+import java.util.Locale;
+
+/*
+    copy from appache commons:
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.apache.commons&lt;/groupId&gt;
+        &lt;artifactId&gt;commons-text&lt;/artifactId&gt;
+        &lt;version&gt;1.9&lt;/version&gt;
+    &lt;/dependency&gt;
+*/
+public abstract class CharSequenceTranslator {
+<span class="fc" id="L17">    static final char[] HEX_DIGITS = new char[]{'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};</span>
+
+<span class="fc" id="L19">    public CharSequenceTranslator() {</span>
+<span class="fc" id="L20">    }</span>
+
+    public abstract int translate(CharSequence var1, int var2, Writer var3) throws IOException;
+
+    public final String translate(CharSequence input) {
+<span class="pc bpc" id="L25" title="1 of 2 branches missed.">        if (input == null) {</span>
+<span class="nc" id="L26">            return null;</span>
+        } else {
+            try {
+<span class="fc" id="L29">                StringWriter writer = new StringWriter(input.length() * 2);</span>
+<span class="fc" id="L30">                this.translate(input, writer);</span>
+<span class="fc" id="L31">                return writer.toString();</span>
+<span class="nc" id="L32">            } catch (IOException var3) {</span>
+<span class="nc" id="L33">                throw new RuntimeException(var3);</span>
+            }
+        }
+    }
+
+    public final void translate(CharSequence input, Writer out) throws IOException {
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        if (input != null) {</span>
+<span class="fc" id="L40">            int pos = 0;</span>
+<span class="fc" id="L41">            int len = input.length();</span>
+
+            while(true) {
+<span class="fc bfc" id="L44" title="All 2 branches covered.">                while(pos &lt; len) {</span>
+<span class="fc" id="L45">                    int consumed = this.translate(input, pos, out);</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">                    if (consumed == 0) {</span>
+<span class="fc" id="L47">                        char c1 = input.charAt(pos);</span>
+<span class="fc" id="L48">                        out.write(c1);</span>
+<span class="fc" id="L49">                        ++pos;</span>
+<span class="pc bpc" id="L50" title="3 of 4 branches missed.">                        if (Character.isHighSurrogate(c1) &amp;&amp; pos &lt; len) {</span>
+<span class="nc" id="L51">                            char c2 = input.charAt(pos);</span>
+<span class="nc bnc" id="L52" title="All 2 branches missed.">                            if (Character.isLowSurrogate(c2)) {</span>
+<span class="nc" id="L53">                                out.write(c2);</span>
+<span class="nc" id="L54">                                ++pos;</span>
+                            }
+                        }
+<span class="fc" id="L57">                    } else {</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">                        for(int pt = 0; pt &lt; consumed; ++pt) {</span>
+<span class="nc" id="L59">                            pos += Character.charCount(Character.codePointAt(input, pos));</span>
+                        }
+                    }
+<span class="fc" id="L62">                }</span>
+
+<span class="fc" id="L64">                return;</span>
+            }
+        }
+<span class="nc" id="L67">    }</span>
+
+    public final CharSequenceTranslator with(CharSequenceTranslator... translators) {
+<span class="nc" id="L70">        CharSequenceTranslator[] newArray = new CharSequenceTranslator[translators.length + 1];</span>
+<span class="nc" id="L71">        newArray[0] = this;</span>
+<span class="nc" id="L72">        System.arraycopy(translators, 0, newArray, 1, translators.length);</span>
+<span class="nc" id="L73">        return new AggregateTranslator(newArray);</span>
+    }
+
+    public static String hex(int codepoint) {
+<span class="nc" id="L77">        return Integer.toHexString(codepoint).toUpperCase(Locale.ENGLISH);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

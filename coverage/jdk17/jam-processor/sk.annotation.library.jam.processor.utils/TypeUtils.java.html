@@ -1,0 +1,557 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>TypeUtils.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils</a> &gt; <span class="el_source">TypeUtils.java</span></div><h1>TypeUtils.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils;
+
+import sk.annotation.library.jam.processor.data.TypeInfo;
+import sk.annotation.library.jam.processor.data.TypeWithVariableInfo;
+import sk.annotation.library.jam.processor.data.mapi.MethodApiFullSyntax;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.*;
+import javax.lang.model.type.*;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.time.*;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.ConcurrentNavigableMap;
+import java.util.concurrent.ConcurrentSkipListMap;
+import java.util.stream.Collectors;
+
+<span class="nc" id="L20">abstract public class TypeUtils {</span>
+    static private String resolveConstructorName(String intName) {
+<span class="pc bpc" id="L22" title="1 of 2 branches missed.">        if (Iterable.class.getCanonicalName().equals(intName)) return ArrayList.class.getCanonicalName();</span>
+<span class="pc bpc" id="L23" title="1 of 2 branches missed.">        else if (Collection.class.getCanonicalName().equals(intName)) return ArrayList.class.getCanonicalName();</span>
+<span class="fc bfc" id="L24" title="All 2 branches covered.">        else if (List.class.getCanonicalName().equals(intName)) return ArrayList.class.getCanonicalName();</span>
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        else if (Set.class.getCanonicalName().equals(intName)) return LinkedHashSet.class.getCanonicalName();</span>
+<span class="pc bpc" id="L26" title="1 of 2 branches missed.">        else if (SortedSet.class.getCanonicalName().equals(intName)) return TreeSet.class.getCanonicalName();</span>
+<span class="pc bpc" id="L27" title="1 of 2 branches missed.">        else if (NavigableSet.class.getCanonicalName().equals(intName)) return TreeSet.class.getCanonicalName();</span>
+<span class="fc bfc" id="L28" title="All 2 branches covered.">        else if (Map.class.getCanonicalName().equals(intName)) return LinkedHashMap.class.getCanonicalName();</span>
+<span class="pc bpc" id="L29" title="1 of 2 branches missed.">        else if (SortedMap.class.getCanonicalName().equals(intName)) return TreeMap.class.getCanonicalName();</span>
+<span class="pc bpc" id="L30" title="1 of 2 branches missed.">        else if (NavigableMap.class.getCanonicalName().equals(intName)) return TreeMap.class.getCanonicalName();</span>
+<span class="pc bpc" id="L31" title="1 of 2 branches missed.">        else if (ConcurrentMap.class.getCanonicalName().equals(intName))</span>
+<span class="nc" id="L32">            return ConcurrentHashMap.class.getCanonicalName();</span>
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">        else if (ConcurrentNavigableMap.class.getCanonicalName().equals(intName))</span>
+<span class="nc" id="L34">            return ConcurrentSkipListMap.class.getCanonicalName();</span>
+
+<span class="fc" id="L36">        return null;</span>
+    }
+
+    /**
+     * Like {@link TypeMirror#toString()} but without type-use annotations, which javac attaches to types read
+     * from bytecode with -XDaddTypeAnnotationsToSymbol=true (default on JDK 22+).
+     */
+    static public String toSourceName(TypeMirror type) {
+<span class="fc bfc" id="L44" title="All 5 branches covered.">        switch (type.getKind()) {</span>
+            case DECLARED:
+<span class="fc" id="L46">                DeclaredType declaredType = (DeclaredType) type;</span>
+<span class="fc" id="L47">                TypeMirror enclosingType = declaredType.getEnclosingType();</span>
+<span class="fc" id="L48">                StringBuilder sb = new StringBuilder();</span>
+                // inner class of a parameterized type: javac prints Outer&lt;T&gt;.Inner
+<span class="pc bpc" id="L50" title="3 of 4 branches missed.">                if (enclosingType.getKind() == TypeKind.DECLARED &amp;&amp; !((DeclaredType) enclosingType).getTypeArguments().isEmpty()) {</span>
+<span class="nc" id="L51">                    sb.append(toSourceName(enclosingType)).append('.').append(declaredType.asElement().getSimpleName());</span>
+                } else {
+<span class="fc" id="L53">                    sb.append(((TypeElement) declaredType.asElement()).getQualifiedName());</span>
+                }
+<span class="fc" id="L55">                List&lt;? extends TypeMirror&gt; typeArguments = declaredType.getTypeArguments();</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">                if (!typeArguments.isEmpty()) {</span>
+<span class="fc" id="L57">                    sb.append('&lt;');</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">                    for (int i = 0; i &lt; typeArguments.size(); i++) {</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">                        if (i &gt; 0) sb.append(',');</span>
+<span class="fc" id="L60">                        sb.append(toSourceName(typeArguments.get(i)));</span>
+                    }
+<span class="fc" id="L62">                    sb.append('&gt;');</span>
+                }
+<span class="fc" id="L64">                return sb.toString();</span>
+            case ARRAY:
+<span class="fc" id="L66">                return toSourceName(((ArrayType) type).getComponentType()) + &quot;[]&quot;;</span>
+            case WILDCARD:
+<span class="fc" id="L68">                WildcardType wildcardType = (WildcardType) type;</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">                if (wildcardType.getExtendsBound() != null) return &quot;? extends &quot; + toSourceName(wildcardType.getExtendsBound());</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">                if (wildcardType.getSuperBound() != null) return &quot;? super &quot; + toSourceName(wildcardType.getSuperBound());</span>
+<span class="fc" id="L71">                return &quot;?&quot;;</span>
+            case TYPEVAR:
+<span class="fc" id="L73">                return ((TypeVariable) type).asElement().getSimpleName().toString();</span>
+            default:
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">                if (type.getKind().isPrimitive()) return type.getKind().name().toLowerCase(Locale.ROOT);</span>
+<span class="nc" id="L76">                return type.toString();</span>
+        }
+    }
+
+    static public TypeInfo resolveConstructorType(ProcessingEnvironment processingEnv, TypeInfo type) {
+<span class="fc" id="L81">        return new TypeInfo(_resolveConstructorType(processingEnv, type.getType(processingEnv)));</span>
+    }
+
+    static public TypeMirror _resolveConstructorType(ProcessingEnvironment processingEnv, TypeMirror type) {
+        // List|Collection -&gt; LinkedList or ArrayList
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">        if (type == null) return type;</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (isArrayType(processingEnv, type)) {</span>
+<span class="fc" id="L88">            ArrayType arrayType = (ArrayType) type;</span>
+<span class="fc" id="L89">            return arrayType.getComponentType();</span>
+        }
+
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (isDeclaredKind(type)) {</span>
+<span class="fc" id="L93">            DeclaredType tp = (DeclaredType) type;</span>
+<span class="fc" id="L94">            String implName = resolveConstructorName(tp.asElement().toString());</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">            if (implName == null) return type;</span>
+
+<span class="fc" id="L97">            TypeElement typeElement = processingEnv.getElementUtils().getTypeElement(implName);</span>
+<span class="fc" id="L98">            List&lt;? extends TypeMirror&gt; typeArguments = tp.getTypeArguments();</span>
+<span class="pc bpc" id="L99" title="2 of 4 branches missed.">            if (typeArguments != null &amp;&amp; !typeArguments.isEmpty()) {</span>
+<span class="fc" id="L100">                return processingEnv.getTypeUtils().getDeclaredType(typeElement, typeArguments.toArray(new TypeMirror[0]));</span>
+            }
+
+<span class="nc" id="L103">            return typeElement.asType();</span>
+        }
+
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">        if (isWildcardKind(type)) {</span>
+<span class="nc" id="L107">            return _resolveConstructorType(processingEnv, unwrapWildCardType(type));</span>
+        }
+
+<span class="fc" id="L110">        String newType = resolveConstructorName(toSourceName(type));</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">        if (newType == null) return type;</span>
+<span class="nc" id="L112">        return processingEnv.getElementUtils().getTypeElement(newType).asType();</span>
+    }
+
+
+    static public String getClassSimpleName(TypeMirror type) {
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (isDeclaredKind(type)) {</span>
+<span class="fc" id="L118">            return ((DeclaredType) type).asElement().getSimpleName().toString();</span>
+        }
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        if (type instanceof Element) {</span>
+<span class="nc" id="L121">            return ((Element) type).getSimpleName().toString();</span>
+        }
+//        if (type instanceof Type.ClassType) {
+//            Type.ClassType tp = (Type.ClassType) type;
+//            return tp.tsym.getSimpleName().toString();
+//        }
+//        if (type instanceof Symbol.TypeSymbol) {
+//            Symbol.TypeSymbol tp = (Symbol.TypeSymbol) type;
+//            return tp.getSimpleName().toString();
+//        }
+<span class="fc" id="L131">        return &quot;&quot;;</span>
+    }
+
+    static public TypeMirror getBaseTypeWithoutParametrizedFields(TypeMirror type) {
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        if (isDeclaredKind(type)) {</span>
+<span class="fc" id="L136">            return ((DeclaredType) type).asElement().asType();</span>
+        }
+<span class="pc bpc" id="L138" title="1 of 2 branches missed.">        if (type instanceof Element) {</span>
+<span class="nc" id="L139">            return ((Element) type).asType();</span>
+        }
+//
+//        if (type instanceof Type.ClassType) {
+//            Type.ClassType tp = (Type.ClassType) type;
+//            return tp.tsym.asType();
+//        }
+//        if (type instanceof Symbol.TypeSymbol) {
+//            Symbol.TypeSymbol tp = (Symbol.TypeSymbol) type;
+//            return tp.asType();
+//        }
+<span class="fc" id="L150">        type = unwrapWildCardType(type);</span>
+//        if (type instanceof Type) return (Type) type;
+<span class="fc" id="L152">        return type;</span>
+    }
+
+    // JDK 8 javac: a type with a type-use annotation implements every type interface, so test the kind, not instanceof
+    public static boolean isDeclaredKind(Object type) {
+<span class="pc bpc" id="L157" title="1 of 6 branches missed.">        return type instanceof TypeMirror &amp;&amp; (((TypeMirror) type).getKind() == TypeKind.DECLARED || ((TypeMirror) type).getKind() == TypeKind.ERROR);</span>
+    }
+
+    public static boolean isTypeVariableKind(TypeMirror type) {
+<span class="pc bpc" id="L161" title="1 of 4 branches missed.">        return type != null &amp;&amp; type.getKind() == TypeKind.TYPEVAR;</span>
+    }
+
+    public static boolean isArrayKind(TypeMirror type) {
+<span class="pc bpc" id="L165" title="1 of 4 branches missed.">        return type != null &amp;&amp; type.getKind() == TypeKind.ARRAY;</span>
+    }
+
+    public static boolean isWildcardKind(TypeMirror type) {
+<span class="fc bfc" id="L169" title="All 4 branches covered.">        return type != null &amp;&amp; type.getKind() == TypeKind.WILDCARD;</span>
+    }
+
+    // A generated destination has to be writable: List&lt;? extends B&gt; -&gt; List&lt;B&gt; (Kotlin setters use wildcards)
+    static public TypeMirror withoutWildcardArguments(ProcessingEnvironment processingEnv, TypeMirror type) {
+<span class="pc bpc" id="L174" title="1 of 4 branches missed.">        if (!isDeclaredKind(type) || type.getKind() != TypeKind.DECLARED) return type;</span>
+<span class="fc" id="L175">        DeclaredType declaredType = (DeclaredType) type;</span>
+<span class="fc" id="L176">        List&lt;? extends TypeMirror&gt; args = declaredType.getTypeArguments();</span>
+<span class="pc bpc" id="L177" title="1 of 4 branches missed.">        if (args.isEmpty() || declaredType.getEnclosingType().getKind() != TypeKind.NONE) return type;</span>
+
+<span class="fc" id="L179">        TypeMirror[] newArgs = new TypeMirror[args.size()];</span>
+<span class="fc" id="L180">        boolean changed = false;</span>
+<span class="fc bfc" id="L181" title="All 2 branches covered.">        for (int i = 0; i &lt; args.size(); i++) {</span>
+<span class="fc" id="L182">            TypeMirror arg = args.get(i);</span>
+<span class="pc bpc" id="L183" title="1 of 4 branches missed.">            if (isWildcardKind(arg) &amp;&amp; ((javax.lang.model.type.WildcardType) arg).getExtendsBound() != null) {</span>
+<span class="fc" id="L184">                arg = ((javax.lang.model.type.WildcardType) arg).getExtendsBound();</span>
+            }
+<span class="fc" id="L186">            newArgs[i] = withoutWildcardArguments(processingEnv, arg);</span>
+<span class="fc bfc" id="L187" title="All 2 branches covered.">            changed |= newArgs[i] != args.get(i);</span>
+        }
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        if (!changed) return type;</span>
+<span class="fc" id="L190">        return processingEnv.getTypeUtils().getDeclaredType((TypeElement) declaredType.asElement(), newArgs);</span>
+    }
+
+    static public TypeMirror unwrapWildCardType(TypeMirror type) {
+<span class="fc bfc" id="L194" title="All 2 branches covered.">        if (isWildcardKind(type)) {</span>
+<span class="fc" id="L195">            javax.lang.model.type.WildcardType tp = (javax.lang.model.type.WildcardType) type;</span>
+<span class="fc" id="L196">            TypeMirror type2 = tp.getExtendsBound();</span>
+<span class="pc bpc" id="L197" title="1 of 2 branches missed.">            if (type2 == null) type2 = tp.getSuperBound();</span>
+<span class="fc" id="L198">            return type2;</span>
+        }
+<span class="fc" id="L200">        return type;</span>
+    }
+//    static public TypeMirror unwrapWildCardType(TypeMirror type) {
+//        if (type instanceof Type.WildcardType) {
+//            Type.WildcardType tp = (Type.WildcardType) type;
+//            return unwrapWildCardType(tp.type);
+//        }
+//        return type;
+//    }
+//
+    static public List&lt;TypeMirror&gt; getParametrizedTypes(TypeMirror type) {
+<span class="fc" id="L211">        type = unwrapWildCardType(type);</span>
+<span class="pc bpc" id="L212" title="1 of 2 branches missed.">        if (isDeclaredKind(type)) {</span>
+<span class="fc" id="L213">            return (List&lt;TypeMirror&gt;) ((DeclaredType) type).getTypeArguments();</span>
+        }
+//        if (type instanceof Type.ClassType) {
+//            Type.ClassType tp = (Type.ClassType) type;
+//            return tp.allparams();
+//        }
+<span class="nc" id="L219">        return null;</span>
+    }
+
+    // Resolved via supertypes: `class ItemList extends LinkedList&lt;Item&gt;` has no own type arguments
+    static public TypeMirror findIterableElementType(ProcessingEnvironment processingEnv, TypeMirror type) {
+<span class="fc" id="L224">        type = unwrapWildCardType(type);</span>
+<span class="pc bpc" id="L225" title="1 of 2 branches missed.">        if (!isDeclaredKind(type)) return null;</span>
+<span class="fc" id="L226">        TypeElement iterable = processingEnv.getElementUtils().getTypeElement(Iterable.class.getCanonicalName());</span>
+<span class="fc" id="L227">        return findIterableElementType(processingEnv, type, processingEnv.getTypeUtils().erasure(iterable.asType()));</span>
+    }
+
+    private static TypeMirror findIterableElementType(ProcessingEnvironment processingEnv, TypeMirror type, TypeMirror iterableErasure) {
+<span class="fc bfc" id="L231" title="All 2 branches covered.">        if (processingEnv.getTypeUtils().isSameType(processingEnv.getTypeUtils().erasure(type), iterableErasure)) {</span>
+<span class="fc" id="L232">            List&lt;? extends TypeMirror&gt; arguments = ((DeclaredType) type).getTypeArguments();</span>
+<span class="pc bpc" id="L233" title="1 of 2 branches missed.">            return arguments.size() == 1 ? arguments.get(0) : null;</span>
+        }
+<span class="fc bfc" id="L235" title="All 2 branches covered.">        for (TypeMirror superType : processingEnv.getTypeUtils().directSupertypes(type)) {</span>
+<span class="fc" id="L236">            TypeMirror elementType = findIterableElementType(processingEnv, superType, iterableErasure);</span>
+<span class="fc bfc" id="L237" title="All 2 branches covered.">            if (elementType != null) return elementType;</span>
+<span class="fc" id="L238">        }</span>
+<span class="fc" id="L239">        return null;</span>
+    }
+
+    static public boolean isSameMethodInputs(ProcessingEnvironment processingEnv, List&lt;TypeWithVariableInfo&gt; inputs1, MethodApiFullSyntax syntaxMethod) {
+<span class="nc bnc" id="L243" title="All 2 branches missed.">        if (syntaxMethod == null) return false;</span>
+<span class="nc" id="L244">        return isSameMethodInputs(processingEnv, inputs1, syntaxMethod.getParams());</span>
+    }
+
+    static public boolean isSameMethodInputs(ProcessingEnvironment processingEnv, List&lt;TypeWithVariableInfo&gt; inputs1, List&lt;TypeWithVariableInfo&gt; inputs2) {
+<span class="nc bnc" id="L248" title="All 4 branches missed.">        if (inputs1 == null &amp;&amp; inputs2 == null) return true;</span>
+<span class="nc bnc" id="L249" title="All 4 branches missed.">        if (inputs1 == null || inputs2 == null) return false;</span>
+
+<span class="nc bnc" id="L251" title="All 2 branches missed.">        if (inputs1.size() != inputs2.size()) return false;</span>
+
+
+<span class="nc bnc" id="L254" title="All 2 branches missed.">        for (int i = 0; i &lt; inputs1.size(); i++) {</span>
+<span class="nc" id="L255">            TypeWithVariableInfo param1 = inputs1.get(i);</span>
+<span class="nc" id="L256">            TypeWithVariableInfo param2 = inputs2.get(i);</span>
+<span class="nc bnc" id="L257" title="All 2 branches missed.">            if (!isSame(processingEnv, param1.getVariableType(), param2.getVariableType())) return false;</span>
+        }
+<span class="nc" id="L259">        return true;</span>
+    }
+
+    public static boolean isSameType(ProcessingEnvironment processingEnv, TypeMirror var1, TypeMirror var2) {
+<span class="fc bfc" id="L263" title="All 2 branches covered.">        if (processingEnv.getTypeUtils().isSameType(var1, var2)) return true;</span>
+
+        // temporary detection same type - TypeUtils.isSameType is sometimes not working in kotlin
+<span class="fc bfc" id="L266" title="All 2 branches covered.">        if (Objects.equals(var1 + &quot;&quot;, var2 + &quot;&quot;)) {</span>
+            //boolean eq = processingEnv.getTypeUtils().isSameType(processingEnv.getTypeUtils().erasure(var1), processingEnv.getTypeUtils().erasure(var2));
+            //processingEnv.getMessager().printMessage(Diagnostic.Kind.WARNING, &quot;DEBUG: type strings equals (&quot;+eq+&quot;)  &quot; + var1 + &quot;(&quot;+var1.getClass().getCanonicalName()+&quot;)&quot; + &quot; / &quot; + var2+&quot;(&quot;+var2.getClass().getCanonicalName()+&quot;)&quot;);
+<span class="fc" id="L269">            return true;</span>
+        }
+
+<span class="fc" id="L272">        return false;</span>
+    }
+
+    public static boolean isSameTypes(ProcessingEnvironment processingEnv, Class clsType, TypeMirror... types) {
+<span class="pc bpc" id="L276" title="2 of 4 branches missed.">        if (types == null || types.length == 0) return false;</span>
+
+<span class="fc" id="L278">        TypeMirror type = processingEnv.getElementUtils().getTypeElement(clsType.getCanonicalName()).asType();</span>
+<span class="fc bfc" id="L279" title="All 2 branches covered.">        for (TypeMirror tp : types) {</span>
+<span class="fc bfc" id="L280" title="All 2 branches covered.">            if (!TypeUtils.isSameType(processingEnv, type, tp)) return false;</span>
+        }
+
+<span class="fc" id="L283">        return true;</span>
+    }
+
+    //  @return {@code true} if and only if the first type is d subtype of the second
+    static public boolean isSame(ProcessingEnvironment processingEnv, TypeInfo type1, TypeInfo type2) {
+<span class="pc bpc" id="L288" title="3 of 4 branches missed.">        if (type1 == null &amp;&amp; type2 == null) return true;</span>
+<span class="pc bpc" id="L289" title="2 of 4 branches missed.">        if (type1 == null || type2 == null) return false;</span>
+<span class="fc" id="L290">        return isSame(processingEnv, type1.getType(processingEnv), type2.getType(processingEnv));</span>
+    }
+
+    static public boolean isSame(ProcessingEnvironment processingEnv, TypeMirror type1, TypeMirror type2) {
+<span class="pc bpc" id="L294" title="3 of 4 branches missed.">        if (type1 == null &amp;&amp; type2 == null) return true;</span>
+<span class="pc bpc" id="L295" title="2 of 4 branches missed.">        if (type1 == null || type2 == null) return false;</span>
+<span class="fc" id="L296">        return TypeUtils.isSameType(processingEnv, type1, type2);</span>
+    }
+
+    static public boolean isAssignable(ProcessingEnvironment processingEnv, TypeMirror type1, TypeMirror type2) {
+<span class="pc bpc" id="L300" title="3 of 4 branches missed.">        if (type1 == null &amp;&amp; type2 == null) return true;</span>
+<span class="pc bpc" id="L301" title="2 of 4 branches missed.">        if (type1 == null || type2 == null) return false;</span>
+<span class="fc" id="L302">        return processingEnv.getTypeUtils().isAssignable(processingEnv.getTypeUtils().erasure(type1), processingEnv.getTypeUtils().erasure(type2));</span>
+    }
+
+    public static boolean isAssignableTypes(ProcessingEnvironment processingEnv, Class clsType, TypeMirror... types) {
+<span class="nc bnc" id="L306" title="All 4 branches missed.">        if (types == null || types.length == 0) return false;</span>
+
+<span class="nc" id="L308">        TypeMirror type = processingEnv.getTypeUtils().erasure(processingEnv.getElementUtils().getTypeElement(clsType.getCanonicalName()).asType());</span>
+
+<span class="nc bnc" id="L310" title="All 2 branches missed.">        for (TypeMirror tp : types) {</span>
+<span class="nc" id="L311">            TypeMirror erasureTP = processingEnv.getTypeUtils().erasure(tp);</span>
+<span class="nc bnc" id="L312" title="All 2 branches missed.">            if (!processingEnv.getTypeUtils().isAssignable(erasureTP, type)) return false;</span>
+        }
+
+<span class="nc" id="L315">        return true;</span>
+    }
+
+    public static boolean isArrayType(ProcessingEnvironment processingEnv, TypeMirror type) {
+<span class="fc" id="L319">        TypeMirror erasureTP = processingEnv.getTypeUtils().erasure(type);</span>
+<span class="fc" id="L320">        return isArrayKind(erasureTP);</span>
+    }
+
+    public static boolean isArrayOrCollection(ProcessingEnvironment processingEnv, TypeMirror... types) {
+<span class="fc" id="L324">        TypeMirror type = processingEnv.getTypeUtils().erasure(processingEnv.getElementUtils().getTypeElement(Collection.class.getCanonicalName()).asType());</span>
+<span class="fc bfc" id="L325" title="All 2 branches covered.">        for (TypeMirror tp : types) {</span>
+<span class="fc" id="L326">            TypeMirror erasureTP = processingEnv.getTypeUtils().erasure(tp);</span>
+<span class="fc bfc" id="L327" title="All 4 branches covered.">            if (!processingEnv.getTypeUtils().isAssignable(erasureTP, type) &amp;&amp; !isArrayKind(erasureTP)) return false;</span>
+        }
+<span class="fc" id="L329">        return true;</span>
+    }
+
+    public static boolean isCollectionType(ProcessingEnvironment processingEnv, TypeMirror type) {
+<span class="pc bpc" id="L333" title="1 of 4 branches missed.">        if (type == null || isArrayType(processingEnv, type)) return false;</span>
+<span class="fc" id="L334">        return isArrayOrCollection(processingEnv, type);</span>
+    }
+
+    static public ExecutableType findExecutableType(ProcessingEnvironment processingEnv, TypeMirror owner, ExecutableElement element) {
+<span class="fc" id="L338">        return (ExecutableType) processingEnv.getTypeUtils().asMemberOf((DeclaredType) owner, element);</span>
+    }
+
+    // Unlike findDeclaredType(), keeps primitive field types
+    static public TypeMirror findTypeMirror(ProcessingEnvironment processingEnv, TypeMirror owner, VariableElement element) {
+<span class="pc bpc" id="L343" title="1 of 2 branches missed.">        if (isDeclaredKind(owner)) {</span>
+<span class="fc" id="L344">            return processingEnv.getTypeUtils().asMemberOf((DeclaredType) owner, element);</span>
+        }
+<span class="nc" id="L346">        return element.asType();</span>
+    }
+
+    static public DeclaredType findDeclaredType(ProcessingEnvironment processingEnv, TypeMirror owner, VariableElement element) {
+<span class="pc bpc" id="L350" title="1 of 2 branches missed.">        if (isDeclaredKind(owner)) {</span>
+<span class="fc" id="L351">            TypeMirror typeMirror = processingEnv.getTypeUtils().asMemberOf((DeclaredType) owner, element);</span>
+<span class="fc bfc" id="L352" title="All 2 branches covered.">            if (isDeclaredKind(typeMirror)) {</span>
+<span class="fc" id="L353">                return (DeclaredType) typeMirror;</span>
+            }
+
+<span class="fc" id="L356">            return (DeclaredType) owner;</span>
+        }
+
+<span class="nc bnc" id="L359" title="All 2 branches missed.">        if (isDeclaredKind(element.asType())) {</span>
+<span class="nc" id="L360">            return (DeclaredType) element.asType();</span>
+        }
+
+
+<span class="nc" id="L364">        throw new IllegalStateException(&quot;Not Implemented yet!!!&quot;);</span>
+    }
+
+    static public String createNullValue(TypeMirror type) {
+<span class="pc bpc" id="L368" title="1 of 2 branches missed.">        if (type == null) return null;</span>
+<span class="pc bpc" id="L369" title="1 of 2 branches missed.">        if (type instanceof NoType) return null;</span>
+<span class="pc bpc" id="L370" title="1 of 2 branches missed.">        if (!type.getKind().isPrimitive()) return &quot;null&quot;;</span>
+<span class="nc bnc" id="L371" title="All 7 branches missed.">        switch (type.getKind()) {</span>
+            case BOOLEAN:
+<span class="nc" id="L373">                return &quot;false&quot;;</span>
+            case INT:
+            case SHORT:
+            case LONG:
+<span class="nc" id="L377">                return &quot;0&quot;;</span>
+            case FLOAT:
+<span class="nc" id="L379">                return &quot;0.0f&quot;;</span>
+            case DOUBLE:
+<span class="nc" id="L381">                return &quot;0.0&quot;;</span>
+            case BYTE:
+<span class="nc" id="L383">                return &quot;(byte) 0&quot;;</span>
+            case CHAR:
+<span class="nc" id="L385">                return &quot;'0'&quot;;</span>
+        }
+
+<span class="nc" id="L388">        throw new IllegalStateException(&quot;Nemapovany typ &quot; + type);</span>
+    }
+
+    static public TypeMirror convertToTypeMirror(ProcessingEnvironment processingEnv, Class cls) {
+<span class="pc bpc" id="L392" title="1 of 2 branches missed.">        if (cls == null) return null;</span>
+<span class="fc" id="L393">        return convertToTypeMirror(processingEnv, cls.getCanonicalName());</span>
+    }
+
+    static public TypeMirror convertToTypeMirror(ProcessingEnvironment processingEnv, String className) {
+<span class="pc bpc" id="L397" title="1 of 2 branches missed.">        if (className == null) return null;</span>
+
+<span class="fc bfc" id="L399" title="All 2 branches covered.">        if (int.class.getCanonicalName().equals(className)) {</span>
+<span class="fc" id="L400">            return processingEnv.getTypeUtils().getPrimitiveType(TypeKind.INT);</span>
+        }
+
+<span class="fc bfc" id="L403" title="All 2 branches covered.">        if (boolean.class.getCanonicalName().equals(className))</span>
+<span class="fc" id="L404">            return processingEnv.getTypeUtils().getPrimitiveType(TypeKind.BOOLEAN);</span>
+<span class="pc bpc" id="L405" title="1 of 2 branches missed.">        if (int.class.getCanonicalName().equals(className))</span>
+<span class="nc" id="L406">            return processingEnv.getTypeUtils().getPrimitiveType(TypeKind.INT);</span>
+<span class="fc bfc" id="L407" title="All 2 branches covered.">        if (long.class.getCanonicalName().equals(className))</span>
+<span class="fc" id="L408">            return processingEnv.getTypeUtils().getPrimitiveType(TypeKind.LONG);</span>
+<span class="fc bfc" id="L409" title="All 2 branches covered.">        if (float.class.getCanonicalName().equals(className))</span>
+<span class="fc" id="L410">            return processingEnv.getTypeUtils().getPrimitiveType(TypeKind.FLOAT);</span>
+<span class="fc bfc" id="L411" title="All 2 branches covered.">        if (double.class.getCanonicalName().equals(className))</span>
+<span class="fc" id="L412">            return processingEnv.getTypeUtils().getPrimitiveType(TypeKind.DOUBLE);</span>
+<span class="fc bfc" id="L413" title="All 2 branches covered.">        if (byte.class.getCanonicalName().equals(className))</span>
+<span class="fc" id="L414">            return processingEnv.getTypeUtils().getPrimitiveType(TypeKind.BYTE);</span>
+<span class="fc bfc" id="L415" title="All 2 branches covered.">        if (short.class.getCanonicalName().equals(className))</span>
+<span class="fc" id="L416">            return processingEnv.getTypeUtils().getPrimitiveType(TypeKind.SHORT);</span>
+<span class="fc bfc" id="L417" title="All 2 branches covered.">        if (char.class.getCanonicalName().equals(className))</span>
+<span class="fc" id="L418">            return processingEnv.getTypeUtils().getPrimitiveType(TypeKind.CHAR);</span>
+<span class="pc bpc" id="L419" title="1 of 2 branches missed.">        if (void.class.getCanonicalName().equals(className))</span>
+<span class="nc" id="L420">            return processingEnv.getTypeUtils().getPrimitiveType(TypeKind.VOID);</span>
+
+        try {
+<span class="fc" id="L423">            return processingEnv.getElementUtils().getTypeElement(className).asType();</span>
+<span class="fc" id="L424">        } catch (Exception e) {</span>
+<span class="fc" id="L425">            return null;</span>
+        }
+    }
+
+    static public String findPackageName(TypeMirror typeMirror) {
+<span class="fc" id="L430">        NoType pck = findPackageType(typeMirror);</span>
+<span class="pc bpc" id="L431" title="1 of 2 branches missed.">        if (pck == null) return null;</span>
+<span class="fc" id="L432">        return pck.toString();</span>
+    }
+
+    static public NoType findPackageType(TypeMirror typeMirror) {
+<span class="fc" id="L436">        TypeMirror topElementType = findTopElementType(typeMirror);</span>
+<span class="pc bpc" id="L437" title="1 of 2 branches missed.">        if (topElementType == null) {</span>
+<span class="nc" id="L438">            return null;</span>
+        }
+
+<span class="fc" id="L441">        Element parent = ((DeclaredType)topElementType).asElement().getEnclosingElement();</span>
+<span class="pc bpc" id="L442" title="1 of 2 branches missed.">        if (parent == null) {</span>
+<span class="nc" id="L443">            return null;</span>
+        }
+<span class="fc" id="L445">        TypeMirror parentType = parent.asType();</span>
+<span class="pc bpc" id="L446" title="1 of 2 branches missed.">        if (parentType instanceof NoType) {</span>
+<span class="fc" id="L447">            return (NoType) parentType;</span>
+        }
+<span class="nc" id="L449">        return null;</span>
+    }
+
+    static public DeclaredType findTopElementType(TypeMirror typeMirror) {
+<span class="pc bpc" id="L453" title="1 of 2 branches missed.">        if (typeMirror == null) return null;</span>
+<span class="fc bfc" id="L454" title="All 2 branches covered.">        if (typeMirror.getKind() != TypeKind.DECLARED) return null;</span>
+
+<span class="pc bpc" id="L456" title="1 of 2 branches missed.">        if (!isDeclaredKind(typeMirror)) return null;</span>
+
+<span class="fc" id="L458">        DeclaredType declaredType = (DeclaredType) typeMirror;</span>
+<span class="fc" id="L459">        Element element = declaredType.asElement();</span>
+
+
+<span class="fc" id="L462">        Element owner = element.getEnclosingElement();</span>
+<span class="pc bpc" id="L463" title="1 of 2 branches missed.">        if (owner!=null) {</span>
+<span class="fc" id="L464">            DeclaredType parentType = findTopElementType(owner.asType());</span>
+<span class="fc bfc" id="L465" title="All 2 branches covered.">            if (parentType != null) {</span>
+<span class="fc" id="L466">                return parentType;</span>
+            }
+        }
+
+<span class="fc" id="L470">        return declaredType;</span>
+    }
+
+<span class="fc" id="L473">    private static Class[] cls1 = {</span>
+            java.lang.Enum.class, ZoneId.class
+    };
+<span class="fc" id="L476">    private static Class[] cls2 = {</span>
+            java.lang.Boolean.class,
+            java.lang.Byte.class, java.lang.Short.class,
+            java.lang.Integer.class, java.lang.Long.class,
+            java.lang.Float.class, java.lang.Double.class,
+            java.lang.String.class, java.lang.Character.class,
+            BigDecimal.class, BigInteger.class,
+            LocalDate.class, LocalDateTime.class, LocalTime.class,
+            ZonedDateTime.class, Instant.class,
+            OffsetDateTime.class, OffsetTime.class,
+            Year.class, YearMonth.class, MonthDay.class,
+            Duration.class, Period.class
+    };
+<span class="fc" id="L489">    private static List&lt;TypeMirror&gt; _cls1 = null;</span>
+<span class="fc" id="L490">    private static List&lt;TypeMirror&gt; _cls2 = null;</span>
+
+    static private boolean isBaseOrPrimitiveType(ProcessingEnvironment processingEnv, TypeMirror source) {
+<span class="fc bfc" id="L493" title="All 2 branches covered.">        if (source.getKind().isPrimitive()) return true;</span>
+
+<span class="fc bfc" id="L495" title="All 2 branches covered.">        if (_cls1 == null) {</span>
+<span class="fc" id="L496">            _cls1 = new ArrayList&lt;&gt;(cls1.length);</span>
+<span class="fc" id="L497">            _cls2 = new ArrayList&lt;&gt;(cls2.length);</span>
+<span class="fc bfc" id="L498" title="All 2 branches covered.">            for (Class aClass : cls1) {</span>
+<span class="fc" id="L499">                _cls1.add(convertToTypeMirror(processingEnv, aClass));</span>
+            }
+<span class="fc bfc" id="L501" title="All 2 branches covered.">            for (Class aClass : cls2) {</span>
+<span class="fc" id="L502">                _cls2.add(convertToTypeMirror(processingEnv, aClass));</span>
+            }
+        }
+
+        // same
+<span class="fc bfc" id="L507" title="All 2 branches covered.">        for (TypeMirror typeMirror : _cls2) {</span>
+<span class="fc bfc" id="L508" title="All 2 branches covered.">            if (isSameType(processingEnv, source, typeMirror)) return true;</span>
+<span class="fc" id="L509">        }</span>
+
+<span class="fc bfc" id="L511" title="All 2 branches covered.">        for (TypeMirror typeMirror : _cls1) {</span>
+<span class="pc bpc" id="L512" title="1 of 2 branches missed.">            if (processingEnv.getTypeUtils().isAssignable(source, typeMirror)) return true;</span>
+<span class="pc bpc" id="L513" title="1 of 2 branches missed.">            if (processingEnv.getTypeUtils().isSubtype(source, typeMirror)) return true;</span>
+<span class="fc" id="L514">        }</span>
+
+<span class="fc" id="L516">        return false;</span>
+    }
+
+    public static boolean isKnownImmutableType(ProcessingEnvironment processingEnv, TypeMirror inType) {
+<span class="pc bpc" id="L520" title="1 of 2 branches missed.">        if (inType == null) {</span>
+//            processingEnv.getMessager().printMessage(Diagnostic.Kind.NOTE, &quot;unknown type  - NULL!&quot;);
+<span class="nc" id="L522">            return true;</span>
+        }
+<span class="fc bfc" id="L524" title="All 2 branches covered.">        if (isBaseOrPrimitiveType(processingEnv, inType)) {</span>
+//            processingEnv.getMessager().printMessage(Diagnostic.Kind.NOTE, &quot;primitive type &quot; + inType);
+<span class="fc" id="L526">            return true;</span>
+        }
+<span class="fc bfc" id="L528" title="All 2 branches covered.">        if (isEnunType(processingEnv, new TypeInfo(inType))) {</span>
+//            processingEnv.getMessager().printMessage(Diagnostic.Kind.NOTE, &quot;imutable type &quot; + inType);
+<span class="fc" id="L530">            return true;</span>
+        }
+
+//        processingEnv.getMessager().printMessage(Diagnostic.Kind.NOTE, &quot;unknown type &quot; + inType);
+<span class="fc" id="L534">        return false;</span>
+    }
+
+    public static boolean isEnunType(ProcessingEnvironment processingEnv, TypeInfo inType) {
+<span class="pc bpc" id="L538" title="1 of 2 branches missed.">        if (inType == null) return false;</span>
+<span class="fc" id="L539">        return isEnunType(processingEnv, inType.getType(processingEnv));</span>
+    }
+
+    public static boolean isEnunType(ProcessingEnvironment processingEnv, TypeMirror inType) {
+<span class="pc bpc" id="L543" title="1 of 2 branches missed.">        if (inType == null) return false;</span>
+<span class="fc" id="L544">        Element element = processingEnv.getTypeUtils().asElement(inType);</span>
+<span class="fc bfc" id="L545" title="All 2 branches covered.">        if (element == null) return false;</span>
+<span class="fc bfc" id="L546" title="All 2 branches covered.">        return element.getKind() == ElementKind.ENUM;</span>
+    }
+
+    public static List&lt;String&gt; getEnumValues(ProcessingEnvironment processingEnv, TypeInfo inType) {
+<span class="fc" id="L550">        Element typeSymbol = processingEnv.getTypeUtils().asElement(inType.getType(processingEnv));</span>
+        //Preconditions.checkArgument(typeSymbol.getKind() == ElementKind.ENUM);
+<span class="fc" id="L552">        return typeSymbol.getEnclosedElements().stream()</span>
+<span class="fc bfc" id="L553" title="All 2 branches covered.">                .filter(a -&gt; a.getKind() == ElementKind.ENUM_CONSTANT)</span>
+<span class="fc" id="L554">                .map(Element::toString).collect(Collectors.toList());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

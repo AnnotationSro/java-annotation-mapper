@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>JavaClassWriter.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.sourcewriter</a> &gt; <span class="el_source">JavaClassWriter.java</span></div><h1>JavaClassWriter.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.sourcewriter;
+
+import sk.annotation.library.jam.processor.data.FieldInfo;
+import sk.annotation.library.jam.processor.data.MapperClassInfo;
+import sk.annotation.library.jam.processor.data.TypeInfo;
+import sk.annotation.library.jam.processor.data.generator.method.AbstractMethodSourceInfo;
+import sk.annotation.library.jam.processor.utils.NameUtils;
+import sk.annotation.library.jam.processor.utils.commons.ExceptionUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.Element;
+import javax.lang.model.element.Modifier;
+import javax.tools.Diagnostic;
+import javax.tools.JavaFileObject;
+import java.io.PrintWriter;
+import java.io.Writer;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class JavaClassWriter implements SourceGenerator {
+
+	final private MapperClassInfo mapperClassInfo;
+	final public ImportsTypeDefinitions imports;
+<span class="fc" id="L26">	final private Map&lt;String, GeneratedMember&gt; requiredMembers = new LinkedHashMap&lt;&gt;();</span>
+
+<span class="fc" id="L28">	public JavaClassWriter(MapperClassInfo mapperClassInfo) {</span>
+<span class="fc" id="L29">		this.mapperClassInfo = mapperClassInfo;</span>
+
+<span class="fc" id="L31">		this.imports = new ImportsTypeDefinitions(mapperClassInfo.parentElement);</span>
+<span class="fc" id="L32">	}</span>
+
+
+	/** Registers a member (with its dependencies) to be written at the end of the mapper class. */
+	public void requireMember(GeneratedMember member) {
+<span class="fc bfc" id="L37" title="All 2 branches covered.">		if (requiredMembers.containsKey(member.getKey())) return;</span>
+<span class="fc" id="L38">		requiredMembers.put(member.getKey(), member);</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">		for (GeneratedMember dependency : member.getDependencies()) {</span>
+<span class="fc" id="L40">			requireMember(dependency);</span>
+<span class="fc" id="L41">		}</span>
+<span class="fc" id="L42">	}</span>
+
+	public void writeSourceCode(ProcessingEnvironment processingEnv) {
+		try {
+			// addMissingImports ...
+<span class="fc" id="L47">			TypeInfo parentType = new TypeInfo(mapperClassInfo.parentElement.asType());</span>
+<span class="fc" id="L48">			parentType.registerImports(processingEnv, imports);</span>
+<span class="fc" id="L49">			mapperClassInfo.generateAnnotations.registerImports(processingEnv, imports);</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">			for (FieldInfo value : mapperClassInfo.fieldsToImplement) {</span>
+<span class="fc" id="L51">				value.registerImports(processingEnv, imports);</span>
+<span class="fc" id="L52">			}</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">			for (AbstractMethodSourceInfo m : mapperClassInfo.getMethodsToImplement()) {</span>
+<span class="fc" id="L54">				m.registerImports(processingEnv, imports);</span>
+<span class="fc" id="L55">			}</span>
+
+<span class="fc" id="L57">			List&lt;Element&gt; originatingElements = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L58">			originatingElements.addAll(imports.dependOnElements.values());</span>
+
+			// Create source file
+<span class="fc" id="L61">			JavaFileObject sourceFile = processingEnv.getFiler().createSourceFile(mapperClassInfo.getFullClassName(), originatingElements.toArray(new Element[0]));</span>
+			try (
+<span class="fc" id="L63">					Writer w = sourceFile.openWriter();</span>
+<span class="fc" id="L64">					PrintWriter pw = new PrintWriter(w);</span>
+			) {
+<span class="fc" id="L66">				processingEnv.getMessager().printMessage(Diagnostic.Kind.OTHER, &quot;Generating mapper : &quot; + sourceFile.getName());</span>
+<span class="fc" id="L67">				writeSourceCode(new SourceGeneratorContext(processingEnv, this, pw));</span>
+			}
+<span class="nc" id="L69">		} catch (Exception e) {</span>
+<span class="nc" id="L70">			IllegalStateException ee = new IllegalStateException(&quot;Error in &quot; + mapperClassInfo.getFullClassName(), e);</span>
+<span class="nc" id="L71">			processingEnv.getMessager().printMessage(Diagnostic.Kind.OTHER, &quot;Generating mapper : &quot; + ExceptionUtils.getMessage(ee));</span>
+<span class="nc" id="L72">			throw ee;</span>
+<span class="fc" id="L73">		}</span>
+<span class="fc" id="L74">	}</span>
+
+	@Override
+	public boolean writeSourceCode(SourceGeneratorContext ctx) {
+
+		// Package
+<span class="fc" id="L80">		String packageName = NameUtils.getUpperPackage(mapperClassInfo.getFullClassName());</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">		if (packageName != null) {</span>
+<span class="fc" id="L82">			ctx.pw.print(&quot;package &quot; + packageName + &quot;;&quot;);</span>
+<span class="fc" id="L83">			ctx.pw.printNewLine();</span>
+		}
+
+		// imports
+<span class="fc" id="L87">		imports.writeSourceCode(ctx);</span>
+
+		// Class Annotations
+<span class="fc" id="L90">		mapperClassInfo.generateAnnotations.writeSourceCode(ctx);</span>
+
+		// Class
+<span class="fc" id="L93">		ctx.pw.printNewLine();</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">		if (mapperClassInfo.parentElement.getModifiers().contains(Modifier.PUBLIC)) ctx.pw.print(&quot;public &quot;);</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">		if (mapperClassInfo.parentElement.getModifiers().contains(Modifier.PROTECTED)) ctx.pw.print(&quot;protected &quot;);</span>
+//TODO: later		if (mapperClassInfo.parentElement.getModifiers().contains(Modifier.ABSTRACT)) ctx.pw.print(&quot;abstract &quot;);
+<span class="fc" id="L97">		ctx.pw.print(&quot;class &quot; + mapperClassInfo.getSimpleClassName() + &quot; &quot;);</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">		ctx.pw.print(mapperClassInfo.parentTypeAsAbstractClass ? &quot;extends &quot; : &quot;implements &quot;);</span>
+<span class="fc" id="L99">		new TypeInfo(mapperClassInfo.parentElement.asType()).writeSourceCode(ctx);</span>
+<span class="fc" id="L100">		ctx.pw.print(&quot; {&quot;);</span>
+<span class="fc" id="L101">		ctx.pw.printNewLine();</span>
+
+<span class="fc" id="L103">		ctx.pw.levelSpaceUp();</span>
+
+		// Generate Custom Fields
+<span class="fc" id="L106">		mapperClassInfo.topMethodsRegistrator.writeSourceCode(ctx);</span>
+
+		// Generate Custom Fields
+<span class="fc bfc" id="L109" title="All 2 branches covered.">		for (FieldInfo fieldInfo : mapperClassInfo.fieldsToImplement) {</span>
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">			if (fieldInfo.writeSourceCode(ctx)) {</span>
+<span class="fc" id="L111">				ctx.pw.printNewLine();</span>
+			}
+<span class="fc" id="L113">		}</span>
+
+		// Generate Methods
+<span class="fc bfc" id="L116" title="All 2 branches covered.">		for (AbstractMethodSourceInfo m : mapperClassInfo.getMethodsToImplement()) {</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">			if (m.writeSourceCode(ctx)) {</span>
+<span class="fc" id="L118">				ctx.pw.printNewLine();</span>
+			}
+<span class="fc" id="L120">		}</span>
+
+		// Members required by the generated methods above
+<span class="fc bfc" id="L123" title="All 2 branches covered.">		for (GeneratedMember member : requiredMembers.values()) {</span>
+<span class="fc" id="L124">			ctx.pw.print(&quot;\n&quot;);</span>
+<span class="fc" id="L125">			ctx.pw.print(member.getSource());</span>
+<span class="fc" id="L126">			ctx.pw.printNewLine();</span>
+<span class="fc" id="L127">		}</span>
+
+		// Class Ends
+<span class="fc" id="L130">		ctx.pw.levelSpaceDown();</span>
+<span class="fc" id="L131">		ctx.pw.print(&quot;\n}&quot;);</span>
+
+<span class="fc" id="L133">		ctx.pw.flush();</span>
+<span class="fc" id="L134">		return true;</span>
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

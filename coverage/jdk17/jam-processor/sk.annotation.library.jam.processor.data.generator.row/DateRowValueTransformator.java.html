@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>DateRowValueTransformator.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.generator.row</a> &gt; <span class="el_source">DateRowValueTransformator.java</span></div><h1>DateRowValueTransformator.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.generator.row;
+
+import sk.annotation.library.jam.processor.data.MapperClassInfo;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.type.TypeMirror;
+import java.util.Date;
+
+<span class="fc" id="L11">public class DateRowValueTransformator extends AbstractRowValueTransformator {</span>
+<span class="fc" id="L12">    public static final DateRowValueTransformator instance = new DateRowValueTransformator();</span>
+
+    // Not cached: a TypeMirror of a previous compilation in the same JVM is not assignable to the current ones
+    protected TypeMirror getType(ProcessingEnvironment processingEnv, Class cls) {
+<span class="fc" id="L16">        return TypeUtils.convertToTypeMirror(processingEnv, cls);</span>
+    }
+
+    protected boolean isOneOfAcceptedType(ProcessingEnvironment processingEnv, TypeMirror type) {
+<span class="pc bpc" id="L20" title="1 of 2 branches missed.">        if (type == null) return false;</span>
+<span class="fc bfc" id="L21" title="All 2 branches covered.">        if (TypeUtils.isAssignable(processingEnv, type, getType(processingEnv, Date.class))) return true;</span>
+<span class="pc bpc" id="L22" title="1 of 2 branches missed.">        if (TypeUtils.isAssignable(processingEnv, getType(processingEnv, Date.class), type)) return true;</span>
+<span class="fc" id="L23">        return false;</span>
+    }
+
+    @Override
+    boolean accept(ProcessingEnvironment processingEnv, MapperClassInfo ownerClassInfo, TypeMirror source, TypeMirror destination) {
+<span class="fc bfc" id="L28" title="All 4 branches covered.">        return isOneOfAcceptedType(processingEnv, source) &amp;&amp; isOneOfAcceptedType(processingEnv, destination);</span>
+    }
+
+    @Override
+    public String generateRowTransform(SourceGeneratorContext ctx, TypeMirror source, TypeMirror destination, String varValue) {
+<span class="fc" id="L33">        return varValue + &quot;==null ? null : new &quot; + ctx.javaClassWriter.imports.resolveType(destination) + &quot;(&quot; + varValue + &quot;.getTime())&quot;;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

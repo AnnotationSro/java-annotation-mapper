@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>LookupTranslator.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils.commons.translate</a> &gt; <span class="el_source">LookupTranslator.java</span></div><h1>LookupTranslator.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils.commons.translate;
+
+
+import java.io.IOException;
+import java.io.Writer;
+import java.security.InvalidParameterException;
+import java.util.BitSet;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Map.Entry;
+
+/*
+    copy from appache commons:
+    &lt;dependency&gt;
+        &lt;groupId&gt;org.apache.commons&lt;/groupId&gt;
+        &lt;artifactId&gt;commons-text&lt;/artifactId&gt;
+        &lt;version&gt;1.9&lt;/version&gt;
+    &lt;/dependency&gt;
+*/
+public class LookupTranslator extends CharSequenceTranslator {
+    private final Map&lt;String, String&gt; lookupMap;
+    private final BitSet prefixSet;
+    private final int shortest;
+    private final int longest;
+
+<span class="fc" id="L27">    public LookupTranslator(Map&lt;CharSequence, CharSequence&gt; lookupMap) {</span>
+<span class="pc bpc" id="L28" title="1 of 2 branches missed.">        if (lookupMap == null) {</span>
+<span class="nc" id="L29">            throw new InvalidParameterException(&quot;lookupMap cannot be null&quot;);</span>
+        } else {
+<span class="fc" id="L31">            this.lookupMap = new HashMap();</span>
+<span class="fc" id="L32">            this.prefixSet = new BitSet();</span>
+<span class="fc" id="L33">            int currentShortest = 2147483647;</span>
+<span class="fc" id="L34">            int currentLongest = 0;</span>
+<span class="fc" id="L35">            Iterator var4 = lookupMap.entrySet().iterator();</span>
+
+<span class="fc bfc" id="L37" title="All 2 branches covered.">            while(var4.hasNext()) {</span>
+<span class="fc" id="L38">                Entry&lt;CharSequence, CharSequence&gt; pair = (Entry)var4.next();</span>
+<span class="fc" id="L39">                this.lookupMap.put(((CharSequence)pair.getKey()).toString(), ((CharSequence)pair.getValue()).toString());</span>
+<span class="fc" id="L40">                this.prefixSet.set(((CharSequence)pair.getKey()).charAt(0));</span>
+<span class="fc" id="L41">                int sz = ((CharSequence)pair.getKey()).length();</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">                if (sz &lt; currentShortest) {</span>
+<span class="fc" id="L43">                    currentShortest = sz;</span>
+                }
+
+<span class="fc bfc" id="L46" title="All 2 branches covered.">                if (sz &gt; currentLongest) {</span>
+<span class="fc" id="L47">                    currentLongest = sz;</span>
+                }
+<span class="fc" id="L49">            }</span>
+
+<span class="fc" id="L51">            this.shortest = currentShortest;</span>
+<span class="fc" id="L52">            this.longest = currentLongest;</span>
+        }
+<span class="fc" id="L54">    }</span>
+
+    public int translate(CharSequence input, int index, Writer out) throws IOException {
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        if (this.prefixSet.get(input.charAt(index))) {</span>
+<span class="nc" id="L58">            int max = this.longest;</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">            if (index + this.longest &gt; input.length()) {</span>
+<span class="nc" id="L60">                max = input.length() - index;</span>
+            }
+
+<span class="nc bnc" id="L63" title="All 2 branches missed.">            for(int i = max; i &gt;= this.shortest; --i) {</span>
+<span class="nc" id="L64">                CharSequence subSeq = input.subSequence(index, index + i);</span>
+<span class="nc" id="L65">                String result = (String)this.lookupMap.get(subSeq.toString());</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">                if (result != null) {</span>
+<span class="nc" id="L67">                    out.write(result);</span>
+<span class="nc" id="L68">                    return i;</span>
+                }
+            }
+        }
+
+<span class="fc" id="L73">        return 0;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

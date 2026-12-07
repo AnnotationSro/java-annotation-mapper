@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>SimpleMethodApi_Map_SourceInfo.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.generator.method</a> &gt; <span class="el_source">SimpleMethodApi_Map_SourceInfo.java</span></div><h1>SimpleMethodApi_Map_SourceInfo.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.generator.method;
+
+import sk.annotation.library.jam.processor.data.MapperClassInfo;
+import sk.annotation.library.jam.processor.data.MethodCallApi;
+import sk.annotation.library.jam.processor.data.TypeInfo;
+import sk.annotation.library.jam.processor.data.TypeWithVariableInfo;
+import sk.annotation.library.jam.processor.data.constructors.TypeConstructorInfo;
+import sk.annotation.library.jam.processor.data.generator.row.AbstractRowValueTransformator;
+import sk.annotation.library.jam.processor.data.keys.MethodConfigKey;
+import sk.annotation.library.jam.processor.data.mapi.MethodApiFullSyntax;
+import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
+import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.utils.NameUtils;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeMirror;
+import java.util.ArrayList;
+import java.util.List;
+
+public class SimpleMethodApi_Map_SourceInfo extends AbstractMethodSourceInfo {
+    public SimpleMethodApi_Map_SourceInfo(MapperClassInfo ownerClassInfo, MethodApiFullSyntax methodApiParams) {
+<span class="fc" id="L24">        super(ownerClassInfo, methodApiParams);</span>
+<span class="fc" id="L25">    }</span>
+
+
+<span class="fc" id="L28">    private MethodCallApi methodCallApiKeys = null;</span>
+<span class="fc" id="L29">    private MethodCallApi methodCallApiValues = null;</span>
+
+<span class="fc" id="L31">	private AbstractRowValueTransformator rowFieldGeneratorForKeys = null;</span>
+<span class="fc" id="L32">	private AbstractRowValueTransformator rowFieldGeneratorForValues = null;</span>
+
+<span class="fc" id="L34">    private TypeConstructorInfo mapConstructorType = null;</span>
+<span class="fc" id="L35">    private boolean analyzeRequired = true;</span>
+<span class="fc" id="L36">	private List&lt;TypeMirror&gt; dstTypeList = null;</span>
+<span class="fc" id="L37">    private List&lt;TypeMirror&gt; srcTypeList = null;</span>
+
+    @Override
+    protected void analyzeAndGenerateDependMethods(ProcessingEnvironment processingEnv, MethodConfigKey forMethodConfig) {
+<span class="pc bpc" id="L41" title="1 of 2 branches missed.">        if (analyzeRequired) {</span>
+<span class="fc" id="L42">            analyzeRequired = false;</span>
+
+<span class="fc" id="L44">            mapConstructorType = new TypeConstructorInfo(methodApiFullSyntax.getReturnType(), false);</span>
+
+            // Find source and destination types
+<span class="fc" id="L47">            dstTypeList = TypeUtils.getParametrizedTypes(this.methodApiFullSyntax.getReturnType().getType(processingEnv));</span>
+<span class="fc" id="L48">            srcTypeList = TypeUtils.getParametrizedTypes(this.methodApiFullSyntax.getRequiredParams().get(0).getVariableType().getType(processingEnv));</span>
+<span class="pc bpc" id="L49" title="4 of 8 branches missed.">            if (dstTypeList != null &amp;&amp; srcTypeList != null &amp;&amp; dstTypeList.size() == 2 &amp;&amp; srcTypeList.size() == 2) {</span>
+                /* Maybe it will be needed to find out context of this method */
+<span class="fc" id="L51">                methodCallApiKeys = findOrCreateOwnMethod(processingEnv, forMethodConfig, null, srcTypeList.get(0), dstTypeList.get(0));</span>
+<span class="fc" id="L52">                methodCallApiValues = findOrCreateOwnMethod(processingEnv, forMethodConfig, null, srcTypeList.get(1), dstTypeList.get(1));</span>
+            }
+        }
+
+        // call reference for type ...
+<span class="pc bpc" id="L57" title="2 of 4 branches missed.">        if (methodCallApiKeys != null &amp;&amp; methodCallApiKeys.getOutGeneratedMethod() != null) {</span>
+<span class="nc" id="L58">            methodCallApiKeys.getOutGeneratedMethod().analyzeAndGenerateDependMethods(processingEnv, forMethodConfig, this);</span>
+        }
+<span class="pc bpc" id="L60" title="1 of 4 branches missed.">        if (methodCallApiValues != null &amp;&amp; methodCallApiValues.getOutGeneratedMethod() != null) {</span>
+<span class="fc" id="L61">            methodCallApiValues.getOutGeneratedMethod().analyzeAndGenerateDependMethods(processingEnv, forMethodConfig, this);</span>
+        }
+<span class="fc" id="L63">    }</span>
+
+    @Override
+    public void registerImports(ProcessingEnvironment processingEnv, ImportsTypeDefinitions imports) {
+<span class="fc" id="L67">        super.registerImports(processingEnv, imports);</span>
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">        if (mapConstructorType != null) mapConstructorType.registerImports(processingEnv, imports);</span>
+<span class="fc" id="L69">    }</span>
+
+    @Override
+    protected void writeSourceCodeBody(SourceGeneratorContext ctx) {
+
+        // return
+<span class="fc" id="L75">        TypeWithVariableInfo varSrc = this.methodApiFullSyntax.getRequiredParams().get(0);</span>
+<span class="fc" id="L76">        String srcVarName = varSrc.getVariableName();</span>
+<span class="fc" id="L77">        String dstVarName = this.varRet.getVariableName();</span>
+
+<span class="fc" id="L79">        writeSourceInstanceCacheLoad(ctx, varSrc, varRet);</span>
+
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (this.methodApiFullSyntax.isGenerateReturnParamRequired()) {</span>
+<span class="fc" id="L82">            ctx.pw.print(&quot;\nif (&quot;);</span>
+<span class="fc" id="L83">            ctx.pw.print(dstVarName);</span>
+<span class="fc" id="L84">            ctx.pw.print(&quot; == null) {&quot;);</span>
+<span class="fc" id="L85">            ctx.pw.print(&quot;\n\t&quot;);</span>
+<span class="fc" id="L86">            ctx.pw.print(dstVarName);</span>
+        }
+        else {
+            // Declare variable ...
+<span class="fc" id="L90">            ctx.pw.print(&quot;\n&quot;);</span>
+<span class="fc" id="L91">            varRet.writeSourceCode(ctx, true, false);</span>
+<span class="fc" id="L92">            ctx.pw.print(&quot; &quot;);</span>
+        }
+<span class="fc" id="L94">        ctx.pw.print(&quot; = &quot;);</span>
+<span class="fc" id="L95">        mapConstructorType.writeSourceCodeWithParams(ctx);</span>
+<span class="fc" id="L96">        ctx.pw.print(&quot;;&quot;);</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (this.methodApiFullSyntax.isGenerateReturnParamRequired()) {</span>
+<span class="fc" id="L98">            ctx.pw.print(&quot;\n}&quot;);</span>
+<span class="fc" id="L99">            writeClearOrReplace(ctx, dstVarName, () -&gt; mapConstructorType.writeSourceCodeWithParams(ctx));</span>
+        }
+
+<span class="fc" id="L102">        writeSourceInstanceCacheRegister(ctx, varSrc, varRet);</span>
+
+<span class="fc" id="L104">        ctx.pw.print(&quot;\n\n// Copy values&quot;);</span>
+<span class="fc" id="L105">        String tmpLocalProperty = NameUtils.findBestNameAndUpdateSet(this.usedNames, &quot;entry&quot;);</span>
+
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">        List&lt;TypeMirror&gt; inArgs = TypeUtils.isDeclaredKind(varSrc.getVariableType().getType(ctx.processingEnv))</span>
+<span class="pc" id="L108">                ? new ArrayList&lt;&gt;(((DeclaredType) varSrc.getVariableType().getType(ctx.processingEnv)).getTypeArguments()) : null;</span>
+<span class="fc" id="L109">        ctx.pw.print(&quot;\nfor (Map.Entry&lt;&quot;);</span>
+<span class="fc" id="L110">        writeEntryType(ctx, inArgs, 0);</span>
+<span class="fc" id="L111">        ctx.pw.print(&quot;,&quot;);</span>
+<span class="fc" id="L112">        writeEntryType(ctx, inArgs, 1);</span>
+<span class="fc" id="L113">        ctx.pw.print(&quot;&gt; &quot;);</span>
+<span class="fc" id="L114">        ctx.pw.print(tmpLocalProperty);</span>
+<span class="fc" id="L115">        ctx.pw.print(&quot; : &quot;);</span>
+<span class="fc" id="L116">        ctx.pw.print(srcVarName);</span>
+<span class="fc" id="L117">        ctx.pw.print(&quot;.entrySet()) {&quot;);</span>
+<span class="fc" id="L118">        ctx.pw.print(&quot;\n\t&quot;);</span>
+<span class="fc" id="L119">        ctx.pw.print(dstVarName);</span>
+<span class="fc" id="L120">        ctx.pw.print(&quot;.put(&quot;);</span>
+
+<span class="pc bpc" id="L122" title="1 of 2 branches missed.">        if (rowFieldGeneratorForKeys!=null) {</span>
+<span class="nc" id="L123">			ctx.pw.print(rowFieldGeneratorForKeys.generateRowTransform(ctx, srcTypeList.get(0), dstTypeList.get(0), tmpLocalProperty + &quot;.getKey()&quot;));</span>
+		}
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">        else if (methodCallApiKeys == null) {</span>
+<span class="nc" id="L126">            ctx.pw.print(tmpLocalProperty + &quot;.getKey()&quot;);</span>
+        } else {
+<span class="fc" id="L128">            List&lt;String&gt; params = new ArrayList&lt;&gt;(2);</span>
+<span class="fc" id="L129">            params.add(tmpLocalProperty + &quot;.getKey()&quot;);</span>
+<span class="fc" id="L130">            params.add(&quot;null&quot;);</span>
+<span class="fc" id="L131">            methodCallApiKeys.genSourceForCallWithStringParam(ctx, params, methodApiFullSyntax.getParams(), this);</span>
+        }
+
+<span class="fc" id="L134">        ctx.pw.print(&quot;, &quot;);</span>
+
+<span class="pc bpc" id="L136" title="1 of 2 branches missed.">		if (rowFieldGeneratorForValues!=null) {</span>
+<span class="nc" id="L137">			ctx.pw.print(rowFieldGeneratorForValues.generateRowTransform(ctx, srcTypeList.get(1), dstTypeList.get(1), tmpLocalProperty + &quot;.getValue()&quot;));</span>
+		}
+<span class="pc bpc" id="L139" title="1 of 2 branches missed.">		else if (methodCallApiValues == null) {</span>
+<span class="nc" id="L140">            ctx.pw.print(tmpLocalProperty + &quot;.getValue()&quot;);</span>
+        } else {
+<span class="fc" id="L142">            List&lt;String&gt; params = new ArrayList&lt;&gt;(2);</span>
+<span class="fc" id="L143">            params.add(tmpLocalProperty + &quot;.getValue()&quot;);</span>
+<span class="fc" id="L144">            params.add(&quot;null&quot;);</span>
+<span class="fc" id="L145">            methodCallApiValues.genSourceForCallWithStringParam(ctx, params, methodApiFullSyntax.getParams(), this);</span>
+        }
+<span class="fc" id="L147">        ctx.pw.print(&quot;);&quot;);</span>
+
+
+<span class="fc" id="L150">        ctx.pw.print(&quot;\n}&quot;);</span>
+
+<span class="fc" id="L152">        ctx.pw.print(&quot;;&quot;);</span>
+<span class="fc" id="L153">    }</span>
+
+
+    // Input widened to Map&lt;K, ? extends V&gt; (shared with a Kotlin caller) needs a matching entry type
+    private void writeEntryType(SourceGeneratorContext ctx, List&lt;TypeMirror&gt; inArgs, int index) {
+<span class="pc bpc" id="L158" title="3 of 6 branches missed.">        if (inArgs != null &amp;&amp; inArgs.size() == 2 &amp;&amp; TypeUtils.isWildcardKind(inArgs.get(index))) ctx.pw.print(&quot;? extends &quot;);</span>
+<span class="fc" id="L159">        new TypeInfo(srcTypeList.get(index)).writeSourceCode(ctx);</span>
+<span class="fc" id="L160">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

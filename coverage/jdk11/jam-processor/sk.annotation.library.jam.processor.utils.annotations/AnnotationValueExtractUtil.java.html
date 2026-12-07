@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>AnnotationValueExtractUtil.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.utils.annotations</a> &gt; <span class="el_source">AnnotationValueExtractUtil.java</span></div><h1>AnnotationValueExtractUtil.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.utils.annotations;
+
+import sk.annotation.library.jam.processor.utils.ElementUtils;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.*;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeMirror;
+import java.lang.annotation.Annotation;
+import java.util.*;
+import java.util.function.Function;
+
+<span class="nc" id="L14">abstract public class AnnotationValueExtractUtil {</span>
+
+
+
+
+	static List&lt;Map&lt;String, AnnotationValue&gt;&gt; getAnnotationValue_innerValueMapList(ProcessingEnvironment processingEnv, AnnotationValue value) {
+<span class="fc" id="L20">		return getAnnotationValue_common(processingEnv, value, val -&gt; {</span>
+<span class="pc bpc" id="L21" title="1 of 2 branches missed.">			if (val instanceof AnnotationMirror) {</span>
+<span class="fc" id="L22">				Map&lt;String, AnnotationValue&gt; ret = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L23">				AnnotationMirror obj = (AnnotationMirror) val;</span>
+<span class="pc bpc" id="L24" title="1 of 2 branches missed.">				if (obj.getElementValues() == null) return ret;</span>
+//				Map&lt;Symbol.MethodSymbol, Attribute&gt; map = obj.getElementValues();
+//				for (Map.Entry&lt;Symbol.MethodSymbol, Attribute&gt; entry : map.entrySet()) {
+//					ret.put(entry.getKey().getSimpleName().toString(), entry.getValue());
+//				}
+<span class="fc" id="L29">				Map&lt;? extends ExecutableElement, ? extends AnnotationValue&gt; map = processingEnv.getElementUtils().getElementValuesWithDefaults(obj);</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">				for (Map.Entry&lt;? extends ExecutableElement, ? extends AnnotationValue&gt; entry : map.entrySet()) {</span>
+<span class="fc" id="L31">					ret.put(getAnnotationMethodName(entry.getKey()), entry.getValue());</span>
+<span class="fc" id="L32">				}</span>
+<span class="fc" id="L33">				return ret;</span>
+			}
+<span class="nc" id="L35">			throw new IllegalStateException(&quot;Unknown type value&quot;);</span>
+		});
+	}
+
+	private static String getAnnotationMethodName(ExecutableElement method) {
+<span class="fc" id="L40">		String v = method.getSimpleName().toString();</span>
+		//v = v.replace(&quot;()&quot;,&quot;&quot;);
+<span class="fc" id="L42">		return v;</span>
+	}
+
+	static List&lt;DeclaredType&gt; getAnnotationValue_ClassList(ProcessingEnvironment processingEnv, AnnotationValue value) {
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">		if (value == null) {</span>
+<span class="nc" id="L47">			throw new IllegalStateException(&quot;Annotation value cannot be null!&quot;);</span>
+		}
+<span class="fc" id="L49">		List&lt;DeclaredType&gt; ret = getAnnotationValue_common(processingEnv, value, val -&gt; {</span>
+			// Compilation errors
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">			if (&quot;&lt;error&gt;&quot;.contains(val.toString())) {</span>
+<span class="nc" id="L52">				return null;</span>
+			}
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">			if (TypeUtils.isDeclaredKind(val)) {</span>
+<span class="nc" id="L55">				return (DeclaredType) val;</span>
+			}
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">			if (val instanceof AnnotationValue) {</span>
+<span class="fc" id="L58">				return (DeclaredType) ((AnnotationValue)val).getValue();</span>
+			}
+//			if (val instanceof Type) {
+//				return (Type) val;
+//			}
+//			if (val instanceof Attribute.Class) {
+//				return ((Attribute.Class)val).getValue();
+//			}
+
+//			if (val instanceof Attribute.Error) {
+//				return null;
+//			}
+<span class="nc" id="L70">			throw new IllegalStateException(&quot;Unknown type value &quot; + val.toString());</span>
+		});
+
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">		if (ret == null) {</span>
+<span class="nc" id="L74">			throw new IllegalStateException(&quot;Annotation value cannot be null!&quot;);</span>
+		}
+<span class="fc" id="L76">		return ret;</span>
+	}
+	static &lt;T&gt; List&lt;T&gt; getAnnotationValue_constantList(ProcessingEnvironment processingEnv, AnnotationValue value) {
+<span class="pc bpc" id="L79" title="1 of 2 branches missed.">		if (value == null) {</span>
+<span class="nc" id="L80">			throw new IllegalStateException(&quot;Annotation value cannot be null!&quot;);</span>
+		}
+<span class="fc" id="L82">		List&lt;T&gt; ret = getAnnotationValue_common(processingEnv, value, val -&gt; {</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">			if (val instanceof AnnotationValue) {</span>
+<span class="fc" id="L84">				AnnotationValue constant = (AnnotationValue)val;</span>
+<span class="fc" id="L85">				return (T) constant.getValue();</span>
+			}
+<span class="nc" id="L87">			return (T) val;</span>
+		});
+<span class="pc bpc" id="L89" title="1 of 2 branches missed.">		if (ret == null) {</span>
+<span class="nc" id="L90">			throw new IllegalStateException(&quot;Annotation value cannot be null!&quot;);</span>
+		}
+<span class="fc" id="L92">		return ret;</span>
+	}
+	static &lt;T&gt; T getAnnotationValue_constant(ProcessingEnvironment processingEnv, AnnotationValue value) {
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">		if (value == null) return null;</span>
+<span class="fc" id="L96">		return getAnnotationValue_common(processingEnv, value, val -&gt; {</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">			if (val instanceof AnnotationValue) {</span>
+<span class="nc" id="L98">				AnnotationValue constant = (AnnotationValue)val;</span>
+<span class="nc" id="L99">				return (T) constant.getValue();</span>
+			}
+<span class="fc" id="L101">			return (T) val;</span>
+<span class="fc" id="L102">		}).get(0);</span>
+	}
+
+	static &lt;T extends Enum&gt; T getAnnotationValue_enum(ProcessingEnvironment processingEnv, AnnotationValue value, Class&lt;T&gt; cls) {
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">		if (value == null) return null;</span>
+<span class="fc" id="L107">		return getAnnotationValue_enumList(processingEnv, value, cls).get(0);</span>
+	}
+
+	static &lt;T extends Enum&gt; List&lt;T&gt; getAnnotationValue_enumList(ProcessingEnvironment processingEnv, AnnotationValue value, Class&lt;T&gt; cls) {
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">		if (value == null) return null;</span>
+<span class="fc" id="L112">		return getAnnotationValue_common(processingEnv, value, val -&gt; {</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">			if (val instanceof VariableElement) {</span>
+<span class="fc" id="L114">				VariableElement symbol = (VariableElement)val;</span>
+<span class="fc" id="L115">				String enumName = symbol.getSimpleName().toString();</span>
+<span class="pc bpc" id="L116" title="1 of 2 branches missed.">				for (T e : cls.getEnumConstants()) {</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">					if (e.name().equals(enumName)) {</span>
+<span class="fc" id="L118">						return e;</span>
+					}
+				}
+<span class="nc" id="L121">				return null;</span>
+			}
+<span class="pc bpc" id="L123" title="1 of 2 branches missed.">			if (val instanceof AnnotationValue) {</span>
+<span class="fc" id="L124">				AnnotationValue s = (AnnotationValue) val;</span>
+<span class="fc" id="L125">				String enumName = s.getValue().toString();</span>
+
+
+//				Attribute.Enum symbol = (Attribute.Enum)val;
+//				String enumName = symbol.value.getSimpleName().toString();
+<span class="pc bpc" id="L130" title="1 of 2 branches missed.">				for (T e : cls.getEnumConstants()) {</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">					if (e.name().equals(enumName)) {</span>
+<span class="fc" id="L132">						return e;</span>
+					}
+				}
+<span class="nc" id="L135">				return null;</span>
+			}
+<span class="nc" id="L137">			return (T) val;</span>
+		});
+	}
+
+	private static &lt;T&gt; List&lt;T&gt; getAnnotationValue_common(ProcessingEnvironment processingEnv, AnnotationValue value, Function&lt;Object, T&gt; acceptType) {
+
+<span class="fc" id="L143">		List&lt;T&gt; values = new LinkedList&lt;&gt;();</span>
+<span class="pc bpc" id="L144" title="1 of 2 branches missed.">		if (value == null) return values;</span>
+
+<span class="fc" id="L146">		Object val = value.getValue();</span>
+<span class="pc bpc" id="L147" title="1 of 2 branches missed.">		if (val == null) return values;</span>
+
+<span class="fc bfc" id="L149" title="All 2 branches covered.">		if (val instanceof List) {</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">			for (Object o : (List) val) {</span>
+<span class="fc" id="L151">				T t = acceptType.apply(o);</span>
+<span class="pc bpc" id="L152" title="1 of 2 branches missed.">				if (t!=null) values.add(t);</span>
+<span class="fc" id="L153">			}</span>
+<span class="fc" id="L154">			return values;</span>
+		}
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">		if (val.getClass().isArray()) {</span>
+<span class="nc bnc" id="L157" title="All 2 branches missed.">			for (Object o : (Object[]) val) {</span>
+<span class="nc" id="L158">				T t = acceptType.apply(o);</span>
+<span class="nc bnc" id="L159" title="All 2 branches missed.">				if (t!=null) values.add(t);</span>
+			}
+<span class="nc" id="L161">			return values;</span>
+		}
+
+<span class="fc" id="L164">		T t = acceptType.apply(val);</span>
+<span class="pc bpc" id="L165" title="1 of 2 branches missed.">		if (t!=null) values.add(t);</span>
+
+<span class="fc" id="L167">		return values;</span>
+	}
+
+
+	public static &lt;T extends Annotation&gt; AnnotationMirror findAnnotationMirror(ProcessingEnvironment processingEnv, Element element, Class&lt;T&gt; cls) {
+<span class="pc bpc" id="L172" title="2 of 6 branches missed.">		if (element == null || element.getAnnotationMirrors()==null || element.getAnnotationMirrors().isEmpty()) return null;</span>
+
+<span class="fc" id="L174">		TypeMirror typeMapperFieldConfig = TypeUtils.convertToTypeMirror(processingEnv, cls);</span>
+
+<span class="fc bfc" id="L176" title="All 2 branches covered.">		for (AnnotationMirror annotationMirror : element.getAnnotationMirrors()) {</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">			if (!TypeUtils.isSameType(processingEnv,annotationMirror.getAnnotationType(), typeMapperFieldConfig))</span>
+<span class="fc" id="L178">				continue;</span>
+<span class="fc" id="L179">			return annotationMirror;</span>
+		}
+<span class="fc" id="L181">		return null;</span>
+	}
+
+	static &lt;T extends Annotation&gt; Map&lt;String, AnnotationValue&gt; getAnnotationValues(ProcessingEnvironment processingEnv, Element element, Class&lt;T&gt; cls) {
+<span class="nc" id="L185">		AnnotationMirror annotationMirror = findAnnotationMirror(processingEnv, element, cls);</span>
+<span class="nc bnc" id="L186" title="All 2 branches missed.">		if (annotationMirror == null) return null;</span>
+<span class="nc" id="L187">		return getAnnotationValuesMapFromAnnotationMirror(processingEnv, annotationMirror);</span>
+	}
+
+	public static Map&lt;String, AnnotationValue&gt; getAnnotationValuesMapFromAnnotationMirror(ProcessingEnvironment processingEnv, AnnotationMirror annotationMirror) {
+<span class="pc bpc" id="L191" title="1 of 2 branches missed.">		if (annotationMirror == null) return null;</span>
+<span class="fc" id="L192">		Map&lt;String, AnnotationValue&gt; ret = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">		for (Map.Entry&lt;? extends ExecutableElement, ? extends AnnotationValue&gt; entry : processingEnv.getElementUtils().getElementValuesWithDefaults(annotationMirror).entrySet()) {</span>
+<span class="fc" id="L194">			AnnotationValue v = entry.getValue();</span>
+<span class="fc" id="L195">			ret.put(getAnnotationMethodName(entry.getKey()), v);</span>
+<span class="fc" id="L196">		}</span>
+<span class="fc" id="L197">		return ret;</span>
+	}
+
+	public static &lt;T extends Annotation&gt; Map&lt;String, AnnotationValue&gt; getAnnotationValues(ProcessingEnvironment processingEnv, Element element, String clsName) {
+<span class="pc bpc" id="L201" title="2 of 6 branches missed.">		if (element == null || element.getAnnotationMirrors()==null || element.getAnnotationMirrors().isEmpty()) return null;</span>
+
+<span class="fc bfc" id="L203" title="All 2 branches covered.">		for (AnnotationMirror annotationMirror : element.getAnnotationMirrors()) {</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">			if (!clsName.equals(ElementUtils.getQualifiedName(annotationMirror.getAnnotationType().asElement()))){</span>
+<span class="fc" id="L205">				continue;</span>
+			}
+
+<span class="fc" id="L208">			Map&lt;String, AnnotationValue&gt; ret = getAnnotationValuesMapFromAnnotationMirror(processingEnv, annotationMirror);</span>
+<span class="fc" id="L209">			return ret;</span>
+
+		}
+<span class="fc" id="L212">		return null;</span>
+	}
+
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

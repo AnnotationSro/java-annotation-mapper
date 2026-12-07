@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../../jacoco-resources/report.gif" type="image/gif"/><title>DateTimeTypes.java</title><link rel="stylesheet" href="../../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../../index.html" class="el_report">jam-tests-coverage</a> &gt; <a href="../index.html" class="el_bundle">jam-processor</a> &gt; <a href="index.source.html" class="el_package">sk.annotation.library.jam.processor.data.generator.row.datetime</a> &gt; <span class="el_source">DateTimeTypes.java</span></div><h1>DateTimeTypes.java</h1><pre class="source lang-java linenums">package sk.annotation.library.jam.processor.data.generator.row.datetime;
+
+import sk.annotation.library.jam.processor.utils.TypeUtils;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeMirror;
+import java.util.*;
+
+import static sk.annotation.library.jam.processor.data.generator.row.datetime.DateTimeMembers.*;
+
+/**
+ * Supported date-time types and the code generated for their conversions.
+ */
+public final class DateTimeTypes {
+
+<span class="fc" id="L18">	public static final DateTimeType STRING = new DateTimeType(&quot;java.lang.String&quot;)</span>
+<span class="fc" id="L19">			.toZoned(toZonedBody(&quot;String&quot;, TEMPORAL + &quot; temporal = dateTime_parse(value);&quot;</span>
+					+ &quot;\nif (temporal == null) return null;&quot;
+					+ &quot;\nif (temporal instanceof java.time.ZonedDateTime) return ((java.time.ZonedDateTime) temporal).withZoneSameInstant(&quot; + ZONE + &quot;);&quot;
+					+ &quot;\nif (temporal instanceof java.time.LocalDateTime) return ((java.time.LocalDateTime) temporal).atZone(&quot; + ZONE + &quot;);&quot;
+					+ &quot;\nif (temporal instanceof java.time.LocalDate) return ((java.time.LocalDate) temporal).atStartOfDay(&quot; + ZONE + &quot;);&quot;
+					+ &quot;\nif (temporal instanceof java.time.OffsetTime) return ((java.time.OffsetTime) temporal).atDate(java.time.LocalDate.now(&quot; + ZONE + &quot;)).atZoneSameInstant(&quot; + ZONE + &quot;);&quot;
+					+ &quot;\nif (temporal instanceof java.time.LocalTime) return ((java.time.LocalTime) temporal).atDate(java.time.LocalDate.now(&quot; + ZONE + &quot;)).atZone(&quot; + ZONE + &quot;);&quot;
+					+ &quot;\nif (temporal instanceof java.time.YearMonth) return ((java.time.YearMonth) temporal).atDay(1).atStartOfDay(&quot; + ZONE + &quot;);&quot;
+					+ &quot;\nreturn ((java.time.Year) temporal).atDay(1).atStartOfDay(&quot; + ZONE + &quot;);&quot;, PARSE))
+<span class="fc" id="L28">			.toXml(toXmlBody(&quot;String&quot;, TEMPORAL + &quot; temporal = dateTime_parse(value);&quot;</span>
+					+ &quot;\nif (temporal == null) return null;&quot;
+<span class="fc" id="L30">					+ &quot;\nif (temporal instanceof java.time.ZonedDateTime) return dateTime_xmlLexical(&quot; + format(&quot;ISO_OFFSET_DATE_TIME&quot;, &quot;temporal&quot;) + &quot;);&quot;</span>
+<span class="fc" id="L31">					+ &quot;\nif (temporal instanceof java.time.LocalDateTime) return dateTime_xmlLexical(&quot; + format(&quot;ISO_LOCAL_DATE_TIME&quot;, &quot;temporal&quot;) + &quot;);&quot;</span>
+<span class="fc" id="L32">					+ &quot;\nif (temporal instanceof java.time.OffsetTime) return dateTime_xmlLexical(&quot; + format(&quot;ISO_OFFSET_TIME&quot;, &quot;temporal&quot;) + &quot;);&quot;</span>
+<span class="fc" id="L33">					+ &quot;\nif (temporal instanceof java.time.LocalTime) return dateTime_xmlLexical(&quot; + format(&quot;ISO_LOCAL_TIME&quot;, &quot;temporal&quot;) + &quot;);&quot;</span>
+					+ &quot;\nreturn dateTime_xmlLexical(temporal.toString());&quot;, PARSE, XML_LEXICAL));
+
+	// getTime(): toInstant() of java.sql.Date / java.sql.Time throws
+<span class="fc" id="L37">	public static final DateTimeType UTIL_DATE = xmlViaZoned(new DateTimeType(&quot;java.util.Date&quot;).utilDate().subtypesAsSource()</span>
+<span class="fc" id="L38">			.toZoned(toZoned(&quot;java.util.Date&quot;, &quot;java.time.Instant.ofEpochMilli(value.getTime()).atZone(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L39">			.fromZoned(fromZoned(&quot;java.util.Date&quot;, &quot;dateTime_toDate&quot;, &quot;java.util.Date.from(value.toInstant())&quot;))</span>
+<span class="fc" id="L40">			.toText(toText(&quot;java.util.Date&quot;, &quot;java.time.Instant.ofEpochMilli(value.getTime()).atZone(&quot; + ZONE + &quot;).toOffsetDateTime().toString()&quot;)));</span>
+	// toInstant() keeps nanoseconds
+<span class="fc" id="L42">	public static final DateTimeType SQL_TIMESTAMP = new DateTimeType(&quot;java.sql.Timestamp&quot;).utilDate()</span>
+<span class="fc" id="L43">			.toZoned(toZoned(&quot;java.sql.Timestamp&quot;, &quot;value.toInstant().atZone(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L44">			.fromZoned(fromZoned(&quot;java.sql.Timestamp&quot;, &quot;dateTime_toTimestamp&quot;, &quot;java.sql.Timestamp.from(value.toInstant())&quot;))</span>
+<span class="fc" id="L45">			.toText(toText(&quot;java.sql.Timestamp&quot;, &quot;value.toInstant().atZone(&quot; + ZONE + &quot;).toOffsetDateTime().toString()&quot;))</span>
+<span class="fc" id="L46">			.toXml(toXml(&quot;java.sql.Timestamp&quot;, &quot;dateTime_toXml(value.toInstant().atZone(&quot; + ZONE + &quot;))&quot;, XML_FROM_ZONED));</span>
+<span class="fc" id="L47">	public static final DateTimeType SQL_DATE = new DateTimeType(&quot;java.sql.Date&quot;).utilDate()</span>
+<span class="fc" id="L48">			.toZoned(toZoned(&quot;java.sql.Date&quot;, &quot;value.toLocalDate().atStartOfDay(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L49">			.fromZoned(fromZoned(&quot;java.sql.Date&quot;, &quot;dateTime_toSqlDate&quot;, &quot;java.sql.Date.valueOf(value.toLocalDate())&quot;))</span>
+<span class="fc" id="L50">			.toText(toText(&quot;java.sql.Date&quot;, &quot;value.toLocalDate().toString()&quot;))</span>
+<span class="fc" id="L51">			.toXml(toXmlLexical(&quot;java.sql.Date&quot;, &quot;value.toLocalDate().toString()&quot;));</span>
+<span class="fc" id="L52">	public static final DateTimeType SQL_TIME = new DateTimeType(&quot;java.sql.Time&quot;).utilDate()</span>
+<span class="fc" id="L53">			.toZoned(toZoned(&quot;java.sql.Time&quot;, &quot;value.toLocalTime().atDate(java.time.LocalDate.now(&quot; + ZONE + &quot;)).atZone(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L54">			.fromZoned(fromZoned(&quot;java.sql.Time&quot;, &quot;dateTime_toSqlTime&quot;, &quot;java.sql.Time.valueOf(value.toLocalTime())&quot;))</span>
+<span class="fc" id="L55">			.toText(toText(&quot;java.sql.Time&quot;, &quot;value.toLocalTime().toString()&quot;))</span>
+<span class="fc" id="L56">			.toXml(toXmlLexical(&quot;java.sql.Time&quot;, format(&quot;ISO_LOCAL_TIME&quot;, &quot;value.toLocalTime()&quot;)));</span>
+
+<span class="fc" id="L58">	public static final DateTimeType CALENDAR = calendar(new DateTimeType(&quot;java.util.Calendar&quot;).mutable().subtypesAsSource());</span>
+<span class="fc" id="L59">	public static final DateTimeType GREGORIAN_CALENDAR = calendar(new DateTimeType(&quot;java.util.GregorianCalendar&quot;).mutable());</span>
+<span class="fc" id="L60">	public static final DateTimeType XML_GREGORIAN_CALENDAR = new DateTimeType(XML).mutable().subtypesAsSource()</span>
+<span class="fc" id="L61">			.toZoned(toZoned(XML, &quot;value.toGregorianCalendar().toZonedDateTime().withZoneSameInstant(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L62">			.fromZoned(XML_FROM_ZONED)</span>
+<span class="fc" id="L63">			.toText(toText(XML, &quot;value.toXMLFormat()&quot;));</span>
+
+<span class="fc" id="L65">	public static final DateTimeType INSTANT = new DateTimeType(&quot;java.time.Instant&quot;)</span>
+<span class="fc" id="L66">			.toZoned(toZoned(&quot;java.time.Instant&quot;, &quot;value.atZone(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L67">			.fromZoned(fromZoned(&quot;java.time.Instant&quot;, &quot;dateTime_toInstant&quot;, &quot;value.toInstant()&quot;))</span>
+<span class="fc" id="L68">			.toText(TEMPORAL_TO_TEXT)</span>
+<span class="fc" id="L69">			.toXml(toXml(&quot;java.time.Instant&quot;, &quot;dateTime_toXml(value.atZone(&quot; + ZONE + &quot;))&quot;, XML_FROM_ZONED));</span>
+<span class="fc" id="L70">	public static final DateTimeType ZONED_DATE_TIME = new DateTimeType(ZONED)</span>
+<span class="fc" id="L71">			.toZoned(toZoned(ZONED, &quot;value.withZoneSameInstant(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L72">			.toText(TEMPORAL_TO_TEXT)</span>
+<span class="fc" id="L73">			.toXml(XML_FROM_ZONED);</span>
+<span class="fc" id="L74">	public static final DateTimeType OFFSET_DATE_TIME = new DateTimeType(&quot;java.time.OffsetDateTime&quot;)</span>
+<span class="fc" id="L75">			.toZoned(toZoned(&quot;java.time.OffsetDateTime&quot;, &quot;value.atZoneSameInstant(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L76">			.fromZoned(fromZoned(&quot;java.time.OffsetDateTime&quot;, &quot;dateTime_toOffsetDateTime&quot;, &quot;value.toOffsetDateTime()&quot;))</span>
+<span class="fc" id="L77">			.toText(TEMPORAL_TO_TEXT)</span>
+<span class="fc" id="L78">			.toXml(toXmlLexical(&quot;java.time.OffsetDateTime&quot;, format(&quot;ISO_OFFSET_DATE_TIME&quot;, &quot;value&quot;)));</span>
+<span class="fc" id="L79">	public static final DateTimeType LOCAL_DATE_TIME = new DateTimeType(&quot;java.time.LocalDateTime&quot;)</span>
+<span class="fc" id="L80">			.toZoned(toZoned(&quot;java.time.LocalDateTime&quot;, &quot;value.atZone(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L81">			.fromZoned(fromZoned(&quot;java.time.LocalDateTime&quot;, &quot;dateTime_toLocalDateTime&quot;, &quot;value.toLocalDateTime()&quot;))</span>
+<span class="fc" id="L82">			.toText(TEMPORAL_TO_TEXT)</span>
+<span class="fc" id="L83">			.toXml(toXmlLexical(&quot;java.time.LocalDateTime&quot;, format(&quot;ISO_LOCAL_DATE_TIME&quot;, &quot;value&quot;)));</span>
+<span class="fc" id="L84">	public static final DateTimeType LOCAL_DATE = new DateTimeType(&quot;java.time.LocalDate&quot;)</span>
+<span class="fc" id="L85">			.toZoned(toZoned(&quot;java.time.LocalDate&quot;, &quot;value.atStartOfDay(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L86">			.fromZoned(fromZoned(&quot;java.time.LocalDate&quot;, &quot;dateTime_toLocalDate&quot;, &quot;value.toLocalDate()&quot;))</span>
+<span class="fc" id="L87">			.toText(TEMPORAL_TO_TEXT)</span>
+<span class="fc" id="L88">			.toXml(toXmlLexical(&quot;java.time.LocalDate&quot;, format(&quot;ISO_LOCAL_DATE&quot;, &quot;value&quot;)));</span>
+<span class="fc" id="L89">	public static final DateTimeType LOCAL_TIME = new DateTimeType(&quot;java.time.LocalTime&quot;)</span>
+<span class="fc" id="L90">			.toZoned(toZoned(&quot;java.time.LocalTime&quot;, &quot;value.atDate(java.time.LocalDate.now(&quot; + ZONE + &quot;)).atZone(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L91">			.fromZoned(fromZoned(&quot;java.time.LocalTime&quot;, &quot;dateTime_toLocalTime&quot;, &quot;value.toLocalTime()&quot;))</span>
+<span class="fc" id="L92">			.toText(TEMPORAL_TO_TEXT)</span>
+<span class="fc" id="L93">			.toXml(toXmlLexical(&quot;java.time.LocalTime&quot;, format(&quot;ISO_LOCAL_TIME&quot;, &quot;value&quot;)));</span>
+<span class="fc" id="L94">	public static final DateTimeType OFFSET_TIME = new DateTimeType(&quot;java.time.OffsetTime&quot;)</span>
+<span class="fc" id="L95">			.toZoned(toZoned(&quot;java.time.OffsetTime&quot;, &quot;value.atDate(java.time.LocalDate.now(&quot; + ZONE + &quot;)).atZoneSameInstant(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L96">			.fromZoned(fromZoned(&quot;java.time.OffsetTime&quot;, &quot;dateTime_toOffsetTime&quot;, &quot;value.toOffsetDateTime().toOffsetTime()&quot;))</span>
+<span class="fc" id="L97">			.toText(TEMPORAL_TO_TEXT)</span>
+<span class="fc" id="L98">			.toXml(toXmlLexical(&quot;java.time.OffsetTime&quot;, format(&quot;ISO_OFFSET_TIME&quot;, &quot;value&quot;)));</span>
+<span class="fc" id="L99">	public static final DateTimeType YEAR = new DateTimeType(&quot;java.time.Year&quot;)</span>
+<span class="fc" id="L100">			.toZoned(toZoned(&quot;java.time.Year&quot;, &quot;value.atDay(1).atStartOfDay(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L101">			.fromZoned(fromZoned(&quot;java.time.Year&quot;, &quot;dateTime_toYear&quot;, &quot;java.time.Year.from(value)&quot;))</span>
+<span class="fc" id="L102">			.toText(TEMPORAL_TO_TEXT)</span>
+<span class="fc" id="L103">			.toXml(toXmlLexical(&quot;java.time.Year&quot;, &quot;value.toString()&quot;));</span>
+<span class="fc" id="L104">	public static final DateTimeType YEAR_MONTH = new DateTimeType(&quot;java.time.YearMonth&quot;)</span>
+<span class="fc" id="L105">			.toZoned(toZoned(&quot;java.time.YearMonth&quot;, &quot;value.atDay(1).atStartOfDay(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L106">			.fromZoned(fromZoned(&quot;java.time.YearMonth&quot;, &quot;dateTime_toYearMonth&quot;, &quot;java.time.YearMonth.from(value)&quot;))</span>
+<span class="fc" id="L107">			.toText(TEMPORAL_TO_TEXT)</span>
+<span class="fc" id="L108">			.toXml(toXmlLexical(&quot;java.time.YearMonth&quot;, &quot;value.toString()&quot;));</span>
+
+<span class="fc" id="L110">	private static final List&lt;DateTimeType&gt; ALL = Collections.unmodifiableList(Arrays.asList(</span>
+			STRING, UTIL_DATE, SQL_TIMESTAMP, SQL_DATE, SQL_TIME, CALENDAR, GREGORIAN_CALENDAR, XML_GREGORIAN_CALENDAR,
+			INSTANT, ZONED_DATE_TIME, OFFSET_DATE_TIME, LOCAL_DATE_TIME, LOCAL_DATE, LOCAL_TIME, OFFSET_TIME, YEAR, YEAR_MONTH));
+
+<span class="fc" id="L114">	private static final Map&lt;String, DateTimeType&gt; BY_NAME = new LinkedHashMap&lt;&gt;();</span>
+	static {
+<span class="fc bfc" id="L116" title="All 2 branches covered.">		for (DateTimeType type : ALL) BY_NAME.put(type.getClassName(), type);</span>
+<span class="fc" id="L117">	}</span>
+
+	private DateTimeTypes() {
+	}
+
+	// Calendar members take java.util.Calendar, so they serve GregorianCalendar as well
+	private static DateTimeType calendar(DateTimeType type) {
+<span class="fc" id="L124">		return xmlViaZoned(type</span>
+<span class="fc" id="L125">				.toZoned(toZoned(&quot;java.util.Calendar&quot;, &quot;value.toInstant().atZone(&quot; + ZONE + &quot;)&quot;))</span>
+<span class="fc" id="L126">				.fromZoned(fromZoned(&quot;java.util.GregorianCalendar&quot;, &quot;dateTime_toGregorianCalendar&quot;, &quot;java.util.GregorianCalendar.from(value)&quot;))</span>
+<span class="fc" id="L127">				.toText(toText(&quot;java.util.Calendar&quot;, &quot;value.toInstant().atZone(&quot; + ZONE + &quot;).toOffsetDateTime().toString()&quot;)));</span>
+	}
+
+	// XML is created from the ZonedDateTime form
+	private static DateTimeType xmlViaZoned(DateTimeType type) {
+<span class="fc bfc" id="L132" title="All 2 branches covered.">		String paramType = &quot;java.util.Date&quot;.equals(type.getClassName()) ? &quot;java.util.Date&quot; : &quot;java.util.Calendar&quot;;</span>
+<span class="fc" id="L133">		return type.toXml(toXml(paramType, &quot;dateTime_toXml(dateTime_toZoned(value))&quot;, XML_FROM_ZONED, type.getToZoned()));</span>
+	}
+
+	/** @param source subtypes are accepted only as a source (e.g. a {@code Calendar} subclass) */
+	public static DateTimeType find(ProcessingEnvironment processingEnv, TypeMirror type, boolean source) {
+<span class="fc bfc" id="L138" title="All 2 branches covered.">		if (!TypeUtils.isDeclaredKind(type)) return null;</span>
+<span class="fc" id="L139">		String name = ((TypeElement) ((DeclaredType) type).asElement()).getQualifiedName().toString();</span>
+<span class="fc" id="L140">		DateTimeType found = BY_NAME.get(name);</span>
+<span class="fc bfc" id="L141" title="All 4 branches covered.">		if (found != null || !source) return found;</span>
+
+<span class="fc bfc" id="L143" title="All 2 branches covered.">		for (DateTimeType candidate : ALL) {</span>
+<span class="pc bpc" id="L144" title="1 of 4 branches missed.">			if (candidate.isSubtypesAsSource() &amp;&amp; isSubtype(processingEnv, type, candidate.getClassName())) return candidate;</span>
+<span class="fc" id="L145">		}</span>
+<span class="fc" id="L146">		return null;</span>
+	}
+
+	private static boolean isSubtype(ProcessingEnvironment processingEnv, TypeMirror type, String superTypeName) {
+		// Null when the module (java.sql, java.xml) is not readable by the compiled code
+<span class="fc" id="L151">		TypeElement superType = processingEnv.getElementUtils().getTypeElement(superTypeName);</span>
+<span class="pc bpc" id="L152" title="1 of 2 branches missed.">		if (superType == null) return false;</span>
+<span class="fc" id="L153">		return processingEnv.getTypeUtils().isSubtype(processingEnv.getTypeUtils().erasure(type), processingEnv.getTypeUtils().erasure(superType.asType()));</span>
+	}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
