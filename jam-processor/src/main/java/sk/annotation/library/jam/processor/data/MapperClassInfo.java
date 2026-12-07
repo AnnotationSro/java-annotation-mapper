@@ -311,6 +311,12 @@ public class MapperClassInfo {
 
     // Prefers a factory accepting the source over a parameterless one
     public MethodCallApi findInstanceFactory(ProcessingEnvironment processingEnv, TypeMirror srcType, TypeMirror dstType) {
+        // T extends Dto: a factory of Dto is used, the result is cast to T
+        if (TypeUtils.isTypeVariableKind(dstType)) {
+            TypeElement bound = ElementUtils.findClassBound(dstType);
+            if (bound == null) return null;
+            dstType = processingEnv.getTypeUtils().erasure(bound.asType());
+        }
         InstanceFactoryMethod found = null;
         for (InstanceFactoryMethod factory : instanceFactories) {
             TypeMirror factoryType = factory.syntax.getReturnType().getType(processingEnv);
@@ -603,6 +609,32 @@ public class MapperClassInfo {
 
     public TypeElement getParentElement() {
         return parentElement;
+    }
+
+    /**
+     * Type variable T of a declared method {@code <T extends Dst> T m(Src in, ...)}. A shared Src -> Dst method is then
+     * generated generic, so plain and generic methods use the same one regardless of declaration order.
+     */
+    public TypeMirror findGenericDestination(ProcessingEnvironment processingEnv, TypeMirror srcType, TypeMirror dstType) {
+        srcType = TypeUtils.unwrapWildCardType(srcType);
+        dstType = TypeUtils.unwrapWildCardType(dstType);
+        if (srcType == null || !TypeUtils.isDeclaredKind(dstType)) return null;
+        Element dstElement = ((DeclaredType) processingEnv.getTypeUtils().erasure(dstType)).asElement();
+        for (DeclaredMethodSourceInfo topMethod : topMethods) {
+            MethodApiFullSyntax syntax = topMethod.getMethodApiFullSyntax();
+            if (syntax.getReturnType() == null) continue;
+            TypeMirror genericDst = syntax.getReturnType().getType(processingEnv);
+            if (!TypeUtils.isTypeVariableKind(genericDst)) continue;
+            TypeElement bound = ElementUtils.findClassBound(genericDst);
+            if (bound == null || !bound.equals(dstElement)) continue;
+
+            List<TypeWithVariableInfo> inputs = syntax.getRequiredParams();
+            int numInputs = syntax.isReturnLastParam() ? inputs.size() - 1 : inputs.size();
+            for (int i = 0; i < numInputs; i++) {
+                if (TypeUtils.isSameType(processingEnv, inputs.get(i).getVariableType().getType(processingEnv), srcType)) return genericDst;
+            }
+        }
+        return null;
     }
 
     private final Map<String, GeneratedMember> missingConstructors = new HashMap<>();

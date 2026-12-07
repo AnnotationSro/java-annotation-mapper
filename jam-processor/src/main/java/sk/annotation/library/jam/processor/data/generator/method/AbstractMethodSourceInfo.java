@@ -408,6 +408,14 @@ abstract public class AbstractMethodSourceInfo implements SourceGenerator, Sourc
             return MethodCallApi.createFrom(sourceType, destinationType, rowFieldGenerator);
         }
 
+        // Generic variant is preferred, plain callers infer T
+        TypeMirror genericDestination = ownerClassInfo.findGenericDestination(processingEnv, sourceType, destinationType);
+        if (genericDestination != null) {
+            retType = new TypeInfo(genericDestination);
+            subMethodParams.set(subMethodParams.size() - 1, new TypeWithVariableInfo("out", retType, null, true));
+            transformApiKey = new MethodApiKey(retType, subMethodParams);
+        }
+
         // We create our own mapper for method
         String subMethodName = ownerClassInfo.findBestNewMethodName_transformFromTo(processingEnv, transformApiKey);
         MethodApiFullSyntax subMethodApiSyntax = new MethodApiFullSyntax(processingEnv, subMethodName, retType, subMethodParams, returnLastParamRequired);

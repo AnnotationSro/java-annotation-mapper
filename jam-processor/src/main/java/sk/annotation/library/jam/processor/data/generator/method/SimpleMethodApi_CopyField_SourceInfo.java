@@ -14,6 +14,7 @@ import sk.annotation.library.jam.processor.data.mapi.MethodApiKey;
 import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
 import sk.annotation.library.jam.processor.utils.ElementUtils;
 import sk.annotation.library.jam.processor.utils.NameUtils;
+import sk.annotation.library.jam.processor.utils.TypeUtils;
 import sk.annotation.library.jam.processor.utils.commons.StringUtils;
 
 import javax.annotation.processing.ProcessingEnvironment;
@@ -361,6 +362,11 @@ public class SimpleMethodApi_CopyField_SourceInfo extends EmptyMethodSourceInfo 
 			varRet.writeSourceCode(ctx, true, false);
 		}
 		ctx.pw.print(" = ");
+		if (TypeUtils.isTypeVariableKind(varRet.getVariableType().getType(ctx.processingEnv))) {
+			ctx.pw.print("(");
+			varRet.getVariableType().writeSourceCode(ctx);
+			ctx.pw.print(") ");
+		}
 		List<String> params = new ArrayList<>(1);
 		params.add(varSrc.getVariableName());
 		instanceFactory.genSourceForCallWithStringParam(ctx, params, methodApiFullSyntax.getParams(), this);

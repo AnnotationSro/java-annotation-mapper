@@ -1,6 +1,5 @@
 package sk.annotation.library.jam.processor.issues;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import javax.tools.Diagnostic;
@@ -183,20 +182,96 @@ public class GenericUpdateMethodCompileTest {
 					"  public abstract <T extends B> T update(A in, T dto);\n  public abstract B toB(A in);\n");
 
 			assertTrue(result.success, result::describe);
+			assertSharedMethodIsGeneric(result.generatedSource("genplain0.MJAMImpl"), "B");
 			assertEquals("n:true:n", result.run("genplain0.Probe"));
 		}
 	}
 
 	@Test
-	@Disabled("Plain method declared before a generic method for the same types: the shared generated method returns B, which does not compile as T")
 	public void plainDeclaredBeforeGenericMethodForSameTypes() throws Exception {
 		try (JamTestCompiler compiler = new JamTestCompiler()) {
 			JamTestCompiler.Result result = compileGenericAndPlain(compiler, "genplain1",
 					"  public abstract B toB(A in);\n  public abstract <T extends B> T update(A in, T dto);\n");
 
 			assertTrue(result.success, result::describe);
+			assertSharedMethodIsGeneric(result.generatedSource("genplain1.MJAMImpl"), "B");
 			assertEquals("n:true:n", result.run("genplain1.Probe"));
 		}
+	}
+
+	@Test
+	public void wildcardListDeclaredBeforeGenericMethod() throws Exception {
+		for (String pkg : new String[]{"genlist0", "genlist1"}) {
+			String list = "  abstract public java.util.List<? extends B> convList(java.util.List<? extends A> values);\n";
+			String generic = "  abstract public <T extends B> T conv(A in, T ret);\n";
+			try (JamTestCompiler compiler = new JamTestCompiler()) {
+				JamTestCompiler.Result result = compiler
+						.bean(pkg + ".A", "String name")
+						.bean(pkg + ".B", "String name")
+						.source(pkg + ".M", "package " + pkg + ";\n"
+								+ "@sk.annotation.library.jam.annotations.Mapper\n"
+								+ "public abstract class M {\n"
+								+ (pkg.endsWith("0") ? list + generic : generic + list)
+								+ "}\n")
+						.source(pkg + ".Probe", "package " + pkg + ";\n"
+								+ "public class Probe {\n"
+								+ "  public static Object run() {\n"
+								+ "    A a = new A(); a.setName(\"n\");\n"
+								+ "    M m = new MJAMImpl();\n"
+								+ "    B b = new B();\n"
+								+ "    return m.convList(java.util.Collections.singletonList(a)).get(0).getName()\n"
+								+ "        + \":\" + (m.conv(a, b) == b) + \":\" + b.getName() + \":\" + m.conv(a, null).getName();\n"
+								+ "  }\n"
+								+ "}\n")
+						.compile();
+
+				assertTrue(result.success, result::describe);
+				assertSharedMethodIsGeneric(result.generatedSource(pkg + ".MJAMImpl"), "B");
+				assertEquals("n:true:n:n", result.run(pkg + ".Probe"), pkg);
+			}
+		}
+	}
+
+	@Test
+	public void instanceFactoryIsUsedByPlainAndGenericMethodInAnyOrder() throws Exception {
+		String plain = "  public abstract B toB(A in);\n";
+		String generic = "  public abstract <T extends B> T update(A in, T dto);\n";
+		for (String pkg : new String[]{"genfac0", "genfac1"}) {
+			try (JamTestCompiler compiler = new JamTestCompiler()) {
+				JamTestCompiler.Result result = compiler
+						.bean(pkg + ".A", "String name")
+						.bean(pkg + ".B", "String name")
+						.source(pkg + ".M", "package " + pkg + ";\n"
+								+ "@sk.annotation.library.jam.annotations.Mapper\n"
+								+ "public abstract class M {\n"
+								+ "  public final B stored = new B();\n"
+								+ (pkg.endsWith("0") ? plain + generic : generic + plain)
+								+ "  @sk.annotation.library.jam.annotations.InstanceFactory\n"
+								+ "  protected B find(A in) { return stored; }\n"
+								+ "}\n")
+						.source(pkg + ".Probe", "package " + pkg + ";\n"
+								+ "public class Probe {\n"
+								+ "  public static Object run() {\n"
+								+ "    A a = new A(); a.setName(\"n\");\n"
+								+ "    M m = new MJAMImpl();\n"
+								+ "    B other = new B();\n"
+								+ "    return (m.toB(a) == m.stored) + \":\" + (m.update(a, null) == m.stored) + \":\" + (m.update(a, other) == other);\n"
+								+ "  }\n"
+								+ "}\n")
+						.compile();
+
+				assertTrue(result.success, result::describe);
+				assertSharedMethodIsGeneric(result.generatedSource(pkg + ".MJAMImpl"), "B");
+				assertEquals("true:true:true", result.run(pkg + ".Probe"), pkg);
+			}
+		}
+	}
+
+	// One shared method for plain and generic callers, called without a cast
+	private static void assertSharedMethodIsGeneric(String generated, String bound) {
+		assertTrue(generated.contains("protected <T extends " + bound + "> T transf("), generated);
+		assertEquals(1, generated.split("T transf\\(|" + bound + " transf_to" + bound + "\\(", -1).length - 1, generated);
+		assertFalse(generated.contains("= (T) transf"), generated);
 	}
 
 	// update(in, null) has to create the target
