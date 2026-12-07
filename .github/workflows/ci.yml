@@ -43,6 +43,16 @@ jobs:
           key: maven-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-
 
+      # mvnw fetches the Maven distribution once without retry - Maven Central may answer 429
+      - name: Install Maven (wrapper)
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            ./mvnw -v && exit 0
+            echo "Maven download failed (attempt $attempt), retrying in $((attempt * 20)) s"
+            sleep $((attempt * 20))
+          done
+          exit 1
+
       - name: Build and test
         # jdk8 profile only for JDK 8, jdk11 profile for 11+ (same as Jenkinsfile)
         run: |
