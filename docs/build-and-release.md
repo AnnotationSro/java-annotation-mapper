@@ -105,14 +105,19 @@ has no JaCoCo agent, so the processor code executed by kapt is not counted.
 CI measures coverage on **every JDK** of the matrix. The execution data cannot be merged by JaCoCo:
 each JDK's javac produces different bytecode (verified: 89–90 of 90 processor classes differ), so
 JaCoCo class IDs do not match. Reports are merged at **source line** level instead, by
-`.github/scripts/coverage_summary.py`:
+`.github/scripts/jam_coverage.py` (a line is covered if any JDK covered it; branches take the best
+JDK per line, an approximation). Lines are keyed by the repository path, because JaCoCo XML cannot
+distinguish `src/main/java-jdk8` from `src/main/java-jdk11plus` (`JdkPackageUtils.java`):
 
-- `summary` – Markdown table per JDK plus *All JDKs* (a line is covered if any JDK covered it;
-  branches take the best JDK per line, an approximation),
-- `codecov` – converts one JaCoCo XML into the
-  [Codecov JSON format](https://docs.codecov.com/docs/codecov-custom-coverage-format) with real
-  repository paths, because JaCoCo XML cannot distinguish `src/main/java-jdk8` from
-  `src/main/java-jdk11plus` (`JdkPackageUtils.java`).
+- `summary [--baseline history.json]` – Markdown table per JDK plus *All JDKs*, optionally with the
+  change against the last `master` build,
+- `pages <dir>` – appends the merged result to `history.json` and writes `index.html`,
+  `badge.svg` and `trend.svg` (static SVG, no JavaScript, no external service).
+
+```bash
+# Try it locally on reports copied to coverage-jdk8/, coverage-jdk11/, ...
+python3 .github/scripts/jam_coverage.py summary coverage-jdk*/jacoco.xml
+```
 
 ## GitHub Actions
 
@@ -124,16 +129,27 @@ JaCoCo class IDs do not match. Reports are merged at **source line** level inste
 | Matrix        | JDK 8, 11, 17, 21, 25 (Zulu, `actions/setup-java`), runs in parallel, `fail-fast: false`.    |
 | Command       | `./mvnw -B -ntp clean verify` with the same profiles as `Jenkinsfile` plus `coverage`.        |
 | Test results  | `publish-test-results` job → check "Test results" + PR comment (`EnricoMi/publish-unit-test-result-action`). Skipped for PRs from forks (read-only token). |
-| Coverage      | Per JDK: `coverage-jdkN` artifact (HTML + XML) and Codecov upload with flag `jdkN`; Codecov merges all JDKs of a commit (trend graphs, PR comments, badge). Job `Coverage summary`: table per JDK + merged in the job summary. |
+| Coverage      | Per JDK: `coverage-jdkN` artifact (JaCoCo HTML + XML). Job `Coverage summary`: table per JDK + merged in the job summary and as a PR comment with the change against `master`. Job `Publish coverage to GitHub Pages` (`master` only): see below. |
 | Dependencies  | Maven Central only – the build must not depend on the company Nexus.                         |
+| External services | None – coverage uses GitHub features only (job summary, PR comment, GitHub Pages).        |
+
+### Coverage on GitHub Pages
+
+Every push to `master` updates the `gh-pages` branch (created by the workflow on the first run):
+
+| URL (`https://annotationsro.github.io/java-annotation-mapper/…`) | Content                                    |
+|-------------------------------------------------------------------|--------------------------------------------|
+| `coverage/`                                                       | Trend graph, latest table, history         |
+| `coverage/trend.svg`                                              | Trend graph (embeddable as an image)       |
+| `coverage/badge.svg`                                              | Badge used in `README.md`                  |
+| `coverage/jdkN/`                                                  | JaCoCo HTML report of JDK N (with sources) |
+| `coverage/history.json`                                           | Merged results per commit (last 500)       |
 
 One-time GitHub setup:
 
 1. Enable Actions for the repository (*Settings → Actions → General*).
-2. Install the [Codecov GitHub App](https://github.com/apps/codecov) for the organization and add
-   the repository secret `CODECOV_TOKEN` (*Settings → Secrets and variables → Actions*).
-   `codecov.yml` keeps Codecov statuses informational (a coverage drop does not fail a PR) and
-   waits for all 5 JDK uploads before reporting.
+2. After the first `master` build: *Settings → Pages → Build and deployment → Deploy from a
+   branch*, branch `gh-pages`, folder `/ (root)`.
 3. Optionally require the `Tests (JDK …)` checks in the `master` branch protection rules.
 
 ## Jenkins pipeline

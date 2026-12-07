@@ -72,4 +72,7 @@ out/
 ### CI outputs (.github/workflows/ci.yml) ###
 /coverage-jdk*/
 /test-results/
+/site/
+/coverage.md
+/baseline.json
 __pycache__/

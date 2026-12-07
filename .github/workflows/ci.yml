@@ -8,7 +8,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # every master commit gets its coverage published, only PR runs are superseded
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -52,34 +53,20 @@ jobs:
           path: '**/target/surefire-reports/*.xml'
           if-no-files-found: ignore
 
-      # Codecov gets repository paths, JaCoCo XML cannot tell java-jdk8 and java-jdk11plus sources apart
-      - name: Prepare coverage
-        run: |
-          OUT=coverage-jdk${{ matrix.java }}
-          cp -r "$COVERAGE_DIR" "$OUT"
-          python3 .github/scripts/coverage_summary.py codecov "$OUT/jacoco.xml" > "$OUT/codecov.json"
-
       - name: Upload coverage report
         uses: actions/upload-artifact@v7
         with:
           name: coverage-jdk${{ matrix.java }}
-          path: coverage-jdk${{ matrix.java }}
-
-      # Codecov merges the uploads of all JDKs of one commit
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: coverage-jdk${{ matrix.java }}/codecov.json
-          disable_search: true
-          flags: jdk${{ matrix.java }}
-          fail_ci_if_error: false
+          path: ${{ env.COVERAGE_DIR }}
 
   coverage-summary:
     name: Coverage summary
     needs: test
     if: always()
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
 
@@ -89,10 +76,74 @@ jobs:
 
       - name: Merge coverage of all JDKs
         run: |
+          # PRs compare against the last master build published on gh-pages
+          BASELINE=""
+          if [ "${{ github.event_name }}" = "pull_request" ] && git fetch -q --depth=1 origin gh-pages 2>/dev/null \
+              && git show FETCH_HEAD:coverage/history.json > baseline.json 2>/dev/null; then
+            BASELINE="--baseline baseline.json"
+          fi
           {
             echo "### Code coverage (jam-processor, jam-common without annotations)"
-            python3 .github/scripts/coverage_summary.py summary coverage-jdk*/jacoco.xml
-          } >> "$GITHUB_STEP_SUMMARY"
+            python3 .github/scripts/jam_coverage.py summary $BASELINE coverage-jdk*/jacoco.xml
+          } > coverage.md
+          cat coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Fork PRs get a read-only token, so they cannot comment
+      - name: Comment on pull request
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: marocchino/sticky-pull-request-comment@v3
+        with:
+          header: coverage
+          path: coverage.md
+
+  publish-coverage:
+    name: Publish coverage to GitHub Pages
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create gh-pages branch if missing
+        run: |
+          if ! git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            EMPTY=$(git commit-tree "$(git hash-object -t tree /dev/null)" -m "Initialize GitHub Pages")
+            git push origin "$EMPTY:refs/heads/gh-pages"
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: site
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-jdk*
+
+      - name: Update coverage site
+        run: |
+          mkdir -p site/coverage
+          rm -rf site/coverage/jdk*
+          for dir in coverage-jdk*; do cp -r "$dir" "site/coverage/${dir#coverage-}"; done
+          python3 .github/scripts/jam_coverage.py pages site/coverage coverage-jdk*/jacoco.xml
+          touch site/.nojekyll
+          [ -f site/index.html ] || echo '<meta http-equiv="refresh" content="0; url=coverage/">' > site/index.html
+
+      - name: Push gh-pages
+        working-directory: site
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m "Coverage for ${GITHUB_SHA::7}"
+          git push origin gh-pages
 
   publish-test-results:
     name: Publish test results

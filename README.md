@@ -15,7 +15,7 @@
 <!--                                                                           -->
 
 [![CI](https://github.com/AnnotationSro/java-annotation-mapper/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/AnnotationSro/java-annotation-mapper/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/AnnotationSro/java-annotation-mapper/branch/master/graph/badge.svg)](https://codecov.io/gh/AnnotationSro/java-annotation-mapper)
+[![coverage](https://annotationsro.github.io/java-annotation-mapper/coverage/badge.svg)](https://annotationsro.github.io/java-annotation-mapper/coverage/)
 
 ## JAM as Java Annotation Mapper is mapping at compile time without reflection !
 
