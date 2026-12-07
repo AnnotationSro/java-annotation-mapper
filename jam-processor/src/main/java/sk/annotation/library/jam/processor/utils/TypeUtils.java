@@ -169,6 +169,27 @@ abstract public class TypeUtils {
         return type != null && type.getKind() == TypeKind.WILDCARD;
     }
 
+    // A generated destination has to be writable: List<? extends B> -> List<B> (Kotlin setters use wildcards)
+    static public TypeMirror withoutWildcardArguments(ProcessingEnvironment processingEnv, TypeMirror type) {
+        if (!isDeclaredKind(type) || type.getKind() != TypeKind.DECLARED) return type;
+        DeclaredType declaredType = (DeclaredType) type;
+        List<? extends TypeMirror> args = declaredType.getTypeArguments();
+        if (args.isEmpty() || declaredType.getEnclosingType().getKind() != TypeKind.NONE) return type;
+
+        TypeMirror[] newArgs = new TypeMirror[args.size()];
+        boolean changed = false;
+        for (int i = 0; i < args.size(); i++) {
+            TypeMirror arg = args.get(i);
+            if (isWildcardKind(arg) && ((javax.lang.model.type.WildcardType) arg).getExtendsBound() != null) {
+                arg = ((javax.lang.model.type.WildcardType) arg).getExtendsBound();
+            }
+            newArgs[i] = withoutWildcardArguments(processingEnv, arg);
+            changed |= newArgs[i] != args.get(i);
+        }
+        if (!changed) return type;
+        return processingEnv.getTypeUtils().getDeclaredType((TypeElement) declaredType.asElement(), newArgs);
+    }
+
     static public TypeMirror unwrapWildCardType(TypeMirror type) {
         if (isWildcardKind(type)) {
             javax.lang.model.type.WildcardType tp = (javax.lang.model.type.WildcardType) type;

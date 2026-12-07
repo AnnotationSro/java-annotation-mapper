@@ -25,7 +25,7 @@ Test dependencies:
 
 ### `jam-tests-minimum`
 
-Main suite – covers examples **ex1 – ex32**:
+Main suite – covers examples **ex1 – ex34**:
 
 - `ex1–ex5` – basic DTOs, nested mapping, lists.
 - `ex10` – aggregation mapper.
@@ -35,6 +35,7 @@ Main suite – covers examples **ex1 – ex32**:
 - `ex29` – JAXB (xjc) shapes: list wrapper elements and collections without setters.
 - `ex31` – `@Context` values: passed to interceptors and converters through lists and nested objects (deferred loaders).
 - `ex32` – `@InstanceFactory`: the destination entity is found (or created) first, then fields are copied.
+- `ex34` – `@JamPackageConfig`: package level `@MapperConfig` declared on a class (applies to sub-packages too, overrides `package-info.java`).
 
 Every example consists of a `XxxInput.java` / `XxxOutput.java` pair + `XxxMapper.java` in
 `src/main/java` and a `XxxMapperTest.java` in `src/test/java`.
@@ -53,10 +54,19 @@ The module verifies that:
 
 ### `jam-tests-kotlin`
 
-Sanity test that the generated `*JAMImpl.java` classes are usable from Kotlin. Built with Gradle
-(`build.gradle.kts` when present), not Maven – which is why it is not part of the `mvn` build. The
-file `target/generated-sources/annotations/.../SimpleMapperJAMImpl.java` is committed in the repo
-as a reference for what the generated code looks like.
+Kotlin sources (data classes, interfaces and abstract classes as mappers) processed by JAM through
+**kapt** (`kotlin-maven-plugin`); `javac` then compiles the generated `*JAMImpl.java`. Enabled with
+`-Prun-jam-tests` together with the `jdk11` profile only – the Kotlin compiler requires JDK 11+.
+
+- `ex35` – data classes with defaults, nullable types, enums, Kotlin collections, `var isX` properties.
+- `ex36` – `@Context`, interceptors, converters, `@InstanceFactory`, interface default methods.
+- `ex37` – `@JamPackageConfig` on a Kotlin `object` (Kotlin has no `package-info.java`).
+- `ex38` – generic update methods, `open` classes (Kotlin emits `List<? extends T>` for them).
+- `ex39` – type scoped `@FieldMapping`/`@FieldIgnore` with class literals, nested paths, `Map<String, List<String>>`, `Set<Enum>`.
+- `ex40` – interceptors with nullable / `Any?` parameters, `@Return(true)` partial mappings,
+  `@JamVisibility(IGNORED)` helpers, a custom mapper held in a `lateinit var`.
+
+Generated sources: `target/generated-sources/kapt/compile`, kapt stubs: `target/kaptStubs/compile`.
 
 ## Running tests
 

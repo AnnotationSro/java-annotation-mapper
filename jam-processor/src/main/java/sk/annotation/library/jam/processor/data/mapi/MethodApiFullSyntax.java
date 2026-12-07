@@ -241,6 +241,16 @@ public class MethodApiFullSyntax implements SourceRegisterImports {
 		return params;
 	}
 
+	// Generated methods only; the api key keeps the original types
+	public void replaceParam(TypeWithVariableInfo oldParam, TypeWithVariableInfo newParam) {
+		for (int i = 0; i < params.size(); i++) {
+			if (params.get(i) == oldParam) {
+				params.set(i, newParam);
+				return;
+			}
+		}
+	}
+
 	public Set<Modifier> getModifiers() {
 		return modifiers;
 	}

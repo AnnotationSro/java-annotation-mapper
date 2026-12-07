@@ -9,6 +9,7 @@ not needed at runtime).
 |---------------------------|-------------------------|--------------------------------------------------------------------------------------------------------------------|
 | `@Mapper`                 | `TYPE`                  | Main annotation – marks the mapper interface/abstract class. `defaultErrorConfig()` controls reporting strictness. |
 | `@MapperConfig`           | `TYPE, PACKAGE, METHOD` | Configuration (fieldMapping, fieldIgnore, immutable, withCustom, applyWhen).                                       |
+| `@JamPackageConfig`          | `TYPE`                  | The class's `@MapperConfig` applies to its package and sub-packages, like on `package-info.java`, and overrides it (for Kotlin: `@JamPackageConfig @MapperConfig(...) object JamConfig`). Priority: method > class > `@JamPackageConfig` > `package-info.java` > parent package; the stronger `@FieldMapping` wins for the same destination field. |
 | `@EnableSpring`           | `TYPE`                  | The generated mapper is annotated `@Component` (optionally a `beanName`).                                          |
 | `@EnableCDI`              | `TYPE`                  | CDI counterpart (`@Named` + scope).                                                                                |
 | `@DisableMapperFeature`   | `TYPE`                  | Disables specific `MapperFeature`s (cycles, context, …).                                                           |

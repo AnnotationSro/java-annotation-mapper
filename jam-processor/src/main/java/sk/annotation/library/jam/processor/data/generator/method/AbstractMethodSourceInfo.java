@@ -21,6 +21,7 @@ import sk.annotation.library.jam.processor.utils.commons.StringUtils;
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.Types;
 import java.util.*;
 
 abstract public class AbstractMethodSourceInfo implements SourceGenerator, SourceRegisterImports {
@@ -379,6 +380,8 @@ abstract public class AbstractMethodSourceInfo implements SourceGenerator, Sourc
 
     private MethodCallApi findOrCreateOwnMethod(ProcessingEnvironment processingEnv, MethodConfigKey forMethodConfig, String requiredMethodName, TypeMirror sourceType, TypeMirror destinationType, boolean returnLastParamRequired) {
 
+        destinationType = TypeUtils.withoutWildcardArguments(processingEnv, destinationType);
+
         // Create transform value
         TypeInfo inType = new TypeInfo(sourceType);
         TypeInfo retType = new TypeInfo(destinationType);
@@ -393,6 +396,7 @@ abstract public class AbstractMethodSourceInfo implements SourceGenerator, Sourc
         // We search for method here, but if it doesnt exist, we create our own version
         MethodCallApi methodCallApi = ownerClassInfo.findMethodApiToCall(processingEnv, transformApiKey, forMethodConfig);
         if (methodCallApi != null) {
+            widenGeneratedInput(processingEnv, methodCallApi.getMethodSyntax(), sourceType);
             if (returnLastParamRequired && methodCallApi.getMethodSyntax() != null) {
                 methodCallApi.getMethodSyntax().setReturnLastParamRequired(true);
             }
@@ -425,6 +429,20 @@ abstract public class AbstractMethodSourceInfo implements SourceGenerator, Sourc
 
 
         return methodCallApi;
+    }
+
+    // Callers with List<A> and List<? extends A> share one generated method: it declares the wider input, in any order
+    private void widenGeneratedInput(ProcessingEnvironment processingEnv, MethodApiFullSyntax syntax, TypeMirror sourceType) {
+        if (syntax == null || sourceType == null || !ownerClassInfo.isGeneratedMethod(syntax)) return;
+        List<TypeWithVariableInfo> requiredParams = syntax.getRequiredParams();
+        if (requiredParams.isEmpty()) return;
+
+        TypeWithVariableInfo in = requiredParams.get(0);
+        TypeMirror inType = in.getVariableType().getType(processingEnv);
+        Types types = processingEnv.getTypeUtils();
+        if (inType == null || types.isAssignable(sourceType, inType) || !types.isAssignable(inType, sourceType)) return;
+
+        syntax.replaceParam(in, new TypeWithVariableInfo(in.getVariableName(), new TypeInfo(sourceType), in.getHasContextKey(), in.isMarkedAsReturn()));
     }
 
     protected static AbstractMethodSourceInfo findBestMethodGenerator(ProcessingEnvironment processingEnv, MapperClassInfo ownerClassInfo, MethodApiFullSyntax subMethodApiSyntax, TypeMirror srcType, TypeMirror dstType) {

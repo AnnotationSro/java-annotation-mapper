@@ -324,7 +324,21 @@ abstract public class ElementUtils {
 
             }
 
+            removeBooleanIsFields(ret);
             return ret;
+        });
+    }
+
+    // Kotlin 'var isActive' and Lombok 'boolean isActive' expose isActive()/setActive(): property 'active', not a field 'isActive'
+    private static void removeBooleanIsFields(Map<String, FieldValueAccessData> fields) {
+        fields.entrySet().removeIf(e -> {
+            String name = e.getKey();
+            FieldValueAccessData data = e.getValue();
+            if (name.length() < 3 || !name.startsWith("is") || !Character.isUpperCase(name.charAt(2))) return false;
+            if (data.getGetter() != null || data.getSetter() != null || data.isReadable() || data.isWritable()) return false;
+
+            FieldValueAccessData property = fields.get(StringUtils.uncapitalize(name.substring(2)));
+            return property != null && property.getField() == null && (property.getGetter() != null || property.getSetter() != null);
         });
     }
 }

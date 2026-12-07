@@ -14,6 +14,7 @@ import sk.annotation.library.jam.processor.utils.NameUtils;
 import sk.annotation.library.jam.processor.utils.TypeUtils;
 
 import javax.annotation.processing.ProcessingEnvironment;
+import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
 import java.util.ArrayList;
 import java.util.List;
@@ -103,10 +104,12 @@ public class SimpleMethodApi_Map_SourceInfo extends AbstractMethodSourceInfo {
         ctx.pw.print("\n\n// Copy values");
         String tmpLocalProperty = NameUtils.findBestNameAndUpdateSet(this.usedNames, "entry");
 
+        List<TypeMirror> inArgs = TypeUtils.isDeclaredKind(varSrc.getVariableType().getType(ctx.processingEnv))
+                ? new ArrayList<>(((DeclaredType) varSrc.getVariableType().getType(ctx.processingEnv)).getTypeArguments()) : null;
         ctx.pw.print("\nfor (Map.Entry<");
-        new TypeInfo(srcTypeList.get(0)).writeSourceCode(ctx);
+        writeEntryType(ctx, inArgs, 0);
         ctx.pw.print(",");
-        new TypeInfo(srcTypeList.get(1)).writeSourceCode(ctx);
+        writeEntryType(ctx, inArgs, 1);
         ctx.pw.print("> ");
         ctx.pw.print(tmpLocalProperty);
         ctx.pw.print(" : ");
@@ -149,4 +152,10 @@ public class SimpleMethodApi_Map_SourceInfo extends AbstractMethodSourceInfo {
         ctx.pw.print(";");
     }
 
+
+    // Input widened to Map<K, ? extends V> (shared with a Kotlin caller) needs a matching entry type
+    private void writeEntryType(SourceGeneratorContext ctx, List<TypeMirror> inArgs, int index) {
+        if (inArgs != null && inArgs.size() == 2 && TypeUtils.isWildcardKind(inArgs.get(index))) ctx.pw.print("? extends ");
+        new TypeInfo(srcTypeList.get(index)).writeSourceCode(ctx);
+    }
 }

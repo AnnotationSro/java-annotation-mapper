@@ -1,5 +1,6 @@
 package sk.annotation.library.jam.processor.utils.annotations;
 
+import sk.annotation.library.jam.annotations.JamPackageConfig;
 import sk.annotation.library.jam.annotations.MapperConfig;
 import sk.annotation.library.jam.annotations.enums.ApplyFieldStrategy;
 import sk.annotation.library.jam.annotations.enums.IgnoreType;
@@ -14,16 +15,12 @@ import sk.annotation.library.jam.processor.utils.annotations.data.fields.Annotat
 import sk.annotation.library.jam.processor.utils.annotations.data.fields.AnnotationFieldMapping;
 
 import javax.annotation.processing.ProcessingEnvironment;
-import javax.lang.model.element.AnnotationMirror;
-import javax.lang.model.element.AnnotationValue;
-import javax.lang.model.element.Element;
+import javax.lang.model.element.*;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.ElementFilter;
 import javax.tools.Diagnostic;
-import java.util.Collections;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static sk.annotation.library.jam.processor.utils.annotations.AnnotationValueExtractUtil.*;
 
@@ -33,11 +30,31 @@ abstract public class AnnotationValueUtils {
         List<AnnotationMapperConfig> ret = new LinkedList<>();
 
         ElementUtils.findAllElementsWithAnnotationsInStructure(processingEnv, method, e -> {
+            // @JamPackageConfig classes override the package annotation (package-info.java)
+            if (e instanceof PackageElement) ret.addAll(resolvePackageConfigClasses(processingEnv, (PackageElement) e));
             AnnotationMapperConfig annotationMapperConfig = resolveAnnotationMapperConfig(processingEnv, e);
             if (annotationMapperConfig != null) ret.add(annotationMapperConfig);
             return false;
         });
 
+        return ret;
+    }
+
+    // @JamPackageConfig classes stand in for package-info.java (Kotlin cannot annotate packages)
+    private static List<AnnotationMapperConfig> resolvePackageConfigClasses(ProcessingEnvironment processingEnv, PackageElement packageElement) {
+        List<TypeElement> configClasses = new ArrayList<>();
+        for (TypeElement type : ElementFilter.typesIn(packageElement.getEnclosedElements())) {
+            if (findAnnotationMirror(processingEnv, type, JamPackageConfig.class) != null) configClasses.add(type);
+        }
+        configClasses.sort(Comparator.comparing(type -> type.getQualifiedName().toString()));
+
+        List<AnnotationMapperConfig> ret = new LinkedList<>();
+        for (TypeElement configClass : configClasses) {
+            AnnotationMapperConfig config = resolveAnnotationMapperConfig(processingEnv, configClass);
+            if (config == null) continue;
+            config.setType(TypeConfig.PACKAGE);
+            ret.add(config);
+        }
         return ret;
     }
 

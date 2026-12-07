@@ -432,6 +432,13 @@ public class MapperClassInfo {
 
     private Set<String> usedField = new HashSet<>();
 
+    public boolean isGeneratedMethod(MethodApiFullSyntax syntax) {
+        for (AbstractMethodSourceInfo method : methodsToImplement) {
+            if (method.getMethodApiFullSyntax() == syntax) return !(method instanceof DeclaredMethodSourceInfo);
+        }
+        return false;
+    }
+
     public MethodCallApi findMethodApiToCall(ProcessingEnvironment processingEnv, MethodApiKey _apiKey, MethodConfigKey topMethodConfigKey) {
         // only visible method can by called !!!
 

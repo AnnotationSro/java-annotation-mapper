@@ -58,6 +58,8 @@ public class FieldConfigurationResolver {
     final private MapperClassInfo ownerClassInfo;
     final private MethodConfigKey forMethodConfig;
     final private List<FieldMapperWrapper> customFieldMapping = new LinkedList<>();
+    // Index of the source config in mapperConfigs (lower = stronger)
+    final private Map<FieldMapperWrapper, Integer> customFieldMappingPriority = new IdentityHashMap<>();
     final private Mapper jamMapper;
 
     final private List<AnnotationMapperConfig> mapperConfigs;
@@ -70,22 +72,25 @@ public class FieldConfigurationResolver {
 
         mapperConfigs = AnnotationValueUtils.resolveMapperConfigData(processingEnv, forMethodConfig.getMethod());
 
+        int priority = 0;
         for (AnnotationMapperConfig mapperConf : mapperConfigs) {
+            priority++;
             if (mapperConf == null) continue;
 
             // 1) Custom Fields !!!
             for (AnnotationFieldMapping fieldMappingData : mapperConf.getFieldMapping()) {
                 MapperConfWrapper mapperConfWrapper = new MapperConfWrapper(fieldMappingData);
-                registerFieldMapperWrapper(mapperConfWrapper.directionFromSToD);
-                registerFieldMapperWrapper(mapperConfWrapper.directionFromDToS);
+                registerFieldMapperWrapper(mapperConfWrapper.directionFromSToD, priority);
+                registerFieldMapperWrapper(mapperConfWrapper.directionFromDToS, priority);
             }
         }
     }
 
-    protected void registerFieldMapperWrapper(FieldMapperWrapper field) {
+    protected void registerFieldMapperWrapper(FieldMapperWrapper field, int priority) {
         if (field == null) return;
 
         customFieldMapping.add(field);
+        customFieldMappingPriority.put(field, priority);
     }
 
     static public class ResolvedTransformation {
@@ -162,6 +167,7 @@ public class FieldConfigurationResolver {
         List<ResolvedTransformation> retValues = new LinkedList<>();
 
         Set<String> resolvedCustomFields = new HashSet<>();
+        Map<String, Integer> claimedDestinations = new HashMap<>();
 
         Map<String, FieldValueAccessData> srcFields = ElementUtils.findAllAccesableFields(processingEnv, typeFrom);
         Map<String, FieldValueAccessData> dstFields = ElementUtils.findAllAccesableFields(processingEnv, typeTo);
@@ -189,6 +195,11 @@ public class FieldConfigurationResolver {
             String dstName = dstFieldPathList.get(0).getFieldName();
             unusedDestinationFields.remove(dstName);
 
+            // A destination mapped by a stronger config (method > class > @JamPackageConfig > package-info > parent package) is not overwritten
+            int priority = customFieldMappingPriority.get(customField);
+            Integer claimedBy = claimedDestinations.get(dstPathKey);
+            if (claimedBy != null && claimedBy < priority) continue;
+
             String key = createKeyConfig(srcFieldPathList, dstFieldPathList, true);
             if (resolvedCustomFields.contains(key)) continue;
             resolvedCustomFields.add(key);
@@ -205,6 +216,7 @@ public class FieldConfigurationResolver {
                 unusedSourceFields.remove(dstName);
             }
 
+            claimedDestinations.putIfAbsent(dstPathKey, priority);
             ResolvedTransformation group = findResolvedTransformation(retValues, srcFieldPathList, dstFieldPathList);
 
             FieldMappingData mappingData = new FieldMappingData();
