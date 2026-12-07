@@ -55,10 +55,10 @@ mvn -Pjdk8,-jdk11,publish,sign clean deploy
 
 3) Build JDK11
 ```bash
-sdk use java 8.0.462-zulu
+sdk use java 11.0.29-zulu
 sdk use maven 3.9.6
 # Release build (requires the GPG passphrase)
-mvn -Pjdk8,-jdk11,publish,sign clean deploy
+mvn -P-jdk8,jdk11,publish,sign clean deploy
 ```
 
 4) ADD NEXT SNAPSHOT in version: <jam.version>0.9.23${version-variant}-SNAPSHOT</jam.version>
