@@ -1,7 +1,6 @@
 package sk.annotation.library.jam.example.ex39
 
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import sk.annotation.library.jam.utils.MapperUtil
 
@@ -76,12 +75,23 @@ class ProductMapperTest {
     }
 
     @Test
-    @Disabled("Generated update clears the existing collection, a Kotlin read-only default (emptyList()) throws UnsupportedOperationException")
     fun readOnlyCollectionInTargetIsReplaced() {
         val catalog = Catalog()
 
-        mapper.update(CatalogDTO(listOf("Chair", "Table")), catalog)
+        mapper.update(CatalogDTO(listOf("Chair", "Table"), mapOf("Chair" to 2)), catalog)
 
         assertEquals(listOf("Chair", "Table"), catalog.productNames)
+        assertEquals(mapOf("Chair" to 2), catalog.stock)
+    }
+
+    @Test
+    fun mutableCollectionInTargetIsKept() {
+        val names = mutableListOf("Old")
+        val catalog = Catalog(names)
+
+        mapper.update(CatalogDTO(listOf("Chair")), catalog)
+
+        assertSame(names, catalog.productNames)
+        assertEquals(listOf("Chair"), names)
     }
 }

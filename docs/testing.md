@@ -62,7 +62,7 @@ Kotlin sources (data classes, interfaces and abstract classes as mappers) proces
 - `ex36` – `@Context`, interceptors, converters, `@InstanceFactory`, interface default methods.
 - `ex37` – `@JamPackageConfig` on a Kotlin `object` (Kotlin has no `package-info.java`).
 - `ex38` – generic update methods, `open` classes (Kotlin emits `List<? extends T>` for them).
-- `ex39` – type scoped `@FieldMapping`/`@FieldIgnore` with class literals, nested paths, `Map<String, List<String>>`, `Set<Enum>`.
+- `ex39` – type scoped `@FieldMapping`/`@FieldIgnore` with class literals, nested paths, `Map<String, List<String>>`, `Set<Enum>`, update into read-only collections (`emptyList()`).
 - `ex40` – interceptors with nullable / `Any?` parameters, `@Return(true)` partial mappings,
   `@JamVisibility(IGNORED)` helpers, a custom mapper held in a `lateinit var`.
 

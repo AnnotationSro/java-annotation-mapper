@@ -17,7 +17,7 @@ open class Product(
     var updatedFrom: String? = null,
 )
 
-// Kotlin read-only default: an update has to replace the collection, it cannot clear it
-class Catalog(var productNames: List<String> = emptyList())
+// Kotlin read-only defaults: an update has to replace them, they cannot be cleared
+class Catalog(var productNames: List<String> = emptyList(), var stock: Map<String, Int> = emptyMap())
 
-class CatalogDTO(var productNames: List<String>? = null)
+class CatalogDTO(var productNames: List<String>? = null, var stock: Map<String, Int>? = null)

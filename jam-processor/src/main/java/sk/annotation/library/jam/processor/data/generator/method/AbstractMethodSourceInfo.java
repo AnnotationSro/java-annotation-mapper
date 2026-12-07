@@ -431,6 +431,17 @@ abstract public class AbstractMethodSourceInfo implements SourceGenerator, Sourc
         return methodCallApi;
     }
 
+    // Read-only target (Kotlin emptyList(), List.of(), ...) cannot be cleared, so it is replaced
+    protected void writeClearOrReplace(SourceGeneratorContext ctx, String dstVarName, Runnable writeNewInstance) {
+        String exVarName = NameUtils.findBestNameAndUpdateSet(this.usedNames, "readOnlyEx");
+        ctx.pw.print("\nelse {");
+        ctx.pw.print("\n\ttry {\n\t\t" + dstVarName + ".clear();\n\t}");
+        ctx.pw.print("\n\tcatch (UnsupportedOperationException " + exVarName + ") {\n\t\t" + dstVarName + " = ");
+        writeNewInstance.run();
+        ctx.pw.print(";\n\t}");
+        ctx.pw.print("\n}");
+    }
+
     // Callers with List<A> and List<? extends A> share one generated method: it declares the wider input, in any order
     private void widenGeneratedInput(ProcessingEnvironment processingEnv, MethodApiFullSyntax syntax, TypeMirror sourceType) {
         if (syntax == null || sourceType == null || !ownerClassInfo.isGeneratedMethod(syntax)) return;

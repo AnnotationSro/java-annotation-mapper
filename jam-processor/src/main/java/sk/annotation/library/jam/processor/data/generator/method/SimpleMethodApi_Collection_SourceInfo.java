@@ -111,18 +111,21 @@ public class SimpleMethodApi_Collection_SourceInfo extends AbstractMethodSourceI
             ctx.pw.print(" ");
         }
         ctx.pw.print(" = ");
-        if (dstIsArray || ElementUtils.hasPublicCapacityConstructor(ctx.processingEnv, methodApiFullSyntax.getReturnType().getType(ctx.processingEnv))) {
-            String size = srcVarName + (srcIsArray ? ".length" : ".size()");
-            listConstructorType.writeSourceCodeWithParams(ctx, size);
-        }
-        else {
-            listConstructorType.writeSourceCodeWithParams(ctx);
-        }
+        Runnable writeNewInstance = () -> {
+            if (dstIsArray || ElementUtils.hasPublicCapacityConstructor(ctx.processingEnv, methodApiFullSyntax.getReturnType().getType(ctx.processingEnv))) {
+                String size = srcVarName + (srcIsArray ? ".length" : ".size()");
+                listConstructorType.writeSourceCodeWithParams(ctx, size);
+            }
+            else {
+                listConstructorType.writeSourceCodeWithParams(ctx);
+            }
+        };
+        writeNewInstance.run();
         ctx.pw.print(";");
 
         if (this.methodApiFullSyntax.isGenerateReturnParamRequired() && !dstIsArray) {
             ctx.pw.print("\n}");
-            ctx.pw.print("\nelse {\n\t" + dstVarName + ".clear();\n}");
+            writeClearOrReplace(ctx, dstVarName, writeNewInstance);
         }
 
         writeSourceInstanceCacheRegister(ctx, varSrc, varRet);

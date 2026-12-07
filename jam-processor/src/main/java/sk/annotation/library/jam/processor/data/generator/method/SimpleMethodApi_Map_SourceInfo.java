@@ -96,7 +96,7 @@ public class SimpleMethodApi_Map_SourceInfo extends AbstractMethodSourceInfo {
         ctx.pw.print(";");
         if (this.methodApiFullSyntax.isGenerateReturnParamRequired()) {
             ctx.pw.print("\n}");
-            ctx.pw.print("\nelse {\n\t" + dstVarName + ".clear();\n}");
+            writeClearOrReplace(ctx, dstVarName, () -> mapConstructorType.writeSourceCodeWithParams(ctx));
         }
 
         writeSourceInstanceCacheRegister(ctx, varSrc, varRet);
