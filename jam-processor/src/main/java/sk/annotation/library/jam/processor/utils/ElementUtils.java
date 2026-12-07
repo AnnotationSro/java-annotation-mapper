@@ -10,6 +10,7 @@ import javax.annotation.processing.ProcessingEnvironment;
 import javax.annotation.processing.RoundEnvironment;
 import javax.lang.model.element.*;
 import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.type.TypeVariable;
 import javax.lang.model.util.ElementFilter;
@@ -192,6 +193,19 @@ abstract public class ElementUtils {
         }
         return false;
     }
+
+    // e.g. LinkedList, TreeSet have no (int) capacity constructor
+    public static boolean hasPublicCapacityConstructor(ProcessingEnvironment processingEnv, TypeMirror type) {
+        TypeMirror constructorType = TypeUtils._resolveConstructorType(processingEnv, type);
+        if (!(constructorType instanceof DeclaredType)) return false;
+        for (ExecutableElement constructor : ElementFilter.constructorsIn(((DeclaredType) constructorType).asElement().getEnclosedElements())) {
+            if (!constructor.getModifiers().contains(Modifier.PUBLIC)) continue;
+            List<? extends VariableElement> params = constructor.getParameters();
+            if (params.size() == 1 && params.get(0).asType().getKind() == TypeKind.INT) return true;
+        }
+        return false;
+    }
+
     private static boolean hasDefaultConstructor_forElement(ProcessingEnvironment processingEnv, Element typeAsElement) {
         try {
             if (typeAsElement instanceof TypeElement) {

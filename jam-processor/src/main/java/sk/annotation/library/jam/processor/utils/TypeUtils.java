@@ -181,6 +181,26 @@ abstract public class TypeUtils {
         return null;
     }
 
+    // Resolved via supertypes: `class ItemList extends LinkedList<Item>` has no own type arguments
+    static public TypeMirror findIterableElementType(ProcessingEnvironment processingEnv, TypeMirror type) {
+        type = unwrapWildCardType(type);
+        if (!(type instanceof DeclaredType)) return null;
+        TypeElement iterable = processingEnv.getElementUtils().getTypeElement(Iterable.class.getCanonicalName());
+        return findIterableElementType(processingEnv, type, processingEnv.getTypeUtils().erasure(iterable.asType()));
+    }
+
+    private static TypeMirror findIterableElementType(ProcessingEnvironment processingEnv, TypeMirror type, TypeMirror iterableErasure) {
+        if (processingEnv.getTypeUtils().isSameType(processingEnv.getTypeUtils().erasure(type), iterableErasure)) {
+            List<? extends TypeMirror> arguments = ((DeclaredType) type).getTypeArguments();
+            return arguments.size() == 1 ? arguments.get(0) : null;
+        }
+        for (TypeMirror superType : processingEnv.getTypeUtils().directSupertypes(type)) {
+            TypeMirror elementType = findIterableElementType(processingEnv, superType, iterableErasure);
+            if (elementType != null) return elementType;
+        }
+        return null;
+    }
+
     static public boolean isSameMethodInputs(ProcessingEnvironment processingEnv, List<TypeWithVariableInfo> inputs1, MethodApiFullSyntax syntaxMethod) {
         if (syntaxMethod == null) return false;
         return isSameMethodInputs(processingEnv, inputs1, syntaxMethod.getParams());

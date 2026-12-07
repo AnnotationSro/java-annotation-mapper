@@ -9,6 +9,7 @@ import sk.annotation.library.jam.processor.data.keys.MethodConfigKey;
 import sk.annotation.library.jam.processor.data.mapi.MethodApiFullSyntax;
 import sk.annotation.library.jam.processor.sourcewriter.ImportsTypeDefinitions;
 import sk.annotation.library.jam.processor.sourcewriter.SourceGeneratorContext;
+import sk.annotation.library.jam.processor.utils.ElementUtils;
 import sk.annotation.library.jam.processor.utils.NameUtils;
 import sk.annotation.library.jam.processor.utils.TypeUtils;
 
@@ -67,6 +68,9 @@ public class SimpleMethodApi_Collection_SourceInfo extends AbstractMethodSourceI
             }
             return null;
         }
+        TypeMirror elementType = TypeUtils.findIterableElementType(processingEnv, type);
+        if (elementType != null) return elementType;
+
         List<TypeMirror> types = TypeUtils.getParametrizedTypes(type);
         if (types == null || types.size() != 1 ) {
             return null;	// unknown definition !!!
@@ -107,11 +111,12 @@ public class SimpleMethodApi_Collection_SourceInfo extends AbstractMethodSourceI
             ctx.pw.print(" ");
         }
         ctx.pw.print(" = ");
-        if (srcIsArray) {
-            listConstructorType.writeSourceCodeWithParams(ctx, srcVarName + ".length");
+        if (dstIsArray || ElementUtils.hasPublicCapacityConstructor(ctx.processingEnv, methodApiFullSyntax.getReturnType().getType(ctx.processingEnv))) {
+            String size = srcVarName + (srcIsArray ? ".length" : ".size()");
+            listConstructorType.writeSourceCodeWithParams(ctx, size);
         }
         else {
-            listConstructorType.writeSourceCodeWithParams(ctx, srcVarName + ".size()");
+            listConstructorType.writeSourceCodeWithParams(ctx);
         }
         ctx.pw.print(";");
 
