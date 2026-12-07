@@ -428,7 +428,7 @@ abstract public class TypeUtils {
     }
 
     private static Class[] cls1 = {
-            java.lang.Enum.class
+            java.lang.Enum.class, ZoneId.class
     };
     private static Class[] cls2 = {
             java.lang.Boolean.class,
@@ -438,7 +438,10 @@ abstract public class TypeUtils {
             java.lang.String.class, java.lang.Character.class,
             BigDecimal.class, BigInteger.class,
             LocalDate.class, LocalDateTime.class, LocalTime.class,
-            ZonedDateTime.class, Instant.class
+            ZonedDateTime.class, Instant.class,
+            OffsetDateTime.class, OffsetTime.class,
+            Year.class, YearMonth.class, MonthDay.class,
+            Duration.class, Period.class
     };
     private static List<TypeMirror> _cls1 = null;
     private static List<TypeMirror> _cls2 = null;

@@ -7,16 +7,13 @@ import sk.annotation.library.jam.processor.utils.TypeUtils;
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.type.TypeMirror;
 import java.util.Date;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 public class DateRowValueTransformator extends AbstractRowValueTransformator {
     public static final DateRowValueTransformator instance = new DateRowValueTransformator();
 
-    private Map<Class, TypeMirror> cache = new LinkedHashMap<>();
-
+    // Not cached: a TypeMirror of a previous compilation in the same JVM is not assignable to the current ones
     protected TypeMirror getType(ProcessingEnvironment processingEnv, Class cls) {
-        return cache.computeIfAbsent(cls, (a) -> TypeUtils.convertToTypeMirror(processingEnv, cls));
+        return TypeUtils.convertToTypeMirror(processingEnv, cls);
     }
 
     protected boolean isOneOfAcceptedType(ProcessingEnvironment processingEnv, TypeMirror type) {

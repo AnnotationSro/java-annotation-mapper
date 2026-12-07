@@ -15,12 +15,15 @@ import javax.tools.JavaFileObject;
 import java.io.PrintWriter;
 import java.io.Writer;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class JavaClassWriter implements SourceGenerator {
 
 	final private MapperClassInfo mapperClassInfo;
 	final public ImportsTypeDefinitions imports;
+	final private Map<String, GeneratedMember> requiredMembers = new LinkedHashMap<>();
 
 	public JavaClassWriter(MapperClassInfo mapperClassInfo) {
 		this.mapperClassInfo = mapperClassInfo;
@@ -28,6 +31,15 @@ public class JavaClassWriter implements SourceGenerator {
 		this.imports = new ImportsTypeDefinitions(mapperClassInfo.parentElement);
 	}
 
+
+	/** Registers a member (with its dependencies) to be written at the end of the mapper class. */
+	public void requireMember(GeneratedMember member) {
+		if (requiredMembers.containsKey(member.getKey())) return;
+		requiredMembers.put(member.getKey(), member);
+		for (GeneratedMember dependency : member.getDependencies()) {
+			requireMember(dependency);
+		}
+	}
 
 	public void writeSourceCode(ProcessingEnvironment processingEnv) {
 		try {
@@ -105,6 +117,13 @@ public class JavaClassWriter implements SourceGenerator {
 			if (m.writeSourceCode(ctx)) {
 				ctx.pw.printNewLine();
 			}
+		}
+
+		// Members required by the generated methods above
+		for (GeneratedMember member : requiredMembers.values()) {
+			ctx.pw.print("\n");
+			ctx.pw.print(member.getSource());
+			ctx.pw.printNewLine();
 		}
 
 		// Class Ends

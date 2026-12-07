@@ -11,6 +11,7 @@ abstract public class AbstractRowValueTransformator {
 	static AbstractRowValueTransformator[] rowFieldGenerators = new AbstractRowValueTransformator[] {
 		NoRowValueTransformator.instance,
 		DateRowValueTransformator.instance,
+		DateTimeRowValueTransformator.instance,
 		SimpleRowValueTransformator.instance
 	};
 
