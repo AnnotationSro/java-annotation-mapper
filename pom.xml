@@ -455,16 +455,8 @@
         </profile>
     </profiles>
 
-    <distributionManagement>
-        <repository>
-            <id>annotation-releases</id>
-            <url>https://nexus.annotation.sk/content/repositories/annotation-releases</url>
-        </repository>
-        <snapshotRepository>
-            <id>annotation-snapshots</id>
-            <url>https://nexus.annotation.sk/content/repositories/annotation-snapshots</url>
-        </snapshotRepository>
-    </distributionManagement>
+    <!-- No distributionManagement: deploy targets come from altReleaseDeploymentRepository /
+         altSnapshotDeploymentRepository (id::url) in settings.xml, see docs/build-and-release.md -->
 
     <scm>
         <connection>scm:git:git@github.com:AnnotationSro/java-annotation-mapper.git</connection>

@@ -10,6 +10,8 @@
 @groovy.transform.Field String PUBLISH_PROFILE = 'publish'
 // -P profile enabling GPG signing - RELEASE only
 @groovy.transform.Field String SIGN_PROFILE = 'sign'
+// -P settings.xml profile with altRelease/altSnapshotDeploymentRepository - deploy only, not active by default
+@groovy.transform.Field String DEPLOY_REPO_PROFILE = 'jam-deploy'
 @groovy.transform.Field String VERSION_VARIANT = '${version-variant}'
 
 // Runs maven with the given JDK (sdkman)
@@ -92,9 +94,9 @@ void writeJamVersion(String version) {
 // Extra -P profiles of the deploy stages; signing only for RELEASE
 String deployProfiles() {
 	if (params.RELEASE) {
-		return "${PUBLISH_PROFILE},${SIGN_PROFILE}"
+		return "${PUBLISH_PROFILE},${SIGN_PROFILE},${DEPLOY_REPO_PROFILE}"
 	}
-	return params.PUBLISH ? PUBLISH_PROFILE : ''
+	return params.PUBLISH ? "${PUBLISH_PROFILE},${DEPLOY_REPO_PROFILE}" : ''
 }
 
 // "user | branch | profile"; release state is shown by the badge
@@ -134,8 +136,8 @@ void releaseStep(String step) {
 pipeline {
 	agent any
 	parameters {
-		booleanParam(name: 'RELEASE', defaultValue: false, description: 'Release: set the release version in pom.xml (current version without -SNAPSHOT), deploy jdk-8 and jdk-11 with -Ppublish,sign (GPG signed), then set the next -SNAPSHOT version (last number + 1) and push both commits with the release-<version> tag. Nothing is pushed when a deploy fails.')
-		booleanParam(name: 'PUBLISH', defaultValue: false, description: 'SNAPSHOT build: activate -Ppublish in the deploy stages (sources, javadoc, deploy to Nexus, no GPG signing). Always on for RELEASE.')
+		booleanParam(name: 'RELEASE', defaultValue: false, description: 'Release: set the release version in pom.xml (current version without -SNAPSHOT), deploy jdk-8 and jdk-11 with -Ppublish,sign,jam-deploy (GPG signed), then set the next -SNAPSHOT version (last number + 1) and push both commits with the release-<version> tag. Nothing is pushed when a deploy fails.')
+		booleanParam(name: 'PUBLISH', defaultValue: false, description: 'SNAPSHOT build: activate -Ppublish,jam-deploy in the deploy stages (sources, javadoc, deploy to Nexus, no GPG signing). Always on for RELEASE.')
 	}
 	options {
 		// Workspace is wiped first, so checkout is done explicitly
@@ -150,7 +152,7 @@ pipeline {
 	environment {
 		// Same as scm developerConnection in pom.xml
 		GIT_PUSH_URL = 'git@github.com:AnnotationSro/java-annotation-mapper.git'
-		RELEASE_BROWSE_URL = 'https://nexus.annotation.sk/#browse/browse:annotation-releases:sk%2Fannotation%2Flibrary%2Fjam%2Fjam-processor%2F'
+		// RELEASE_BROWSE_URL (badge link prefix, version is appended) is an optional Jenkins global env var
 	}
 
 	stages {
@@ -290,7 +292,7 @@ pipeline {
 					git commit -m "next dev $JAM_NEXT_VERSION-SNAPSHOT" pom.xml
 					git push --atomic "$GIT_PUSH_URL" "HEAD:refs/heads/$GIT_BRANCH_NAME" "refs/tags/$RELEASE_TAG"
 				'''
-				releaseBadge('symbol-bag-check', "Released ${env.JAM_RELEASE_VERSION}", null, "${env.RELEASE_BROWSE_URL}${env.JAM_RELEASE_VERSION}")
+				releaseBadge('symbol-bag-check', "Released ${env.JAM_RELEASE_VERSION}", null, env.RELEASE_BROWSE_URL ? "${env.RELEASE_BROWSE_URL}${env.JAM_RELEASE_VERSION}" : null)
 			}
 		}
 	}

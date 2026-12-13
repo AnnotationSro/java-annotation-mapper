@@ -15,7 +15,8 @@
 
 Deploy is disabled by default via `<maven.deploy.skip>true</maven.deploy.skip>` in the parent
 `pom.xml`. The `publish` profile enables deploy/javadoc/source, the separate `sign` profile enables
-GPG signing – a release needs both (`-Ppublish,sign`).
+GPG signing – a release needs both (`-Ppublish,sign`). The deploy target comes from the
+`jam-deploy` profile in `settings.xml` (not in `pom.xml`, see [Distribution](#distribution)).
 
 ## Local builds
 
@@ -50,7 +51,7 @@ mvn clean test -Pjdk8,-jdk11,run-jam-tests
 sdk use java 8.0.462-zulu
 sdk use maven 3.9.6
 # Release build (requires the GPG passphrase)
-mvn -Pjdk8,-jdk11,publish,sign clean deploy
+mvn -Pjdk8,-jdk11,publish,sign,jam-deploy clean deploy
 ```
 
 3) Build JDK11
@@ -58,7 +59,7 @@ mvn -Pjdk8,-jdk11,publish,sign clean deploy
 sdk use java 11.0.29-zulu
 sdk use maven 3.9.6
 # Release build (requires the GPG passphrase)
-mvn -P-jdk8,jdk11,publish,sign clean deploy
+mvn -P-jdk8,jdk11,publish,sign,jam-deploy clean deploy
 ```
 
 4) ADD NEXT SNAPSHOT in version: <jam.version>0.9.23${version-variant}-SNAPSHOT</jam.version>
@@ -80,18 +81,34 @@ mvn -P-jdk8,jdk11,publish,sign clean deploy
 
 ## Distribution
 
-Active `distributionManagement`:
+The root `pom.xml` has **no `distributionManagement`** – the company repository URLs are kept out
+of the repository. `maven-deploy-plugin` takes the targets from the `altReleaseDeploymentRepository`
+and `altSnapshotDeploymentRepository` properties (`id::url`), defined in `~/.m2/settings.xml` of
+the Jenkins agent (and of anyone deploying locally), in the `jam-deploy` profile:
 
 ```xml
-<repository>
-  <id>annotation-releases</id>
-  <url>https://nexus.annotation.sk/content/repositories/annotation-releases</url>
-</repository>
-<snapshotRepository>
-  <id>annotation-snapshots</id>
-  <url>https://nexus.annotation.sk/content/repositories/annotation-snapshots</url>
-</snapshotRepository>
+<settings>
+  <servers>
+    <server><id>company-releases</id><username>…</username><password>…</password></server>
+    <server><id>company-snapshots</id><username>…</username><password>…</password></server>
+  </servers>
+  <profiles>
+    <profile>
+      <id>jam-deploy</id>
+      <properties>
+        <altReleaseDeploymentRepository>company-releases::https://nexus.example.com/repository/releases</altReleaseDeploymentRepository>
+        <altSnapshotDeploymentRepository>company-snapshots::https://nexus.example.com/repository/snapshots</altSnapshotDeploymentRepository>
+      </properties>
+    </profile>
+  </profiles>
+</settings>
 ```
+
+The profile is not active by default – Jenkins activates it explicitly in the deploy stages
+(`-Pjam-deploy` together with `publish`), so other builds never see the company repository. The ids
+must match the `<server>` entries holding the credentials. Without the profile
+`mvn deploy -Ppublish` fails with "repository element was not specified"; builds without
+`-Ppublish` are unaffected (`maven.deploy.skip=true`).
 
 OSSRH (Maven Central) deploy is commented out in `pom.xml` – the configuration is ready, but
 publishing currently goes only to the company Nexus.
@@ -180,7 +197,7 @@ One-time GitHub setup:
 `Jenkinsfile` defines:
 
 1. `Checkout` – wipes the workspace, reads `jam.version` from `pom.xml`, sets the build
-   description `<who> | <branch> | -Ppublish,sign` (`-Ppublish` or `no profile`); a release shows its
+   description `<who> | <branch> | -Ppublish,sign,jam-deploy` (`-Ppublish,jam-deploy` or `no profile`); a release shows its
    badge from the very first step.
 2. Per-JDK test stages (8, 11, 17, 21, 25); each publishes its JUnit XML.
 3. Deploy stages for JDK 8 and JDK 11 (publishing the `…-jdk8` and non-suffix variants).
@@ -197,8 +214,8 @@ compilation and tests still pass.
 
 | Parameter | Default | Purpose                                                                                            |
 |-----------|---------|----------------------------------------------------------------------------------------------------|
-| `RELEASE` | false   | Release build, see below. Always deploys with `-Ppublish,sign` (GPG signed).                       |
-| `PUBLISH` | false   | SNAPSHOT build: deploy stages run with `-Ppublish` (sources, javadoc, deploy to Nexus, no GPG).    |
+| `RELEASE` | false   | Release build, see below. Always deploys with `-Ppublish,sign,jam-deploy` (GPG signed).            |
+| `PUBLISH` | false   | SNAPSHOT build: deploy stages run with `-Ppublish,jam-deploy` (sources, javadoc, deploy, no GPG). |
 
 The `sign` profile is used only by `RELEASE`. Without `-Ppublish` the deploy stages only build and install – `maven.deploy.skip=true` in the
 parent `pom.xml` skips the upload.
@@ -212,12 +229,13 @@ Versions are always computed: release = current version without `-SNAPSHOT`, nex
 2. `Prepare release` – checks that the branch in `GIT_PUSH_URL` was not moved, the tag
    `release-<version>` does not exist yet and push access works; sets `jam.version` to
    `<version>${version-variant}`, commits `release <version>` and creates the tag – **locally only**.
-3. `Deploy jdk-8` and `Deploy jdk-11` with `-Ppublish,sign`.
+3. `Deploy jdk-8` and `Deploy jdk-11` with `-Ppublish,sign,jam-deploy`.
 4. `Finish release` – sets `<next>${version-variant}-SNAPSHOT`, commits `next dev <next>-SNAPSHOT`
    and pushes both commits with the tag in one `git push --atomic`.
 
 The release badge is visible during the whole build: orange with the current step, blue
-"Released <version>" (link to Nexus) on success, red with the failed step on failure – including
+"Released <version>" on success (linked to `${RELEASE_BROWSE_URL}<version>` when the optional
+`RELEASE_BROWSE_URL` env var is set in Jenkins global properties), red with the failed step on failure – including
 a warning when `jdk-8` was already deployed.
 
 When a test or deploy fails nothing is pushed. If `Deploy jdk-8` succeeded and `Deploy jdk-11`
@@ -231,7 +249,7 @@ available to `maven-gpg-plugin` (e.g. `gpg.passphrase` in `settings.xml`).
 ## Manual release steps
 
 1. Bump the version (`jam.version` in the parent `pom.xml`) from `-SNAPSHOT` to a release version.
-2. `mvn -Ppublish,sign,jdk11 clean deploy`.
-3. `mvn -Ppublish,sign,jdk8,-jdk11 clean deploy`.
+2. `mvn -Ppublish,sign,jam-deploy,jdk11 clean deploy`.
+3. `mvn -Ppublish,sign,jam-deploy,jdk8,-jdk11 clean deploy`.
 4. Tag (`git tag release-<version>`).
 5. Bump the version to the next `-SNAPSHOT` (`next dev …`).

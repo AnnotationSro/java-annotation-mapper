@@ -45,11 +45,11 @@ generic update methods (#21, #28), error reporting levels (#7), Lombok accessor 
 extended collections (#16), fixes for cyclic and read-only-collection updates (#38, #39) and Kotlin
 package configuration (#27). Do not expect these in `0.9.20`.
 
-**Distribution.** The active `distributionManagement` of the root pom deploys to the company Nexus
-(`https://nexus.annotation.sk/content/repositories/annotation-releases` and
-`…/annotation-snapshots`); the OSSRH staging plugin is commented out. Nothing in the repository
-proves that a given version is in Maven Central, so check your repository manager, or build from
-source (see [Building this repository](#building-this-repository)).
+**Distribution.** The root pom has no `distributionManagement`; JAM is deployed to the company Nexus
+using `altReleaseDeploymentRepository` / `altSnapshotDeploymentRepository` from the `jam-deploy` profile
+of the Jenkins `settings.xml` (activated by `-Pjam-deploy`), and the OSSRH staging plugin is commented out. Nothing in the repository proves that
+a given version is in Maven Central, so check your repository manager, or build from source (see
+[Building this repository](#building-this-repository)).
 
 ## When to use it
 
